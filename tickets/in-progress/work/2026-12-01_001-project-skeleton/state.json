@@ -3,7 +3,7 @@
   "card": "2026-12-01_001-project-skeleton.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-01T23:21:58Z",
+  "updated_at": "2026-12-01T23:23:57Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -29,7 +29,7 @@
     }
   ],
   "question": {
-    "message_id": 14862,
+    "message_id": 14865,
     "urgent": true
   }
 }
