@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "plan",
+  "state": "parked",
   "prd_flow": false,
-  "updated_at": "2026-12-01T23:37:21Z",
+  "updated_at": "2026-12-01T23:57:41Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -26,10 +26,19 @@
       "from": "todo",
       "to": "plan",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-01T23:57:41Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "parked",
+      "by": "leo",
+      "reason": "owner-wait"
     }
   ],
   "question": {
     "message_id": 14868,
     "urgent": true
-  }
+  },
+  "parked_from": "plan"
 }
