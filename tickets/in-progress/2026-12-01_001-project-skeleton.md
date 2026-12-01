@@ -53,3 +53,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-01T23:13 UTC — card todo→plan
 - 2026-12-01T23:20 UTC — component set to core (in enum).
 - 2026-12-01T23:20 UTC — owner authorized a one-time bootstrap push of current main/dev to the new private GitHub repo (msg 14852, «Выбрано: 1: Да, один раз»); afterwards only the regular publish path.
+- 2026-12-01T23:30 UTC — owner authorized overwriting the existing history of the GitHub repo DnDGenerator without a backup copy (msg 14865, «Выбрано: 3: Затереть без копии»).
