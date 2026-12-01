@@ -3,7 +3,7 @@ id: "001"
 title: "Project skeleton: profile, code skeleton, test harness, Dockerfile"
 title_ru: "Каркас проекта: профиль, скелет кода, тесты, Dockerfile"
 type: feature
-status: todo
+status: in-progress
 priority: P1
 complexity: medium
 danger: none
@@ -49,3 +49,5 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 
 ## Activity Log
 - 2026-12-01T23:15 UTC — filed in `todo` on the owner's start word (msg 14840); classified edit/compact by the project architect.
+- 2026-12-01T23:13 UTC — card classified:edit by leo-architect: Code skeleton, test harness, Dockerfile: changes code but no PRD-described behaviour
+- 2026-12-01T23:13 UTC — card todo→plan

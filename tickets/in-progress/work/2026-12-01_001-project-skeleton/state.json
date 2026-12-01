@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "card": "2026-12-01_001-project-skeleton.md",
+  "state": "plan",
+  "prd_flow": false,
+  "updated_at": "2026-12-01T23:13:12Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "Code skeleton, test harness, Dockerfile: changes code but no PRD-described behaviour",
+      "nodes": [
+        "docs/prd/boundaries/costs.md",
+        "docs/prd/control-and-dialogue/channel.md"
+      ],
+      "at": "2026-12-01T23:13:12Z"
+    }
+  },
+  "task_manager": "tm-1",
+  "history": [
+    {
+      "at": "2026-12-01T23:13:12Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    }
+  ]
+}
