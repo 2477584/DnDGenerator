@@ -52,3 +52,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-01T23:13 UTC — card classified:edit by leo-architect: Code skeleton, test harness, Dockerfile: changes code but no PRD-described behaviour
 - 2026-12-01T23:13 UTC — card todo→plan
 - 2026-12-01T23:20 UTC — component set to core (in enum).
+- 2026-12-01T23:20 UTC — owner authorized a one-time bootstrap push of current main/dev to the new private GitHub repo (msg 14852, «Выбрано: 1: Да, один раз»); afterwards only the regular publish path.
