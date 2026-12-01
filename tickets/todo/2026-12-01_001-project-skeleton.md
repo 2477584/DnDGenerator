@@ -1,0 +1,51 @@
+---
+id: "001"
+title: "Project skeleton: profile, code skeleton, test harness, Dockerfile"
+title_ru: "Каркас проекта: профиль, скелет кода, тесты, Dockerfile"
+type: feature
+status: todo
+priority: P1
+complexity: medium
+danger: none
+component: skeleton
+created: 2026-12-01
+updated: 2026-12-01
+---
+✨ фича · сложность: средняя · опасность: нет · P1
+
+# Project skeleton: profile, code skeleton, test harness, Dockerfile
+
+## Summary
+
+Lay down the code skeleton of the adventure generator: Python 3.12 package layout, aiogram dependency, pytest harness with offline stubs, Dockerfile. No product behaviour described in the PRD is implemented here; later cards build on this skeleton.
+
+## Context / Motivation
+
+The owner started development: «Начинай разработку» (msg 14840). The project architect's start plan (topic tmp/start-plan/plan-start-dev.md, section «Revision») puts this card first on the critical path: C1 (adventure model and shared contract) and everything after it need a skeleton and a test harness.
+
+## Proposed Solution
+
+Per the architect's work packages.
+
+## Requirements
+
+- Functional: package skeleton, test command `python3 -m pytest -q` runs green offline, Dockerfile builds.
+- Non-functional: all tests offline; no model calls, no spending.
+- Dependencies: none.
+
+Acceptance: `python3 -m pytest -q` passes offline on a fresh checkout and the Docker image builds; no PRD-described behaviour is added.
+
+## Open Questions
+
+None yet.
+
+## Priority Rationale
+
+First card on the critical path; every other card depends on it.
+
+## Related
+
+PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.md. Next: C1 adventure model and shared contract.
+
+## Activity Log
+- 2026-12-01T23:15 UTC — filed in `todo` on the owner's start word (msg 14840); classified edit/compact by the project architect.
