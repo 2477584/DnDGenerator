@@ -7,7 +7,7 @@ status: in-progress
 priority: P1
 complexity: medium
 danger: none
-component: skeleton
+component: core
 created: 2026-12-01
 updated: 2026-12-01
 ---
@@ -51,3 +51,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-01T23:15 UTC — filed in `todo` on the owner's start word (msg 14840); classified edit/compact by the project architect.
 - 2026-12-01T23:13 UTC — card classified:edit by leo-architect: Code skeleton, test harness, Dockerfile: changes code but no PRD-described behaviour
 - 2026-12-01T23:13 UTC — card todo→plan
+- 2026-12-01T23:20 UTC — component set to core (in enum).
