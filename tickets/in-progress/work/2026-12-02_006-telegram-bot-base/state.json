@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_006-telegram-bot-base.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:13:03Z",
+  "updated_at": "2026-12-02T22:20:45Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
@@ -66,6 +66,19 @@
       "worker_agent_id": "a31996e08f3818875",
       "integration_sha": "62d8972ac6edfff3c2455933d863e968602e786c",
       "repo": "primary"
+    },
+    "rework-sprint-review": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/flow.py",
+        "src/dnd_creator/bot/survey.py",
+        "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/bot/telegram.py",
+        "tests/bot/test_flow.py",
+        "tests/bot/test_survey.py",
+        "tests/bot/test_telegram.py"
+      ]
     }
   },
   "prd": {
@@ -272,6 +285,13 @@
       "from": "waves",
       "to": "review",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:20:45Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
     }
   ],
   "show": {
@@ -286,5 +306,8 @@
       "question_message_id": 15488,
       "option": "Оба макета подходят"
     }
-  }
+  },
+  "rework_wps": [
+    "rework-sprint-review"
+  ]
 }
