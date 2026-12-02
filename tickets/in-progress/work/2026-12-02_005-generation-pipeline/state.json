@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_005-generation-pipeline.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T17:23:33Z",
+  "updated_at": "2026-12-02T17:30:53Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -399,6 +399,13 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:30:53Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
       "by": "leo"
     }
   ],
