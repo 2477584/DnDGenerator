@@ -58,3 +58,9 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-02T06:35 UTC — card parked→plan
 - 2026-12-02T06:35 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton (2026-12-01-001-project-skeleton)
 - 2026-12-02T06:36 UTC — card plan→waves
+- 2026-12-02T06:36 UTC — skeleton planned→assigned
+- 2026-12-02T06:38 UTC — skeleton assigned→ready
+- 2026-12-02T06:38 UTC — skeleton ready→merged
+- 2026-12-02T06:38 UTC — skeleton merged→ready
+- 2026-12-02T06:39 UTC — skeleton ready→merged
+- 2026-12-02T06:39 UTC — card waves→review
