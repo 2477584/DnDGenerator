@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_006-telegram-bot-base.md",
-  "state": "parked",
+  "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:10:43Z",
+  "updated_at": "2026-12-02T21:38:40Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
@@ -70,6 +70,13 @@
       "to": "parked",
       "by": "leo",
       "reason": "owner-wait"
+    },
+    {
+      "at": "2026-12-02T21:38:40Z",
+      "subject": "card",
+      "from": "parked",
+      "to": "plan",
+      "by": "leo"
     }
   ],
   "show": {
@@ -79,11 +86,10 @@
   },
   "preview": {
     "path": "preview.html",
-    "sha256": "99e9730dadefb480a9407b8dadaaa043c27f7922725f8e93710fcb985fb1803c"
-  },
-  "question": {
-    "message_id": 15488,
-    "urgent": true
-  },
-  "parked_from": "plan"
+    "sha256": "99e9730dadefb480a9407b8dadaaa043c27f7922725f8e93710fcb985fb1803c",
+    "confirmation": {
+      "question_message_id": 15488,
+      "option": "Оба макета подходят"
+    }
+  }
 }

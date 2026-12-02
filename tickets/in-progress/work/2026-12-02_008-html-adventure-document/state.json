@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_008-html-adventure-document.md",
-  "state": "parked",
+  "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:10:43Z",
+  "updated_at": "2026-12-02T21:38:40Z",
   "subagents": 0,
   "wps": {
     "renderer": {
@@ -47,6 +47,13 @@
       "to": "parked",
       "by": "leo",
       "reason": "owner-wait"
+    },
+    {
+      "at": "2026-12-02T21:38:40Z",
+      "subject": "card",
+      "from": "parked",
+      "to": "plan",
+      "by": "leo"
     }
   ],
   "show": {
@@ -56,11 +63,10 @@
   },
   "preview": {
     "path": "preview.html",
-    "sha256": "2ae548a0e05861447bac66473f1a5b7dfbc31ff7f2872cfac06e72edb9986614"
-  },
-  "question": {
-    "message_id": 15488,
-    "urgent": true
-  },
-  "parked_from": "plan"
+    "sha256": "2ae548a0e05861447bac66473f1a5b7dfbc31ff7f2872cfac06e72edb9986614",
+    "confirmation": {
+      "question_message_id": 15488,
+      "option": "Оба макета подходят"
+    }
+  }
 }
