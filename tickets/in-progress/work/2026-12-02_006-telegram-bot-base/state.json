@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_006-telegram-bot-base.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:20:45Z",
+  "updated_at": "2026-12-02T22:34:03Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
@@ -68,17 +68,23 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
+        "src/dnd_creator/bot/__main__.py",
+        "src/dnd_creator/bot/config.py",
         "src/dnd_creator/bot/flow.py",
         "src/dnd_creator/bot/survey.py",
-        "src/dnd_creator/bot/texts.py",
         "src/dnd_creator/bot/telegram.py",
+        "src/dnd_creator/bot/texts.py",
+        "tests/bot/test_config.py",
         "tests/bot/test_flow.py",
         "tests/bot/test_survey.py",
         "tests/bot/test_telegram.py"
-      ]
+      ],
+      "worker_agent_id": "a31996e08f3818875",
+      "integration_sha": "2cd8d0813fcca62a93246ff7a5276e5b5c9001eb",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -291,6 +297,34 @@
       "subject": "card",
       "from": "review",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:21:00Z",
+      "subject": "rework-sprint-review",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:31:29Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:31:30Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:34:03Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],
