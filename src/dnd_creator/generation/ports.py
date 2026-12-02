@@ -69,6 +69,9 @@ class Checked:
     findings: tuple[Finding, ...]
 
 
+DEFAULT_MAX_REPEATS = 2
+
+
 @dataclass(frozen=True, slots=True)
 class ExecutionPolicy:
     critic_enabled: bool
@@ -100,6 +103,10 @@ class PartModel(Protocol):
 
 class ImageModel(Protocol):
     async def draw(self, part: Part) -> Result[str, ModelError]: ...
+
+
+class CriticModel(Protocol):
+    async def review(self, candidate: Candidate, request: PartRequest) -> Result[tuple[Finding, ...], ModelError]: ...
 
 
 class CheckGate(Protocol):
