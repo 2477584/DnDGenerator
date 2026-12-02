@@ -66,3 +66,6 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T15:37 UTC — contract assigned→ready
 - 2026-12-02T15:37 UTC — contract ready→merged
 - 2026-12-02T15:37 UTC — cascade planned→assigned
+- 2026-12-02T15:42 UTC — cascade assigned→ready
+- 2026-12-02T15:42 UTC — cascade ready→merged
+- 2026-12-02T15:42 UTC — validate planned→assigned

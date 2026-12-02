@@ -3,9 +3,45 @@
   "card": "2026-12-02_005-generation-pipeline.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:39:35Z",
+  "updated_at": "2026-12-02T15:44:23Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "seams": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/__init__.py",
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "tests/generation/__init__.py",
+        "tests/generation/test_seams.py"
+      ]
+    },
+    "planner": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/planner.py",
+        "tests/generation/test_planner.py"
+      ]
+    },
+    "pipeline": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/generation/test_pipeline.py"
+      ]
+    },
+    "estimate": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/estimate.py",
+        "tests/generation/test_estimate.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
