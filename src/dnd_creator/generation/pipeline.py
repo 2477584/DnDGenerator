@@ -9,6 +9,7 @@ from dnd_creator.domain.model import (
     AdventureSpec,
     BestiaryEntry,
     Character,
+    Canon,
     Combat,
     CriticReview,
     Event,
@@ -28,10 +29,10 @@ from dnd_creator.domain.model import (
 )
 from dnd_creator.domain.result import Err, Ok, Result
 from dnd_creator.domain.truth import LevelId, ResolvedTruth, TruthCluster, TruthResolver
-from dnd_creator.domain.validate import validate
-from dnd_creator.generation.estimate import image_set
+from dnd_creator.domain.validate import top_location_parents, validate
 from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation.ports import (
+    LEVEL_TYPES,
     Candidate,
     CheckGate,
     Checked,
@@ -41,9 +42,10 @@ from dnd_creator.generation.ports import (
     PartModel,
     PartRequest,
     PartSlot,
+    image_set,
+    policy_errors,
+    unplanned_image_requests,
 )
-
-_LEVEL_TYPES = (OrderType.WORLD_MAP, OrderType.REGION, OrderType.LOCATION, OrderType.SUB_LOCATION)
 
 type Slots = dict[PartId, PartSlot]
 
@@ -55,14 +57,14 @@ def _plan(spec: AdventureSpec) -> Result[Slots, GenerationError]:
         case Ok(slots):
             pass
     by_id = {s.part_id: s for s in slots}
-    unplanned = [pid for pid in spec.image_requests if pid not in by_id]
+    unplanned = unplanned_image_requests(spec, slots)
     if unplanned:
         return Err(GenerationError("plan", unplanned[0], f"image requests match no planned part: {unplanned}"))
     return Ok(by_id)
 
 
-def _world(slots: Slots) -> PartId:
-    return next(pid for pid, s in slots.items() if s.part_type is OrderType.WORLD_MAP)
+def _world(slots: Slots) -> PartId | None:
+    return next((pid for pid, s in slots.items() if s.part_type is OrderType.WORLD_MAP), None)
 
 
 def _structural_parent(slot: PartSlot, slots: Slots) -> PartId | None:
@@ -85,10 +87,12 @@ def _truth_parents(slot: PartSlot, slots: Slots) -> tuple[PartId, ...]:
             parents = (_structural_parent(slot, slots),)
         case OrderType.QUEST:
             parents = slot.locations
-        case OrderType.CHARACTER | OrderType.COMBAT | OrderType.EVENT:
+        case OrderType.COMBAT | OrderType.EVENT:
             parents = (slot.location,)
+        case OrderType.CHARACTER:
+            parents = (slot.location if slot.location is not None else _world(slots),)
         case OrderType.ITEM:
-            parents = (slot.holder,)
+            parents = (slot.holder if slot.holder is not None else _world(slots),)
         case OrderType.BESTIARY:
             parents = slot.encountered_in
     parents = tuple(_level_of(p, slots) for p in parents)
@@ -96,10 +100,12 @@ def _truth_parents(slot: PartSlot, slots: Slots) -> tuple[PartId, ...]:
 
 
 def _level_of(host: PartId | None, slots: Slots) -> PartId | None:
-    """A host without its own truth level (combat, character) stands at its location."""
-    if host is None or slots[host].part_type in _LEVEL_TYPES:
+    """A host without its own truth level (combat, character) stands at its location, a key character at the world.
+    A host missing from the slots is returned as is, so the truth lookup reports it as a dangling reference."""
+    slot = slots.get(host) if host is not None else None
+    if slot is None or slot.part_type in LEVEL_TYPES:
         return host
-    return slots[host].location
+    return slot.location if slot.location is not None else _world(slots)
 
 
 def _nearest_truth(
@@ -110,14 +116,17 @@ def _nearest_truth(
     for parent in _truth_parents(slot, slots):
         match resolver.effective_truth(LevelId(parent)):
             case Err(error):
-                return Err(GenerationError("truth", slot.part_id, f"{error.code}: {error.detail}"))
+                return Err(GenerationError("truth", PartId(error.level), f"{error.code}: {error.detail}"))
             case Ok(resolved):
                 labelled.append((LevelId(parent), resolved))
     return Ok(tuple(labelled))
 
 
 def _committed_slot(
-    part: Part, inputs: dict[PartId, NodeInput], region_of: dict[PartId, PartId], top_locations: set[PartId]
+    part: Part,
+    top_parent: Callable[[PartId], PartId | None],
+    inputs: dict[PartId, NodeInput],
+    top_locations: set[PartId],
 ) -> PartSlot:
     node = inputs.get(part.id)
     slot = PartSlot(
@@ -133,7 +142,7 @@ def _committed_slot(
         case Region():
             return replace(slot, part_type=OrderType.REGION, locations=part.locations)
         case Location(parent_location=None):
-            return replace(slot, part_type=OrderType.LOCATION, region=region_of.get(part.id), skirmishes=part.skirmishes)
+            return replace(slot, part_type=OrderType.LOCATION, region=top_parent(part.id), skirmishes=part.skirmishes)
         case Location():
             return replace(
                 slot, part_type=OrderType.SUB_LOCATION, parent_location=part.parent_location, skirmishes=part.skirmishes
@@ -154,18 +163,23 @@ def _committed_slot(
 
 def _committed_slots(adventure: Adventure) -> Slots:
     inputs = {n.node: n for n in adventure.spec.node_inputs}
-    region_of = {loc: r.id for r in adventure.parts if isinstance(r, Region) for loc in r.locations}
     top_locations = {p.id for p in adventure.parts if isinstance(p, Location) and p.parent_location is None}
-    return {part.id: _committed_slot(part, inputs, region_of, top_locations) for part in adventure.parts}
+    top_parent = top_location_parents(adventure.parts)
+    return {part.id: _committed_slot(part, top_parent, inputs, top_locations) for part in adventure.parts}
 
 
 def _dependents(target: PartId, slots: Slots) -> tuple[PartId, ...]:
     """Parts below target: sub-levels, parts placed in it, quests crossing it; transitive, in committed order."""
     children: dict[PartId, list[PartId]] = {pid: [] for pid in slots}
+    world = _world(slots)
     for pid, slot in slots.items():
         uppers = (_structural_parent(slot, slots),)
         if slot.part_type not in (OrderType.WORLD_MAP, OrderType.REGION):
             uppers += (*slot.locations, slot.location, slot.holder, *slot.encountered_in)
+        if (slot.part_type is OrderType.CHARACTER and slot.location is None) or (
+            slot.part_type is OrderType.ITEM and slot.holder is None
+        ):
+            uppers += (world,)
         for upper in dict.fromkeys(u for u in uppers if u in children):
             children[upper].append(pid)
     found: set[PartId] = set()
@@ -182,6 +196,52 @@ def _wishes(spec: AdventureSpec, pid: PartId) -> tuple[Wish, ...]:
     return tuple(w for w in spec.wishes if w.target in (None, pid))
 
 
+def _canon(adventure: Adventure, slot: PartSlot, slots: Slots) -> tuple[Canon, ...]:
+    """Canon aimed at the whole adventure, at this part, or at any level above it in the truth."""
+    cluster_parent = {c.level: c.parent for c in adventure.truth}
+    covered: set[PartId | None] = {None, slot.part_id}
+    for parent in _truth_parents(slot, slots):
+        level: LevelId | None = LevelId(parent)
+        while level is not None and level not in covered:
+            covered.add(PartId(level))
+            level = cluster_parent.get(level)
+    return tuple(c for c in adventure.spec.canon if c.target in covered)
+
+
+def _existing(adventure: Adventure, pid: PartId) -> Candidate:
+    part = next(p for p in adventure.parts if p.id == pid)
+    cluster = next((c for c in adventure.truth if c.level == pid), None)
+    return Candidate(
+        part=part,
+        own_facts=cluster.items if cluster else (),
+        exceptions=tuple(e for e in adventure.exceptions if e.level == pid),
+    )
+
+
+def _part_type(part: Part) -> OrderType:
+    match part:
+        case WorldMap():
+            return OrderType.WORLD_MAP
+        case Region():
+            return OrderType.REGION
+        case Location(parent_location=None):
+            return OrderType.LOCATION
+        case Location():
+            return OrderType.SUB_LOCATION
+        case Quest():
+            return OrderType.QUEST
+        case Character():
+            return OrderType.CHARACTER
+        case Combat():
+            return OrderType.COMBAT
+        case BestiaryEntry():
+            return OrderType.BESTIARY
+        case Item():
+            return OrderType.ITEM
+        case Event():
+            return OrderType.EVENT
+
+
 def _model_error(pid: PartId, error: ModelError) -> GenerationError:
     return GenerationError("model", pid, f"{error.code}: {error.detail}")
 
@@ -189,9 +249,9 @@ def _model_error(pid: PartId, error: ModelError) -> GenerationError:
 def _final_parent(part: Part, parts: tuple[Part, ...]) -> PartId | None:
     match part:
         case Region():
-            return next(p.id for p in parts if isinstance(p, WorldMap))
+            return next((p.id for p in parts if isinstance(p, WorldMap)), None)
         case Location(parent_location=None):
-            return next((r.id for r in parts if isinstance(r, Region) and part.id in r.locations), None)
+            return top_location_parents(parts)(part.id)
         case Location():
             return part.parent_location
         case _:
@@ -199,11 +259,21 @@ def _final_parent(part: Part, parts: tuple[Part, ...]) -> PartId | None:
 
 
 def _pending_slot(slot: PartSlot, adventure: Adventure) -> PartSlot:
-    """A planned location belongs to the committed region that lists it (regions are committed first)."""
-    if slot.part_type is not OrderType.LOCATION:
-        return slot
-    region = next((r.id for r in adventure.parts if isinstance(r, Region) and slot.part_id in r.locations), None)
-    return replace(slot, region=region)
+    """Placement that depends on parts committed before it: a planned location hangs where the committed regions
+    put it, a planned bestiary entry is encountered where committed combats and locations name it."""
+    match slot.part_type:
+        case OrderType.LOCATION:
+            return replace(slot, region=top_location_parents(adventure.parts)(slot.part_id))
+        case OrderType.BESTIARY:
+            hosts = tuple(
+                p.id
+                for p in adventure.parts
+                if (isinstance(p, Combat) and slot.part_id in p.enemies)
+                or (isinstance(p, Location) and slot.part_id in p.skirmishes)
+            )
+            return replace(slot, encountered_in=hosts)
+        case _:
+            return slot
 
 
 def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure:
@@ -213,18 +283,46 @@ def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure
     if candidate.part.id not in {p.id for p in parts}:
         parts += (candidate.part,)
     truth = tuple(c for c in adventure.truth if c.level != pid)
-    if slot.part_type in _LEVEL_TYPES:
+    if slot.part_type in LEVEL_TYPES:
         parent = _final_parent(candidate.part, parts)
         truth += (TruthCluster(LevelId(pid), LevelId(parent) if parent else None, candidate.own_facts),)
     reviews = tuple(r for r in adventure.reviews if r.part != pid)
     if checked.findings:
         reviews += (CriticReview(pid, checked.findings),)
-    return replace(
+    kept = {f.id for r in reviews for f in r.findings}
+    removed = {f.id for r in adventure.reviews if r.part == pid for f in r.findings} - kept
+    revised = {e.item_key for e in candidate.exceptions}
+    exceptions = tuple(e for e in adventure.exceptions if e.level != pid or e.item_key not in revised)
+    committed = replace(
         adventure,
         parts=parts,
         truth=truth,
-        exceptions=tuple(e for e in adventure.exceptions if e.level != pid) + candidate.exceptions,
+        exceptions=exceptions + candidate.exceptions,
         reviews=reviews,
+        marks=tuple(m for m in adventure.marks if m.finding_id not in removed),
+    )
+    return _without_void_exceptions(committed, pid)
+
+
+def _without_void_exceptions(adventure: Adventure, pid: PartId) -> Adventure:
+    """An exception at pid whose value equals the value inherited from its parent level excepts nothing."""
+    parent = next((c.parent for c in adventure.truth if c.level == pid), None)
+    if parent is None or not any(e.level == pid for e in adventure.exceptions):
+        return adventure
+    match TruthResolver(adventure).effective_truth(parent):
+        case Err():
+            return adventure
+        case Ok(resolved):
+            inherited = {item.key: item.value for item in resolved}
+    kept = tuple(e for e in adventure.exceptions if e.level != pid or inherited.get(e.item_key) != e.value)
+    return replace(adventure, exceptions=kept)
+
+
+def _slot_mismatch(slot: PartSlot, part: Part) -> GenerationError | None:
+    if part.id == slot.part_id and _part_type(part) is slot.part_type:
+        return None
+    return GenerationError(
+        "slot_mismatch", slot.part_id, f"slot {slot.part_type} {slot.part_id} got {_part_type(part)} {part.id}"
     )
 
 
@@ -245,7 +343,12 @@ class PipelineGenerator:
     id_factory: Callable[[], str] = field(default=lambda: str(uuid4()))
 
     def _request(
-        self, adventure: Adventure, slot: PartSlot, slots: Slots, instructions: tuple[Finding | Wish, ...]
+        self,
+        adventure: Adventure,
+        slot: PartSlot,
+        slots: Slots,
+        instructions: tuple[Finding | Wish, ...],
+        existing: Candidate | None,
     ) -> Result[PartRequest, GenerationError]:
         match _nearest_truth(adventure, slot, slots):
             case Err() as err:
@@ -259,6 +362,8 @@ class PipelineGenerator:
             nearest_truth=nearest,
             wishes=_wishes(adventure.spec, slot.part_id),
             instructions=instructions,
+            canon=_canon(adventure, slot, slots),
+            existing=existing,
         ))
 
     async def _check_and_commit(
@@ -268,12 +373,20 @@ class PipelineGenerator:
             case Err(error):
                 return Err(_model_error(slot.part_id, error))
             case Ok(checked):
-                return Ok(_commit(adventure, slot, checked))
+                pass
+        if (error := _slot_mismatch(slot, checked.candidate.part)) is not None:
+            return Err(error)
+        return Ok(_commit(adventure, slot, checked))
 
     async def _produce(
-        self, adventure: Adventure, slot: PartSlot, slots: Slots, instructions: tuple[Finding | Wish, ...]
+        self,
+        adventure: Adventure,
+        slot: PartSlot,
+        slots: Slots,
+        instructions: tuple[Finding | Wish, ...],
+        existing: Candidate | None,
     ) -> Result[Adventure, GenerationError]:
-        match self._request(adventure, slot, slots, instructions):
+        match self._request(adventure, slot, slots, instructions, existing):
             case Err() as err:
                 return err
             case Ok(request):
@@ -285,15 +398,8 @@ class PipelineGenerator:
                 return await self._check_and_commit(adventure, slot, candidate, request)
 
     async def _recheck(self, adventure: Adventure, slot: PartSlot, slots: Slots) -> Result[Adventure, GenerationError]:
-        pid = slot.part_id
-        part = next(p for p in adventure.parts if p.id == pid)
-        cluster = next((c for c in adventure.truth if c.level == pid), None)
-        existing = Candidate(
-            part=part,
-            own_facts=cluster.items if cluster else (),
-            exceptions=tuple(e for e in adventure.exceptions if e.level == pid),
-        )
-        match self._request(adventure, slot, slots, ()):
+        existing = _existing(adventure, slot.part_id)
+        match self._request(adventure, slot, slots, (), existing):
             case Err() as err:
                 return err
             case Ok(request):
@@ -316,16 +422,15 @@ class PipelineGenerator:
     async def _finish(self, adventure: Adventure) -> Result[Adventure, GenerationError]:
         if (error := _invalid(adventure)) is not None:
             return Err(error)
-        match await self._draw(adventure):
-            case Err() as err:
-                return err
-            case Ok(drawn):
-                pass
-        if (error := _invalid(drawn)) is not None:
-            return Err(error)
-        return Ok(drawn)
+        return await self._draw(adventure)
+
+    def _policy_error(self) -> GenerationError | None:
+        errors = policy_errors(self.policy)
+        return GenerationError("policy", None, "; ".join(errors)) if errors else None
 
     async def generate(self, spec: AdventureSpec) -> Result[Adventure, GenerationError]:
+        if (error := self._policy_error()) is not None:
+            return Err(error)
         match _plan(spec):
             case Err() as err:
                 return err
@@ -345,7 +450,7 @@ class PipelineGenerator:
         for planned in slots.values():
             slot = _pending_slot(planned, adventure)
             view = {**slots, slot.part_id: slot, **_committed_slots(adventure)}
-            match await self._produce(adventure, slot, view, ()):
+            match await self._produce(adventure, slot, view, (), None):
                 case Err() as err:
                     return err
                 case Ok(adventure):
@@ -362,13 +467,18 @@ class PipelineGenerator:
         if len(targets) != 1:
             return Err(GenerationError("targets", None, f"exactly one target per correction, got {len(targets)}"))
         target = targets[0]
+        if (error := self._policy_error()) is not None:
+            return Err(error)
         if adventure.master_attempts_left <= 0:
             return Err(GenerationError("no_attempts_left", target, "master correction attempts are used up"))
         slots = _committed_slots(adventure)
         if target not in slots:
             return Err(GenerationError("unknown_target", target, f"{target} is not a part of the adventure"))
+        if _world(slots) is None:
+            return Err(GenerationError("no_world_map", target, "the adventure has no world map"))
         before = {p.id: p for p in adventure.parts}
-        match await self._produce(adventure, slots[target], slots, instructions):
+        existing = _existing(adventure, target)
+        match await self._produce(adventure, slots[target], slots, instructions, existing):
             case Err() as err:
                 return err
             case Ok(current):
@@ -382,7 +492,7 @@ class PipelineGenerator:
                 case Ok(current):
                     slots = _committed_slots(current)
         after = {p.id: p for p in current.parts}
-        redraw = {target} | {pid for pid in dependents if after[pid] != before[pid]}
+        redraw = {pid for pid in (target, *dependents) if after[pid] != before[pid]}
         images = tuple(ImageSlot(i.part, None) if i.part in redraw else i for i in current.images)
         corrected = replace(current, images=images, master_attempts_left=adventure.master_attempts_left - 1)
         return await self._finish(corrected)

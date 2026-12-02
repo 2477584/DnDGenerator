@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -75,6 +75,18 @@ def validate(adventure: Adventure) -> tuple[Violation, ...]:
     return tuple(_Validator(adventure).run())
 
 
+def top_location_parents(parts: tuple[Part, ...]) -> Callable[[PartId], PartId | None]:
+    """A top-level location hangs under the first region listing it, else under the single world map."""
+    first_region: dict[PartId, PartId] = {}
+    for part in parts:
+        if isinstance(part, Region):
+            for location in part.locations:
+                first_region.setdefault(location, part.id)
+    worlds = [part.id for part in parts if isinstance(part, WorldMap)]
+    world = worlds[0] if len(worlds) == 1 else None
+    return lambda location: first_region.get(location, world)
+
+
 class _Validator:
     def __init__(self, adventure: Adventure) -> None:
         self.adventure = adventure
@@ -87,6 +99,7 @@ class _Validator:
                     self.regions_of.setdefault(location, []).append(part.id)
         worlds = [part.id for part in adventure.parts if isinstance(part, WorldMap)]
         self.world: PartId | None = worlds[0] if len(worlds) == 1 else None
+        self.top_location_parent = top_location_parents(adventure.parts)
 
     def run(self) -> Iterator[Violation]:
         yield from self._uniqueness()
@@ -220,8 +233,7 @@ class _Validator:
             case Location(parent_location=parent) if parent is not None:
                 return parent
             case Location():
-                regions = self.regions_of.get(part.id)
-                return regions[0] if regions else self.world
+                return self.top_location_parent(part.id)
             case Region():
                 return self.world
             case _:

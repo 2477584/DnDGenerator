@@ -65,7 +65,7 @@ from dnd_creator.domain.truth import (
     effective_truth,
     quest_truth,
 )
-from dnd_creator.domain.validate import Violation, ViolationCode, validate
+from dnd_creator.domain.validate import Violation, ViolationCode, top_location_parents, validate
 
 __all__ = [
     "Adventure", "AdventureId", "AdventureSpec", "Audience", "BestiaryEntry", "Canon", "CascadeError",
@@ -77,6 +77,6 @@ __all__ = [
     "ResolvedTruth", "Result", "Road", "Slot", "StubGenerator", "TruthCluster", "TruthException",
     "TruthItem", "TruthResolver", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
     "contradiction_adventure", "divergent_quest_locations_adventure", "effective_truth",
-    "explicit_zero_order_adventure", "no_location_images_adventure", "quality_finding_adventure", "quest_truth", "validate",
+    "explicit_zero_order_adventure", "no_location_images_adventure", "quality_finding_adventure", "quest_truth", "top_location_parents", "validate",
     "wish_canon_conflict_adventure",
 ]

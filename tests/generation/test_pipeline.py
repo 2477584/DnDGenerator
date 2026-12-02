@@ -1,21 +1,33 @@
 import asyncio
 import dataclasses
+from collections.abc import Callable
 
 from dnd_creator.domain import (
     Adventure,
     AdventureSpec,
+    BestiaryEntry,
+    Canon,
+    CharacterScope,
+    CriticReview,
+    Description,
+    DocumentMark,
     Err,
     Finding,
     FindingAxis,
     Generator,
     Location,
     MarkTarget,
+    NodeInput,
+    NodeMode,
     OrderType,
     PartOrder,
     Ok,
+    Part,
     PartId,
+    Region,
+    TruthItem,
     Wish,
-    base_spec,
+    base_adventure,
     validate,
 )
 from dnd_creator.generation import (
@@ -36,8 +48,10 @@ LOCATION = PartId("location-1")
 SUB_LOCATION = PartId("sub_location-1")
 
 
-def _spec(**changes: object) -> AdventureSpec:
-    return dataclasses.replace(base_spec(), **{"image_requests": (CHARACTER,), **changes})
+def generation_spec(**changes: object) -> AdventureSpec:
+    order = (PartOrder(OrderType.LOCATION, 2), PartOrder(OrderType.SUB_LOCATION, 1), PartOrder(OrderType.QUEST, 1))
+    return dataclasses.replace(AdventureSpec(language="ru", order=order, image_requests=(CHARACTER,)), **changes)
+
 
 
 class RecordingGate:
@@ -86,7 +100,7 @@ class TruthProbeModel:
 
 
 def _generate(gen: PipelineGenerator, spec: AdventureSpec | None = None) -> Adventure:
-    result = asyncio.run(gen.generate(spec or _spec()))
+    result = asyncio.run(gen.generate(spec or generation_spec()))
     assert isinstance(result, Ok), result
     return result.value
 
@@ -102,7 +116,7 @@ def test_pipeline_is_a_generator() -> None:
     assert generator is not None
 
 
-def test_generates_valid_adventure_from_base_spec() -> None:
+def test_generates_valid_adventure_from_generation_spec() -> None:
     adventure = _generate(_pipeline())
     assert validate(adventure) == ()
     assert adventure.id == "adv-test"
@@ -117,7 +131,7 @@ def test_every_location_and_requested_part_gets_an_image() -> None:
     locations = {p.id for p in adventure.parts if isinstance(p, Location)}
     assert SUB_LOCATION in locations
     assert set(images.drawn) == locations | {CHARACTER}
-    off = _generate(_pipeline(), _spec(location_images=False))
+    off = _generate(_pipeline(), generation_spec(location_images=False))
     assert [i.part for i in off.images] == [CHARACTER]
 
 
@@ -142,7 +156,7 @@ def test_findings_become_review_without_marks() -> None:
 
 def test_model_error_is_err_naming_the_part() -> None:
     images = RecordingImages()
-    result = asyncio.run(_pipeline(model=FailingModel(SUB_LOCATION), images=images).generate(_spec()))
+    result = asyncio.run(_pipeline(model=FailingModel(SUB_LOCATION), images=images).generate(generation_spec()))
     assert isinstance(result, Err)
     assert (result.error.code, result.error.part) == ("model", SUB_LOCATION)
     assert images.drawn == []
@@ -158,13 +172,13 @@ def test_invalid_adventure_draws_no_images() -> None:
             return result
 
     images = RecordingImages()
-    result = asyncio.run(_pipeline(model=Unplaced(), images=images).generate(_spec()))
+    result = asyncio.run(_pipeline(model=Unplaced(), images=images).generate(generation_spec()))
     assert isinstance(result, Err) and result.error.code == "invalid_adventure"
     assert images.drawn == []
 
 
 def test_unplanned_image_request_is_err() -> None:
-    result = asyncio.run(_pipeline().generate(_spec(image_requests=(PartId("char-archmage"),))))
+    result = asyncio.run(_pipeline().generate(generation_spec(image_requests=(PartId("char-archmage"),))))
     assert isinstance(result, Err) and result.error.code == "plan"
 
 
@@ -326,7 +340,7 @@ def test_generate_moved_sub_location_takes_its_final_parent() -> None:
 
 
 def test_generate_location_takes_truth_of_the_committed_region_listing_it() -> None:
-    spec = _spec(order=(*base_spec().order, PartOrder(OrderType.REGION, 2)))
+    spec = generation_spec(order=(*generation_spec().order, PartOrder(OrderType.REGION, 2)))
     gate = MovingGate({
         PartId("region-1"): {"locations": (PartId("location-2"),)},
         PartId("region-2"): {"locations": (LOCATION,)},
@@ -334,3 +348,221 @@ def test_generate_location_takes_truth_of_the_committed_region_listing_it() -> N
     adventure = _generate(_pipeline(gate=gate), spec)
     assert dict(gate.calls)[LOCATION] == ("region-2",)
     assert next(c for c in adventure.truth if c.level == LOCATION).parent == "region-2"
+
+
+def _regenerate_result(gen: PipelineGenerator, adventure: Adventure, target: PartId, instructions: tuple = ()):  # type: ignore[no-untyped-def]
+    return asyncio.run(gen.regenerate(adventure, (target,), instructions))
+
+
+def test_regenerate_keeps_the_targets_declared_exceptions() -> None:
+    adventure = base_adventure()
+    tavern = PartId("loc-town-tavern")
+    before = {(e.item_key, e.value, e.source) for e in adventure.exceptions if e.level == tavern}
+    assert len(before) == 2
+    model = TruthProbeModel()
+    seen: list[Candidate | None] = []
+
+    class Recording:
+        async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+            seen.append(request.existing)
+            return await model.produce(request)
+
+    corrected = _regenerate(_pipeline(model=Recording()), adventure, tavern, Wish("w-1", tavern, "Louder"))
+    assert seen[0] is not None and seen[0].part.id == tavern
+    assert {(e.item_key, e.value) for e in seen[0].exceptions} == {(k, v) for k, v, _ in before}
+    assert {(e.item_key, e.value, e.source) for e in corrected.exceptions if e.level == tavern} == before
+    assert validate(corrected) == ()
+
+
+def test_new_candidate_revises_only_the_exception_it_names() -> None:
+    adventure = base_adventure()
+    tavern = PartId("loc-town-tavern")
+
+    class Revising:
+        async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+            assert request.existing is not None
+            population = next(e for e in request.existing.exceptions if e.item_key == "population")
+            revised = dataclasses.replace(population, value="elves and two gnomes")
+            return Ok(dataclasses.replace(request.existing, exceptions=(revised,)))
+
+    corrected = _regenerate(_pipeline(model=Revising()), adventure, tavern, Wish("w-1", tavern, "Gnomes"))
+    values = {e.item_key: e.value for e in corrected.exceptions if e.level == tavern}
+    assert values["population"] == "elves and two gnomes"
+    assert "weight" in values
+
+
+def test_request_carries_applicable_canon_and_stub_reflects_it() -> None:
+    canon = (
+        Canon("c-all", None, "Magic is rare."),
+        Canon("c-loc", LOCATION, "Location-1 is ruled by mages."),
+        Canon("c-other", PartId("location-2"), "Location-2 is a ruin."),
+        Canon("c-region", PartId("region-1"), "The region is cold."),
+    )
+    model = TruthProbeModel()
+    canons: dict[PartId, tuple[str, ...]] = {}
+
+    class Recording:
+        async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+            canons[request.slot.part_id] = tuple(c.id for c in request.canon)
+            return await model.produce(request)
+
+    adventure = _generate(_pipeline(model=Recording()), generation_spec(canon=canon))
+    assert canons[SUB_LOCATION] == ("c-all", "c-loc", "c-region")
+    assert canons[LOCATION] == ("c-all", "c-loc", "c-region")
+    assert canons[PartId("world_map-1")] == ("c-all",)
+    sub = next(p for p in adventure.parts if p.id == SUB_LOCATION)
+    assert "[canon: c-all,c-loc,c-region]" in sub.description.lyrical_players.text  # type: ignore[union-attr]
+    assert validate(adventure) == ()
+
+
+class Substituting:
+    def __init__(self, target: PartId, change: Callable[[Part], Part]) -> None:
+        self.target, self.change = target, change
+
+    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+        result = await StubPartModel().produce(request)
+        if isinstance(result, Ok) and request.slot.part_id == self.target:
+            return Ok(dataclasses.replace(result.value, part=self.change(result.value.part)))
+        return result
+
+
+def test_candidate_with_other_id_or_type_is_err() -> None:
+    images = RecordingImages()
+    renamed = Substituting(PartId("event-1"), lambda p: dataclasses.replace(p, id=PartId("changed-id")))
+    result = asyncio.run(_pipeline(model=renamed, images=images).generate(generation_spec()))
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("slot_mismatch", PartId("event-1"))
+    retyped = Substituting(PartId("world_map-1"), lambda p: Region(p.id, "R", "c", (), Description()))
+    result = asyncio.run(_pipeline(model=retyped).generate(generation_spec()))
+    assert isinstance(result, Err) and result.error.code == "slot_mismatch"
+    adventure = _generate(_pipeline())
+    sub = Substituting(LOCATION, lambda p: dataclasses.replace(p, parent_location=PartId("location-2")))
+    result = _regenerate_result(_pipeline(model=sub), adventure, LOCATION)
+    assert isinstance(result, Err) and result.error.code == "slot_mismatch"
+    assert images.drawn == []
+
+
+def test_location_listed_in_no_region_hangs_under_the_world_map() -> None:
+    gate = MovingGate({PartId("region-1"): {"locations": (PartId("location-2"),)}})
+    adventure = _generate(_pipeline(gate=gate))
+    assert dict(gate.calls)[LOCATION] == ("world_map-1",)
+    assert next(c for c in adventure.truth if c.level == LOCATION).parent == "world_map-1"
+    assert validate(adventure) == ()
+    corrected = _regenerate(_pipeline(), adventure, LOCATION, Wish("w-1", LOCATION, "Fog"))
+    assert next(c for c in corrected.truth if c.level == LOCATION).parent == "world_map-1"
+    assert validate(corrected) == ()
+
+
+def test_replaced_review_drops_only_its_own_marks() -> None:
+    adventure = _generate(_pipeline(gate=RecordingGate(findings_for=LOCATION)))
+    other = Finding("f-2", MarkTarget(PartId("location-2"), None), FindingAxis.QUALITY, "flat", "Flat")
+    adventure = dataclasses.replace(
+        adventure,
+        reviews=(*adventure.reviews, CriticReview(PartId("location-2"), (other,))),
+        marks=(DocumentMark("f-1"), DocumentMark("f-2")),
+    )
+    assert validate(adventure) == ()
+    corrected = _regenerate(_pipeline(), adventure, LOCATION, Wish("w-1", LOCATION, "Fog"))
+    assert corrected.marks == (DocumentMark("f-2"),)
+    assert validate(corrected) == ()
+
+
+def test_unchanged_target_is_not_redrawn() -> None:
+    class Unchanged:
+        async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+            assert request.existing is not None
+            return Ok(request.existing)
+
+    adventure = _generate(_pipeline())
+    images = RecordingImages()
+    corrected = _regenerate(_pipeline(model=Unchanged(), images=images), adventure, LOCATION, Wish("w", None, "x"))
+    assert images.drawn == []
+    assert corrected.images == adventure.images
+
+
+def test_dangling_host_and_missing_world_are_err_values() -> None:
+    adventure = _generate(_pipeline())
+    dangling = dataclasses.replace(
+        adventure,
+        parts=tuple(dataclasses.replace(p, holder=PartId("nowhere")) if p.id == "item-1" else p for p in adventure.parts),
+    )
+    result = _regenerate_result(_pipeline(), dangling, PartId("item-1"))
+    assert isinstance(result, Err) and result.error.code == "truth"
+    worldless = dataclasses.replace(adventure, parts=tuple(p for p in adventure.parts if p.id != "world_map-1"))
+    result = _regenerate_result(_pipeline(), worldless, PartId("region-1"))
+    assert isinstance(result, Err) and result.error.code == "no_world_map"
+
+
+def test_bestiary_follows_committed_enemies() -> None:
+    spec = generation_spec(order=(*generation_spec().order, PartOrder(OrderType.BESTIARY, 2), PartOrder(OrderType.COMBAT, 2)))
+    gate = MovingGate({PartId("combat-1"): {"enemies": (PartId("bestiary-2"),)}})
+    adventure = _generate(_pipeline(gate=gate), spec)
+    beasts = {p.id: p.encountered_in for p in adventure.parts if isinstance(p, BestiaryEntry)}
+    assert beasts == {PartId("bestiary-1"): (), PartId("bestiary-2"): ("combat-1", "combat-2")}
+    assert validate(adventure) == ()
+
+
+def test_negative_policy_is_err_before_any_model_call() -> None:
+    calls: list[PartId] = []
+
+    class Counting:
+        async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+            calls.append(request.slot.part_id)
+            return await StubPartModel().produce(request)
+
+    adventure = _generate(_pipeline())
+    for policy in (
+        ExecutionPolicy(critic_enabled=False, max_repeats=0, master_attempts=-1),
+        ExecutionPolicy(critic_enabled=True, max_repeats=-1, master_attempts=1),
+    ):
+        gen = PipelineGenerator(Counting(), StubImageModel(), AcceptAll(), policy)
+        generated = asyncio.run(gen.generate(generation_spec()))
+        assert isinstance(generated, Err) and generated.error.code == "policy"
+        corrected = _regenerate_result(gen, adventure, LOCATION)
+        assert isinstance(corrected, Err) and corrected.error.code == "policy"
+    assert calls == []
+
+
+def test_illegal_override_is_reported_at_the_ancestor() -> None:
+    adventure = _generate(_pipeline())
+    truth = tuple(
+        dataclasses.replace(c, items=(*c.items, TruthItem("region-1.fact", "Other")))
+        if c.level == LOCATION
+        else c
+        for c in adventure.truth
+    )
+    result = _regenerate_result(_pipeline(), dataclasses.replace(adventure, truth=truth), SUB_LOCATION)
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("truth", LOCATION)
+
+
+def test_key_characters_and_holderless_items_take_the_world_truth() -> None:
+    gate = MovingGate({
+        CHARACTER: {"location": None, "scope": CharacterScope.KEY},
+        PartId("item-1"): {"holder": None},
+    })
+    adventure = _generate(_pipeline(gate=gate))
+    gate.calls.clear()
+    for pid in (CHARACTER, PartId("item-1")):
+        _regenerate(_pipeline(gate=gate), adventure, pid, Wish("w", None, "x"))
+        assert dict(gate.calls)[pid] == ("world_map-1",)
+    gate.calls.clear()
+    _regenerate(_pipeline(gate=gate), adventure, PartId("world_map-1"), Wish("w", None, "x"))
+    assert {CHARACTER, PartId("item-1")} <= {pid for pid, _ in gate.calls}
+
+
+def test_exception_equal_to_the_inherited_value_is_dropped() -> None:
+    adventure = base_adventure()
+    tavern = PartId("loc-town-tavern")
+    explicit = NodeInput(tavern, NodeMode.AUTO, None, 2)
+    adventure = dataclasses.replace(adventure, spec=dataclasses.replace(adventure.spec, node_inputs=(explicit,)))
+    corrected = _regenerate(_pipeline(), adventure, tavern, Wish("w-1", tavern, "Busier"))
+    assert {e.item_key for e in corrected.exceptions if e.level == tavern} == {"population"}
+    assert validate(corrected) == ()
+
+
+def test_regenerated_key_character_stays_key() -> None:
+    gate = MovingGate({CHARACTER: {"location": None, "scope": CharacterScope.KEY}})
+    adventure = _generate(_pipeline(gate=gate))
+    corrected = _regenerate(_pipeline(), adventure, CHARACTER, Wish("w", None, "x"))
+    character = next(p for p in corrected.parts if p.id == CHARACTER)
+    assert (character.scope, character.location) == (CharacterScope.KEY, None)  # type: ignore[union-attr]
+    assert validate(corrected) == ()
