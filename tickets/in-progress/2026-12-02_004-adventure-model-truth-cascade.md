@@ -89,3 +89,8 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T16:22 UTC — rework-review1 ready→merged
 - 2026-12-02T16:22 UTC — card waves→review
 - 2026-12-02T16:25 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-rev (1904daf → 0dc3276)
+- 2026-12-02T16:27 UTC — contract merged→reviewed
+- 2026-12-02T16:27 UTC — cascade merged→reviewed
+- 2026-12-02T16:27 UTC — validate merged→reviewed
+- 2026-12-02T16:27 UTC — rework-review1 merged→reviewed
+- 2026-12-02T16:28 UTC — card review→qa

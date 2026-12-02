@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:25:24Z",
-  "subagents": 1,
+  "updated_at": "2026-12-02T16:28:07Z",
+  "subagents": 0,
   "wps": {
     "contract": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/__init__.py",
@@ -27,7 +27,7 @@
       "repo": "primary"
     },
     "cascade": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/truth.py",
@@ -42,7 +42,7 @@
       "repo": "primary"
     },
     "validate": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/validate.py",
@@ -59,7 +59,7 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/model.py",
@@ -281,6 +281,41 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:27:56Z",
+      "subject": "contract",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:27:56Z",
+      "subject": "cascade",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:27:57Z",
+      "subject": "validate",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:27:57Z",
+      "subject": "rework-review1",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:28:07Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],
