@@ -10,6 +10,7 @@ from dnd_creator.domain.model import (
     Audience,
     BestiaryEntry,
     Character,
+    CharacterScope,
     Combat,
     Description,
     Event,
@@ -23,6 +24,8 @@ from dnd_creator.domain.model import (
     Register,
     WorldMap,
 )
+from dnd_creator.domain.result import Err, Ok
+from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthResolver
 
 WEIGHT_RANGE = range(1, 6)
 MIN_PATHS_AT_HEAVY_WEIGHT = 2
@@ -52,6 +55,13 @@ class ViolationCode(StrEnum):
     TOO_FEW_PATHS = "too_few_paths"
     MAIN_LINE_FLAG = "main_line_flag"
     IMAGE_SLOTS_MISMATCH = "image_slots_mismatch"
+    CYCLE = "cycle"
+    UNEXCEPTED_OVERRIDE = "unexcepted_override"
+    DUPLICATE_EXCEPTION = "duplicate_exception"
+    QUEST_CONTRADICTS_LOCATION = "quest_contradicts_location"
+    LOCATION_IN_MANY_REGIONS = "location_in_many_regions"
+    CANON_CONFLICT_SOURCE = "canon_conflict_source"
+    BESTIARY_BACKLINK_MISMATCH = "bestiary_backlink_mismatch"
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,11 +80,11 @@ class _Validator:
         self.adventure = adventure
         self.parts: dict[str, Part] = {part.id: part for part in adventure.parts}
         self.clusters = {cluster.level: cluster for cluster in adventure.truth}
-        self.region_of: dict[str, PartId] = {}
+        self.regions_of: dict[str, list[PartId]] = {}
         for part in adventure.parts:
             if isinstance(part, Region):
                 for location in part.locations:
-                    self.region_of.setdefault(location, part.id)
+                    self.regions_of.setdefault(location, []).append(part.id)
         worlds = [part.id for part in adventure.parts if isinstance(part, WorldMap)]
         self.world: PartId | None = worlds[0] if len(worlds) == 1 else None
 
@@ -90,6 +100,10 @@ class _Validator:
         yield from self._mandatory_fields()
         yield from self._weights_and_quests()
         yield from self._images()
+        yield from self._regions()
+        yield from self._exception_sources()
+        yield from self._bestiary_backlinks()
+        yield from self._cascade()
 
     def _uniqueness(self) -> Iterator[Violation]:
         findings = (finding.id for review in self.adventure.reviews for finding in review.findings)
@@ -129,6 +143,7 @@ class _Validator:
                 yield from (("combat", ref, (Combat,)) for ref in part.combats)
                 yield from (("event", ref, (Event,)) for ref in part.events)
                 yield from (("item", ref, (Item,)) for ref in part.items)
+                yield from (("skirmish", ref, (BestiaryEntry,)) for ref in part.skirmishes)
             case Quest():
                 yield from (("quest location", ref, (Location,)) for ref in part.locations)
                 yield from (("quest character", ref, (Character,)) for ref in part.characters)
@@ -142,7 +157,7 @@ class _Validator:
                 if part.quest is not None:
                     yield "combat quest", part.quest, (Quest,)
             case BestiaryEntry():
-                yield from (("encountered in", ref, (Combat,)) for ref in part.encountered_in)
+                yield from (("encountered in", ref, (Location, Combat)) for ref in part.encountered_in)
             case Item():
                 if part.holder is not None:
                     yield "holder", part.holder, (Location, Character)
@@ -185,6 +200,10 @@ class _Validator:
                 yield from self._ref(None, f"canon {canon.id!r} target", canon.target, _ANY_PART)
         for node_input in adventure.spec.node_inputs:
             yield from self._ref(None, "node input", node_input.node, _ANY_PART)
+            if node_input.weight is not None and node_input.weight not in WEIGHT_RANGE:
+                yield Violation(
+                    ViolationCode.WEIGHT_OUT_OF_RANGE, node_input.node, f"node input weight {node_input.weight} outside 1-5"
+                )
         for request in adventure.spec.image_requests:
             yield from self._ref(None, "image request", request, _ANY_PART)
 
@@ -201,7 +220,8 @@ class _Validator:
             case Location(parent_location=parent) if parent is not None:
                 return parent
             case Location():
-                return self.region_of.get(part.id, self.world)
+                regions = self.regions_of.get(part.id)
+                return regions[0] if regions else self.world
             case Region():
                 return self.world
             case _:
@@ -292,12 +312,84 @@ class _Validator:
         for part, seen in slots.items():
             if seen > 1:
                 yield Violation(ViolationCode.IMAGE_SLOTS_MISMATCH, part, f"{seen} image slots")
-        expected = {part.id for part in self.adventure.parts if isinstance(part, Location)}
+        expected = (
+            {part.id for part in self.adventure.parts if isinstance(part, Location)}
+            if self.adventure.spec.location_images
+            else set()
+        )
         expected.update(self.adventure.spec.image_requests)
         for part in sorted(expected - slots.keys()):
             yield Violation(ViolationCode.IMAGE_SLOTS_MISMATCH, part, "image slot missing")
         for part in sorted(slots.keys() - expected):
-            yield Violation(ViolationCode.IMAGE_SLOTS_MISMATCH, part, "image slot neither a location nor requested")
+            yield Violation(ViolationCode.IMAGE_SLOTS_MISMATCH, part, "image slot neither an imaged location nor requested")
+
+    def _regions(self) -> Iterator[Violation]:
+        for location, regions in self.regions_of.items():
+            if len(regions) > 1:
+                yield Violation(
+                    ViolationCode.LOCATION_IN_MANY_REGIONS, PartId(location), f"listed in regions {', '.join(regions)}"
+                )
+
+    def _exception_sources(self) -> Iterator[Violation]:
+        for exception in self.adventure.exceptions:
+            if exception.canon_conflict and exception.source is ExceptionSource.MASTER_DECLARED:
+                yield Violation(
+                    ViolationCode.CANON_CONFLICT_SOURCE,
+                    PartId(exception.level),
+                    f"exception on {exception.item_key!r} is master_declared yet marked as a canon conflict",
+                )
+
+    def _bestiary_backlinks(self) -> Iterator[Violation]:
+        named_by: dict[str, set[str]] = {}
+        for part in self.adventure.parts:
+            match part:
+                case Location():
+                    refs = part.skirmishes
+                case Combat():
+                    refs = part.enemies
+                case _:
+                    continue
+            for entry in refs:
+                named_by.setdefault(entry, set()).add(part.id)
+        for part in self.adventure.parts:
+            if not isinstance(part, BestiaryEntry):
+                continue
+            listed = {ref for ref in part.encountered_in if isinstance(self.parts.get(ref), Location | Combat)}
+            naming = named_by.get(part.id, set())
+            for ref in sorted(listed - naming):
+                yield Violation(
+                    ViolationCode.BESTIARY_BACKLINK_MISMATCH, part.id, f"lists {ref!r}, which does not name it"
+                )
+            for ref in sorted(naming - listed):
+                yield Violation(
+                    ViolationCode.BESTIARY_BACKLINK_MISMATCH, part.id, f"{ref!r} names it, but it does not list {ref!r}"
+                )
+
+    def _cascade(self) -> Iterator[Violation]:
+        resolver = TruthResolver(self.adventure)
+        levels = dict.fromkeys(
+            [cluster.level for cluster in self.adventure.truth]
+            + [LevelId(part.id) for part in self.adventure.parts if isinstance(part, WorldMap | Region | Location)]
+        )
+        resolved: dict[str, dict[str, str]] = {}
+        for level in levels:
+            match resolver.effective_truth(level):
+                case Ok(value=truth):
+                    resolved[level] = {item.key: item.value for item in truth}
+                case Err(error=error):
+                    yield Violation(ViolationCode(error.code.value), PartId(level), error.detail)
+        for part in self.adventure.parts:
+            if not isinstance(part, Quest):
+                continue
+            for location in part.locations:
+                facts = resolved.get(location, {})
+                for fact in part.own_facts:
+                    if fact.key in facts and facts[fact.key] != fact.value:
+                        yield Violation(
+                            ViolationCode.QUEST_CONTRADICTS_LOCATION,
+                            part.id,
+                            f"{fact.key!r}={fact.value!r} contradicts {facts[fact.key]!r} at {location!r}",
+                        )
 
 
 def _cycles(parents: Mapping[str, str], label: str) -> Iterator[Violation]:
@@ -360,12 +452,16 @@ def _blank_fields(part: Part) -> Iterator[str]:
                     yield "characteristics"
         case Quest():
             checks = {}
+            if not part.locations:
+                yield "locations"
             if not part.hooks or any(not hook.strip() for hook in part.hooks):
                 yield "hooks"
             if not part.paths_and_endings or any(not path.strip() for path in part.paths_and_endings):
                 yield "paths_and_endings"
         case Character():
             checks = {"appearance": part.appearance, "occupation": part.occupation, "behaviour": part.behaviour}
+            if part.scope is CharacterScope.LOCAL and part.location is None:
+                yield "location"
         case Combat():
             checks = {"place": part.place, "setup": part.setup}
             if not part.enemies:

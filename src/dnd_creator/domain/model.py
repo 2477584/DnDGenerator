@@ -121,6 +121,7 @@ class Location:
     events: tuple[PartId, ...] = ()
     items: tuple[PartId, ...] = ()
     mode: NodeMode = NodeMode.AUTO
+    skirmishes: tuple[PartId, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,6 +250,7 @@ class AdventureSpec:
     node_inputs: tuple[NodeInput, ...] = ()
     image_requests: tuple[PartId, ...] = ()
     canon: tuple[Canon, ...] = ()
+    location_images: bool = True
 
 
 class FindingAxis(StrEnum):
