@@ -102,3 +102,7 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T16:30 UTC — card qa→deploy-dev
 - 2026-12-02T16:30 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-02T16:30 UTC — card post-deploy-qa→done
+- 2026-12-02T16:41 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade
+- 2026-12-02T16:41 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-rev
+- 2026-12-02T16:41 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-qa
+- 2026-12-02T16:41 UTC — copies saved: 2 item(s), manifest tmp/2026-12-02_004-adventure-model-truth-cascade/manifest.json
