@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_005-generation-pipeline.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:25:26Z",
+  "updated_at": "2026-12-02T16:46:33Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -30,12 +30,14 @@
       "repo": "primary"
     },
     "pipeline": {
-      "state": "assigned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
         "tests/generation/test_pipeline.py"
-      ]
+      ],
+      "integration_sha": "9b15ad5",
+      "repo": "primary"
     },
     "estimate": {
       "state": "merged",
@@ -48,8 +50,8 @@
       "repo": "primary"
     },
     "c1-sync": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "src/dnd_creator/generation/ports.py",
         "src/dnd_creator/generation/stubs.py",
@@ -58,7 +60,21 @@
         "tests/generation/test_seams.py",
         "tests/generation/test_planner.py",
         "tests/generation/test_estimate.py"
-      ]
+      ],
+      "integration_sha": "d999822",
+      "repo": "primary"
+    },
+    "rework-card-end": {
+      "state": "merged",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "src/dnd_creator/generation/__init__.py",
+        "tests/generation/test_pipeline.py",
+        "tests/generation/test_estimate.py"
+      ],
+      "integration_sha": "ed85514",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -168,6 +184,69 @@
       "from": "planned",
       "to": "assigned",
       "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:31:48Z",
+      "subject": "c1-sync",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:31:49Z",
+      "subject": "c1-sync",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:31:50Z",
+      "subject": "pipeline",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:38:30Z",
+      "subject": "pipeline",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:38:31Z",
+      "subject": "pipeline",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:42:11Z",
+      "subject": "rework-card-end",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:45:31Z",
+      "subject": "rework-card-end",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:45:32Z",
+      "subject": "rework-card-end",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:46:33Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
     }
   ],
   "show": {
