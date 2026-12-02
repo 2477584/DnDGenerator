@@ -11,6 +11,7 @@ from dnd_creator.domain import (
     ResolvedTruth,
     TruthCluster,
     TruthItem,
+    TruthResolver,
     base_adventure,
     divergent_quest_locations_adventure,
     effective_truth,
@@ -167,3 +168,52 @@ def test_parent_loop_is_a_cycle() -> None:
     assert result.error.code is CascadeErrorCode.CYCLE
     self_loop = replace(base_adventure(), truth=(TruthCluster(WORLD, WORLD, ()),))
     assert isinstance(effective_truth(self_loop, WORLD), Err)
+
+
+def test_resolver_answers_like_module_functions() -> None:
+    adventure = divergent_quest_locations_adventure()
+    resolver = TruthResolver(adventure)
+    for level in (WORLD, REGION, TOWN, TAVERN):
+        assert resolver.effective_truth(level) == effective_truth(adventure, level)
+    assert resolver.quest_truth(QUEST) == quest_truth(adventure, QUEST)
+
+
+def test_resolver_with_replaced_cluster_matches_full_rebuild_and_leaves_original() -> None:
+    adventure = base_adventure()
+    resolver = TruthResolver(adventure)
+    region = next(cluster for cluster in adventure.truth if cluster.level == REGION)
+    changed = replace(region, items=(*region.items, TruthItem("currency", "silver")))
+    rebuilt = replace(adventure, truth=tuple(changed if c.level == REGION else c for c in adventure.truth))
+    updated = resolver.with_cluster(changed)
+    assert updated.effective_truth(TAVERN) == effective_truth(rebuilt, TAVERN)
+    updated_tavern = updated.effective_truth(TAVERN)
+    assert isinstance(updated_tavern, Ok) and _by_key(updated_tavern.value)["currency"] == "silver"
+    assert resolver.effective_truth(TAVERN) == effective_truth(adventure, TAVERN)
+
+
+def test_resolver_with_cluster_reports_errors_the_update_introduces() -> None:
+    adventure = base_adventure()
+    region = next(cluster for cluster in adventure.truth if cluster.level == REGION)
+    looped = TruthResolver(adventure).with_cluster(replace(region, parent=TOWN)).effective_truth(TAVERN)
+    assert isinstance(looped, Err) and looped.error.code is CascadeErrorCode.CYCLE
+    added = TruthResolver(adventure).with_cluster(TruthCluster(LevelId("nowhere"), WORLD, ()))
+    unknown = added.effective_truth(LevelId("nowhere"))
+    assert isinstance(unknown, Err) and unknown.error.code is CascadeErrorCode.DANGLING_REF
+
+
+def test_resolver_with_cluster_adds_missing_cluster_for_existing_part() -> None:
+    adventure = base_adventure()
+    tavern = next(cluster for cluster in adventure.truth if cluster.level == TAVERN)
+    without = replace(adventure, truth=tuple(c for c in adventure.truth if c.level != TAVERN))
+    resolver = TruthResolver(without)
+    assert isinstance(resolver.effective_truth(TAVERN), Err)
+    assert resolver.with_cluster(tavern).effective_truth(TAVERN) == effective_truth(adventure, TAVERN)
+
+
+def test_resolver_is_frozen() -> None:
+    resolver = TruthResolver(base_adventure())
+    try:
+        resolver._clusters = {}  # type: ignore[misc]
+    except AttributeError:
+        return
+    raise AssertionError("resolver accepted attribute assignment")

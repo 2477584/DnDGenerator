@@ -227,6 +227,13 @@ class Wish:
 
 
 @dataclass(frozen=True, slots=True)
+class Canon:
+    id: str
+    target: PartId | None
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
 class NodeInput:
     node: PartId
     mode: NodeMode
@@ -241,6 +248,7 @@ class AdventureSpec:
     wishes: tuple[Wish, ...] = ()
     node_inputs: tuple[NodeInput, ...] = ()
     image_requests: tuple[PartId, ...] = ()
+    canon: tuple[Canon, ...] = ()
 
 
 class FindingAxis(StrEnum):

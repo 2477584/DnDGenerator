@@ -59,3 +59,4 @@ PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/ad
 - 2026-12-02T15:40 UTC — filed in `todo` from leo-architect's intake brief; classified edit by leo-architect.
 - 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
 - 2026-12-02T15:39 UTC — card todo→plan
+- 2026-12-02T15:45 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document (2026-12-02-008-html-adventure-document)
