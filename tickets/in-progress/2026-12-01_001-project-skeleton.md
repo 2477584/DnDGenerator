@@ -77,3 +77,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-02T07:06 UTC — skeleton merged→reviewed
 - 2026-12-02T07:06 UTC — rework-identity-dockerignore merged→reviewed
 - 2026-12-02T07:06 UTC — card review→qa
+- 2026-12-02T07:06 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton-qa (2026-12-01-001-project-skeleton-qa)
