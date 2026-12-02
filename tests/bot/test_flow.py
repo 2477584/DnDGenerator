@@ -2,13 +2,13 @@ import asyncio
 from dataclasses import dataclass, field, replace
 
 from dnd_creator.bot import texts
-from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Session, Stage, Text
+from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Session, Stage, StartGeneration, Text
 from dnd_creator.bot.ports import (
     PassthroughRefiner,
     PassthroughReviewer,
     PriceQuote,
 )
-from dnd_creator.bot.survey import AUTO, KEEP, NONE, PART_TYPES
+from dnd_creator.bot.survey import PART_TYPES
 from dnd_creator.domain.fixtures import base_adventure
 from dnd_creator.domain.generator import GenerationError
 from dnd_creator.domain.model import Adventure, AdventureSpec, OrderType
@@ -83,9 +83,27 @@ class Harness:
     generator: FakeGenerator
     update: int = 0
 
+    last: tuple[Outgoing, ...] = ()
+
     async def send(self, text: str | None = None, button: str | None = None) -> tuple[Outgoing, ...]:
         self.update += 1
-        return await self.flow.handle(CHAT, Incoming(update_id=self.update, text=text, button=button))
+        self.last = await handled(self.flow, Incoming(update_id=self.update, text=text, button=button))
+        return self.last
+
+    async def press(self, label: str) -> tuple[Outgoing, ...]:
+        return await self.send(button=label_data(self.last, label))
+
+    async def keep(self) -> tuple[Outgoing, ...]:
+        [data] = [b.data for b in last_text(self.last).buttons if b.label.startswith("Оставить")]
+        return await self.send(button=data)
+
+
+async def handled(flow: Flow, incoming: Incoming) -> tuple[Outgoing, ...]:
+    out = await flow.handle(CHAT, incoming)
+    if out and isinstance(out[-1], StartGeneration):
+        assert out[-1].chat_key == CHAT
+        return out[:-1] + await flow.generate(CHAT)
+    return out
 
 
 def make(generator: FakeGenerator | None = None, demo: bool = False) -> Harness:
@@ -109,12 +127,16 @@ def buttons(out: tuple[Outgoing, ...]) -> dict[str, str]:
     return {b.label: b.data for b in last_text(out).buttons}
 
 
+def label_data(out: tuple[Outgoing, ...], label: str) -> str:
+    return buttons(out)[label]
+
+
 async def to_quote(h: Harness) -> tuple[Outgoing, ...]:
     out = await h.send(text="/start")
     assert texts.question(None, None) in last_text(out).text
     out = await h.send(text="Низкое фэнтези")
-    for _ in OrderType:
-        out = await h.send(button=AUTO)
+    for _ in PART_TYPES:
+        out = await h.press(texts.BTN_AUTO)
     return out
 
 
@@ -175,14 +197,15 @@ def test_auto_and_not_needed_reach_spec() -> None:
         h = make()
         await h.send(text="/start")
         await h.send(text="Мир")
-        await h.send(button=AUTO)
+        await h.press(texts.BTN_AUTO)
         out = None
-        for _ in list(OrderType)[1:]:
-            out = await h.send(button=NONE)
+        for _ in PART_TYPES[1:]:
+            out = await h.press(texts.BTN_NONE)
         assert out is not None
         await h.send(button=buttons(out)[texts.BTN_GO])
-        order = h.generator.specs[0].order
-        assert order[0].count is None and all(o.count == 0 for o in order[1:])
+        counts = {o.part_type: o.count for o in h.generator.specs[0].order}
+        assert counts[OrderType.WORLD_MAP] == 1
+        assert counts[PART_TYPES[0]] is None and all(counts[p] == 0 for p in PART_TYPES[1:])
 
     run(go())
 
@@ -224,8 +247,8 @@ def test_stale_quote_button_rejected() -> None:
         quote = await to_quote(h)
         old = buttons(quote)[texts.BTN_GO]
         edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
-        for _ in range(len(OrderType) + 1):
-            edit = await h.send(button=KEEP)
+        for _ in range(len(PART_TYPES) + 1):
+            edit = await h.keep()
         out = await h.send(button=old)
         assert texts.STALE_BUTTON in last_text(out).text
         assert h.generator.specs == []
@@ -242,8 +265,8 @@ def test_duplicate_update_ignored() -> None:
         quote = await to_quote(h)
         go_data = buttons(quote)[texts.BTN_GO]
         incoming = Incoming(update_id=999, text=None, button=go_data)
-        first = await h.flow.handle(CHAT, incoming)
-        second = await h.flow.handle(CHAT, incoming)
+        first = await handled(h.flow, incoming)
+        second = await handled(h.flow, incoming)
         assert isinstance(first[-1], Document) and second == ()
         assert len(h.generator.specs) == 1
 
@@ -295,7 +318,7 @@ def test_edit_offers_saved_answers_as_keep_button() -> None:
         quote = await to_quote(h)
         out = await h.send(button=buttons(quote)[texts.BTN_EDIT])
         assert texts.question(None, "Низкое фэнтези") in last_text(out).text
-        assert buttons(out)[texts.keep_label("Низкое фэнтези")] == KEEP
+        assert texts.keep_label("Низкое фэнтези") in buttons(out)
 
     run(go())
 
@@ -335,7 +358,7 @@ def test_concurrent_go_presses_generate_once() -> None:
         h.generator.generate = slow_generate  # type: ignore[method-assign]
         quote = await to_quote(h)
         data = buttons(quote)[texts.BTN_GO]
-        first = asyncio.create_task(h.flow.handle(CHAT, Incoming(update_id=501, button=data)))
+        first = asyncio.create_task(handled(h.flow, Incoming(update_id=501, button=data)))
         await asyncio.sleep(0)
         second = await h.flow.handle(CHAT, Incoming(update_id=502, button=data))
         third = await h.flow.handle(CHAT, Incoming(update_id=503, text="/start"))
@@ -374,7 +397,7 @@ def test_update_seen_during_generation_is_not_replayed() -> None:
         h.generator.generate = slow_generate  # type: ignore[method-assign]
         quote = await to_quote(h)
         data = buttons(quote)[texts.BTN_GO]
-        first = asyncio.create_task(h.flow.handle(CHAT, Incoming(update_id=601, button=data)))
+        first = asyncio.create_task(handled(h.flow, Incoming(update_id=601, button=data)))
         await asyncio.sleep(0)
         await h.flow.handle(CHAT, Incoming(update_id=602, button=data))
         gate.set()
@@ -388,9 +411,13 @@ def test_update_seen_during_generation_is_not_replayed() -> None:
 def test_old_volume_button_at_world_rules_question_is_rejected() -> None:
     async def go() -> None:
         h = make()
-        quote = await to_quote(h)
+        await h.send(text="/start")
+        first_volume = await h.send(text="Низкое фэнтези")
+        old_auto = label_data(first_volume, texts.BTN_AUTO)
+        for _ in PART_TYPES:
+            quote = await h.press(texts.BTN_AUTO)
         await h.send(button=buttons(quote)[texts.BTN_EDIT])
-        out = await h.send(button=AUTO)
+        out = await h.send(button=old_auto)
         assert texts.STALE_BUTTON in last_text(out).text
         assert texts.question(None, "Низкое фэнтези") in last_text(out).text
 
@@ -479,15 +506,15 @@ def test_edit_prompt_with_huge_answer_fits_telegram_limit() -> None:
         huge = "Мир" * 1366
         assert len(huge) >= 4096
         await h.send(text=huge)
-        for _ in OrderType:
-            out = await h.send(button=AUTO)
+        for _ in PART_TYPES:
+            out = await h.press(texts.BTN_AUTO)
         out = await h.send(button=buttons(out)[texts.BTN_EDIT])
         message = last_text(out)
         assert len(message.text) <= 4096
         assert "…" in message.text
-        out = await h.send(button=KEEP)
-        for _ in OrderType:
-            out = await h.send(button=AUTO)
+        out = await h.keep()
+        for _ in PART_TYPES:
+            out = await h.press(texts.BTN_AUTO)
         out = await h.send(button=buttons(out)[texts.BTN_GO])
         assert h.generator.specs[-1].canon[0].text == huge
 
@@ -504,5 +531,138 @@ def test_recover_never_loads_delivered_sessions() -> None:
         h.store.loaded.clear()
         assert await h.flow.recover() == ()
         assert h.store.loaded == []
+
+    run(go())
+
+
+def run_sync_get(h: Harness) -> Session:
+    parsed = Session.parse(h.store.data[CHAT])
+    assert isinstance(parsed, Ok)
+    return parsed.value
+
+
+def test_double_tap_not_needed_records_only_current_question() -> None:
+    async def go() -> None:
+        h = make()
+        await h.send(text="/start")
+        first_volume = await h.send(text="Мир")
+        tap = label_data(first_volume, texts.BTN_NONE)
+        await h.send(button=tap)
+        out = await h.send(button=tap)
+        assert texts.STALE_BUTTON in last_text(out).text
+        survey = run_sync_get(h).survey
+        assert survey.volumes == {PART_TYPES[0]: 0}
+        assert texts.question(PART_TYPES[1], None) in last_text(out).text
+
+    run(go())
+
+
+def test_old_volume_button_at_later_question_is_rejected() -> None:
+    async def go() -> None:
+        h = make()
+        await h.send(text="/start")
+        first_volume = await h.send(text="Мир")
+        old_none = label_data(first_volume, texts.BTN_NONE)
+        await h.send(text="3")
+        await h.send(text="2")
+        out = await h.send(button=old_none)
+        assert texts.STALE_BUTTON in last_text(out).text
+        assert run_sync_get(h).survey.volumes == {PART_TYPES[0]: 3, PART_TYPES[1]: 2}
+
+    run(go())
+
+
+def test_old_keep_button_after_new_answer_is_rejected() -> None:
+    async def go() -> None:
+        h = make()
+        quote = await to_quote(h)
+        edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
+        [keep_world] = [b.data for b in last_text(edit).buttons if b.label.startswith("Оставить")]
+        await h.send(button=keep_world)
+        out = await h.send(button=keep_world)
+        assert texts.STALE_BUTTON in last_text(out).text
+        assert run_sync_get(h).survey.step == 1
+
+    run(go())
+
+
+def test_world_map_question_never_shown() -> None:
+    async def go() -> None:
+        h = make()
+        shown = [last_text(await h.send(text="/start")).text, last_text(await h.send(text="Мир")).text]
+        for _ in PART_TYPES:
+            shown.append(last_text(await h.press(texts.BTN_AUTO)).text)
+        assert all("карт мира" not in text for text in shown)
+
+    run(go())
+
+
+def test_command_at_free_text_question_is_not_stored() -> None:
+    async def go() -> None:
+        h = make()
+        await h.send(text="/start")
+        out = await h.send(text="/help")
+        assert texts.UNKNOWN_COMMAND in last_text(out).text
+        assert run_sync_get(h).survey.world_rules is None
+        out = await h.send(text="/start@dnd_bot payload")
+        assert texts.question(None, None) in last_text(out).text
+        assert run_sync_get(h).survey.step == 0
+
+    run(go())
+
+
+def test_left_generating_logs_stage_only(caplog) -> None:  # type: ignore[no-untyped-def]
+    import logging
+
+    async def go() -> None:
+        h = make()
+        real_generate = h.generator.generate
+
+        async def hijacked(spec: AdventureSpec) -> Result[Adventure, GenerationError]:
+            current = run_sync_get(h)
+            secret = replace(current, stage=Stage.QUOTE, survey=replace(current.survey, world_rules="SECRET-RULES"))
+            h.store.data[CHAT] = secret.to_json()
+            return await real_generate(spec)
+
+        h.generator.generate = hijacked  # type: ignore[method-assign]
+        quote = await to_quote(h)
+        with caplog.at_level(logging.ERROR, logger="dnd_creator.bot.flow"):
+            await h.send(button=buttons(quote)[texts.BTN_GO])
+        lines = [r.getMessage() for r in caplog.records if "left generating" in r.getMessage()]
+        assert lines and "quote" in lines[0]
+        assert all("SECRET-RULES" not in r.getMessage() for r in caplog.records)
+
+    run(go())
+
+
+def test_button_from_cancelled_survey_is_rejected_in_new_survey() -> None:
+    async def go() -> None:
+        h = make()
+        await h.send(text="/start")
+        old_none = label_data(await h.send(text="Мир"), texts.BTN_NONE)
+        confirm = await h.send(text="/cancel")
+        await h.send(button=buttons(confirm)[texts.BTN_CANCEL_YES])
+        await h.send(text="/start")
+        await h.send(text="Другой мир")
+        out = await h.send(button=old_none)
+        assert texts.STALE_BUTTON in last_text(out).text
+        assert run_sync_get(h).survey.volumes == {}
+
+    run(go())
+
+
+def test_go_claims_generation_and_returns_start_marker_without_generating() -> None:
+    async def go() -> None:
+        h = make()
+        quote = await to_quote(h)
+        h.update += 1
+        out = await h.flow.handle(CHAT, Incoming(update_id=h.update, button=buttons(quote)[texts.BTN_GO]))
+        assert out == (Text(texts.GENERATION_STARTED), StartGeneration(CHAT))
+        assert h.generator.specs == []
+        assert run_sync_get(h).stage is Stage.GENERATING
+        result = await h.flow.generate(CHAT)
+        assert isinstance(result[-1], Document) and len(h.generator.specs) == 1
+        assert await h.flow.generate(CHAT) == ()
+        assert len(h.generator.specs) == 1
 
     run(go())

@@ -265,3 +265,103 @@ def test_entry_runtime_failure_logged_redacted_through_every_handler(
     captured = capfd.readouterr()
     assert "RuntimeError" in captured.err and "RuntimeError" in stream.getvalue()
     assert SENTINEL not in captured.err + captured.out + stream.getvalue()
+
+
+def test_send_error_logs_class_and_method_never_exception_text(caplog: pytest.LogCaptureFixture) -> None:
+    raw_chat = 555000111
+
+    class LeakyBot(FakeBot):
+        async def send_message(self, chat_id: int, text: str, reply_markup: Any = None) -> None:
+            raise TelegramNetworkError(SendDocument(chat_id=chat_id, document="x"), f"chat {chat_id} unreachable")
+
+    flow = FakeFlow(reply=(Text("hi"),))
+    adapter = TelegramAdapter(LeakyBot(), flow)  # type: ignore[arg-type]
+    with caplog.at_level(logging.DEBUG):
+        asyncio.run(adapter.on_message(FakeMessage(FakeChat(raw_chat), "x"), FakeUpdate(1)))  # type: ignore[arg-type]
+        callback = FakeCallback("a", FakeMessage(FakeChat(raw_chat)), fail_answer=True)
+        asyncio.run(adapter.on_callback(callback, FakeUpdate(2)))  # type: ignore[arg-type]
+    assert "TelegramNetworkError" in caplog.text
+    assert str(raw_chat) not in caplog.text
+    assert "unreachable" not in caplog.text and "timeout" not in caplog.text
+
+
+def test_failed_reply_is_logged_once_with_chat_ref_and_not_acked(caplog: pytest.LogCaptureFixture) -> None:
+    from dnd_creator.bot.flow import chat_ref
+
+    adapter, _, flow = _adapter((Document("adventure.html", "<html/>", "doc-1"),), fail=True)
+    with caplog.at_level(logging.DEBUG):
+        asyncio.run(adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1)))  # type: ignore[arg-type]
+    errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
+    assert len(errors) == 1 and chat_ref("42") in errors[0].getMessage()
+    assert flow.delivered_to == []
+
+
+def test_rejected_delivery_ack_is_a_warning(caplog: pytest.LogCaptureFixture) -> None:
+    adapter, _, flow = _adapter((Document("adventure.html", "<html/>", "doc-1"),))
+
+    async def stale(chat_key: str, doc_id: str) -> Result[None, str]:
+        return Err("no ready document with this id")
+
+    flow.delivered = stale  # type: ignore[method-assign]
+    with caplog.at_level(logging.DEBUG):
+        asyncio.run(adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1)))  # type: ignore[arg-type]
+    assert [r.levelno for r in caplog.records if r.levelno >= logging.WARNING] == [logging.WARNING]
+
+
+def test_filter_never_raises_and_drops_unformattable_content() -> None:
+    record = logging.LogRecord("x", logging.ERROR, __file__, 1, "%d items", (SENTINEL,), None)
+    assert TokenRedactingFilter(SENTINEL).filter(record) is True
+    assert record.args is None and record.exc_info is None
+    assert SENTINEL not in record.getMessage() and "%d items" in record.getMessage()
+
+
+def test_stub_amount_text_lives_in_texts() -> None:
+    from dnd_creator.bot import texts
+    from dnd_creator.domain.fixtures import base_spec
+
+    match entry.StubEstimator().estimate(base_spec()):
+        case Ok(quote):
+            assert quote.amount_text is texts.STUB_AMOUNT
+        case other:
+            raise AssertionError(other)
+
+
+def test_start_generation_sends_notice_then_runs_generation_in_background() -> None:
+    from dnd_creator.bot.flow import StartGeneration
+
+    async def go() -> None:
+        gate = asyncio.Event()
+        adapter, bot, flow = _adapter((Text("началась"), StartGeneration("42")))
+
+        async def generate(chat_key: str) -> tuple[Outgoing, ...]:
+            await gate.wait()
+            return (Document("adventure.html", "<html/>", "doc-9"),)
+
+        flow.generate = generate  # type: ignore[attr-defined]
+        await adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1))  # type: ignore[arg-type]
+        assert [kind for kind, _ in bot.sent] == ["message"]
+        gate.set()
+        await adapter.drain()
+        assert [kind for kind, _ in bot.sent] == ["message", "document"]
+        assert flow.delivered_to == [("42", "doc-9")]
+
+    asyncio.run(go())
+
+
+def test_failed_start_notice_still_runs_generation() -> None:
+    from dnd_creator.bot.flow import StartGeneration
+
+    async def go() -> None:
+        adapter, bot, flow = _adapter((Text("началась"), StartGeneration("42")), fail=True)
+        started: list[str] = []
+
+        async def generate(chat_key: str) -> tuple[Outgoing, ...]:
+            started.append(chat_key)
+            return ()
+
+        flow.generate = generate  # type: ignore[attr-defined]
+        await adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1))  # type: ignore[arg-type]
+        await adapter.drain()
+        assert started == ["42"]
+
+    asyncio.run(go())
