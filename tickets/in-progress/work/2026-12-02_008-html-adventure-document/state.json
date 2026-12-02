@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_008-html-adventure-document.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:48:02Z",
+  "updated_at": "2026-12-02T21:53:37Z",
   "subagents": 0,
   "wps": {
     "renderer": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/render/__init__.py",
@@ -128,6 +128,20 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:53:17Z",
+      "subject": "renderer",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:53:37Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],
