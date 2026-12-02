@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": false,
-  "updated_at": "2026-12-02T07:01:42Z",
+  "updated_at": "2026-12-02T07:06:18Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "pyproject.toml",
@@ -23,7 +23,7 @@
       "repo": "primary"
     },
     "rework-identity-dockerignore": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "README.md",
@@ -168,6 +168,27 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T07:06:10Z",
+      "subject": "skeleton",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T07:06:11Z",
+      "subject": "rework-identity-dockerignore",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T07:06:18Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],
