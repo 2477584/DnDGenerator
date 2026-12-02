@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
-  "state": "prd-written",
+  "state": "todo",
   "prd_flow": true,
-  "updated_at": "2026-12-02T21:31:46Z",
+  "updated_at": "2026-12-02T21:32:24Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -22,7 +22,7 @@
       "artifact_sha256": "e44fedc675a2cc487f1dbb206bc95d5499ca09f73769de8329578683734a455a",
       "at": "2026-12-02T15:33:56Z"
     },
-    "store_commit": "9907d51"
+    "store_commit": "14375c7"
   },
   "show": {
     "value": "no",
@@ -35,6 +35,13 @@
       "subject": "card",
       "from": "prd-draft",
       "to": "prd-written",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:32:24Z",
+      "subject": "card",
+      "from": "prd-written",
+      "to": "todo",
       "by": "leo"
     }
   ]
