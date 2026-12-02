@@ -186,7 +186,27 @@ def _model_error(pid: PartId, error: ModelError) -> GenerationError:
     return GenerationError("model", pid, f"{error.code}: {error.detail}")
 
 
-def _commit(adventure: Adventure, slot: PartSlot, slots: Slots, checked: Checked) -> Adventure:
+def _final_parent(part: Part, parts: tuple[Part, ...]) -> PartId | None:
+    match part:
+        case Region():
+            return next(p.id for p in parts if isinstance(p, WorldMap))
+        case Location(parent_location=None):
+            return next((r.id for r in parts if isinstance(r, Region) and part.id in r.locations), None)
+        case Location():
+            return part.parent_location
+        case _:
+            return None
+
+
+def _pending_slot(slot: PartSlot, adventure: Adventure) -> PartSlot:
+    """A planned location belongs to the committed region that lists it (regions are committed first)."""
+    if slot.part_type is not OrderType.LOCATION:
+        return slot
+    region = next((r.id for r in adventure.parts if isinstance(r, Region) and slot.part_id in r.locations), None)
+    return replace(slot, region=region)
+
+
+def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure:
     candidate = checked.candidate
     pid = slot.part_id
     parts = tuple(candidate.part if p.id == pid else p for p in adventure.parts)
@@ -194,7 +214,7 @@ def _commit(adventure: Adventure, slot: PartSlot, slots: Slots, checked: Checked
         parts += (candidate.part,)
     truth = tuple(c for c in adventure.truth if c.level != pid)
     if slot.part_type in _LEVEL_TYPES:
-        parent = _structural_parent(slot, slots)
+        parent = _final_parent(candidate.part, parts)
         truth += (TruthCluster(LevelId(pid), LevelId(parent) if parent else None, candidate.own_facts),)
     reviews = tuple(r for r in adventure.reviews if r.part != pid)
     if checked.findings:
@@ -242,13 +262,13 @@ class PipelineGenerator:
         ))
 
     async def _check_and_commit(
-        self, adventure: Adventure, slot: PartSlot, slots: Slots, candidate: Candidate, request: PartRequest
+        self, adventure: Adventure, slot: PartSlot, candidate: Candidate, request: PartRequest
     ) -> Result[Adventure, GenerationError]:
         match await self.gate.check(candidate, request, self.part_model):
             case Err(error):
                 return Err(_model_error(slot.part_id, error))
             case Ok(checked):
-                return Ok(_commit(adventure, slot, slots, checked))
+                return Ok(_commit(adventure, slot, checked))
 
     async def _produce(
         self, adventure: Adventure, slot: PartSlot, slots: Slots, instructions: tuple[Finding | Wish, ...]
@@ -262,7 +282,7 @@ class PipelineGenerator:
             case Err(error):
                 return Err(_model_error(slot.part_id, error))
             case Ok(candidate):
-                return await self._check_and_commit(adventure, slot, slots, candidate, request)
+                return await self._check_and_commit(adventure, slot, candidate, request)
 
     async def _recheck(self, adventure: Adventure, slot: PartSlot, slots: Slots) -> Result[Adventure, GenerationError]:
         pid = slot.part_id
@@ -277,7 +297,7 @@ class PipelineGenerator:
             case Err() as err:
                 return err
             case Ok(request):
-                return await self._check_and_commit(adventure, slot, slots, existing, request)
+                return await self._check_and_commit(adventure, slot, existing, request)
 
     async def _draw(self, adventure: Adventure) -> Result[Adventure, GenerationError]:
         parts = {p.id: p for p in adventure.parts}
@@ -322,8 +342,10 @@ class PipelineGenerator:
             master_attempts_left=self.policy.master_attempts,
             images=(),
         )
-        for slot in slots.values():
-            match await self._produce(adventure, slot, slots, ()):
+        for planned in slots.values():
+            slot = _pending_slot(planned, adventure)
+            view = {**slots, slot.part_id: slot, **_committed_slots(adventure)}
+            match await self._produce(adventure, slot, view, ()):
                 case Err() as err:
                     return err
                 case Ok(adventure):

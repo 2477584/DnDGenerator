@@ -10,6 +10,8 @@ from dnd_creator.domain import (
     Generator,
     Location,
     MarkTarget,
+    OrderType,
+    PartOrder,
     Ok,
     PartId,
     Wish,
@@ -290,3 +292,45 @@ def test_regenerate_resolves_truth_through_moved_dependents_and_character_holder
     moved = _regenerate(gen, held, LOCATION, Wish("w-5", None, "Fog"))
     assert dict(gate.calls)[PartId("bestiary-1")] == ("location-2",)
     assert validate(moved) == ()
+
+
+class MovingGate(RecordingGate):
+    def __init__(self, moves: dict[PartId, dict[str, object]]) -> None:
+        super().__init__()
+        self.moves = moves
+
+    async def check(self, candidate: Candidate, request: PartRequest, model: object) -> Ok[Checked]:
+        await super().check(candidate, request, model)
+        part = dataclasses.replace(candidate.part, **self.moves.get(candidate.part.id, {}))
+        return Ok(Checked(candidate=dataclasses.replace(candidate, part=part), findings=()))
+
+
+def test_generate_follows_a_combat_moved_by_the_model() -> None:
+    gate = MovingGate({PartId("combat-1"): {"location": PartId("location-2")}})
+    adventure = _generate(_pipeline(gate=gate))
+    assert dict(gate.calls)[PartId("bestiary-1")] == ("location-2",)
+    assert validate(adventure) == ()
+
+
+def test_generate_moved_sub_location_takes_its_final_parent() -> None:
+    from dnd_creator.domain import LevelId, TruthResolver
+
+    gate = MovingGate({SUB_LOCATION: {"parent_location": PartId("location-2")}})
+    adventure = _generate(_pipeline(gate=gate))
+    cluster = next(c for c in adventure.truth if c.level == SUB_LOCATION)
+    assert cluster.parent == "location-2"
+    resolved = TruthResolver(adventure).effective_truth(LevelId(SUB_LOCATION))
+    assert isinstance(resolved, Ok)
+    assert "Fact of location-2" in {item.value for item in resolved.value}
+    assert validate(adventure) == ()
+
+
+def test_generate_location_takes_truth_of_the_committed_region_listing_it() -> None:
+    spec = _spec(order=(*base_spec().order, PartOrder(OrderType.REGION, 2)))
+    gate = MovingGate({
+        PartId("region-1"): {"locations": (PartId("location-2"),)},
+        PartId("region-2"): {"locations": (LOCATION,)},
+    })
+    adventure = _generate(_pipeline(gate=gate), spec)
+    assert dict(gate.calls)[LOCATION] == ("region-2",)
+    assert next(c for c in adventure.truth if c.level == LOCATION).parent == "region-2"

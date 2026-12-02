@@ -118,3 +118,45 @@ def test_image_set_helper() -> None:
     assert image_set(_spec(), slots) == {"location-1", "location-2", "character-1"}
     assert image_set(dataclasses.replace(_spec(), location_images=False), slots) == {"location-1", "character-1"}
     assert image_set(dataclasses.replace(_spec((), ), location_images=False), slots) == frozenset()
+
+
+def test_relocation_can_exceed_raw_estimate_and_pricing_margin_covers_it() -> None:
+    import asyncio
+
+    from dnd_creator.domain import base_spec
+    from dnd_creator.generation import Checked, PipelineGenerator, StubImageModel, StubPartModel
+
+    calls = {"part": 0, "check": 0, "image": 0}
+
+    class Counting(StubPartModel):
+        async def produce(self, request):  # type: ignore[no-untyped-def]
+            calls["part"] += 1
+            return await super().produce(request)
+
+    class Images(StubImageModel):
+        async def draw(self, part):  # type: ignore[no-untyped-def]
+            calls["image"] += 1
+            return await super().draw(part)
+
+    class MovesCharacter2IntoLocation1:
+        async def check(self, candidate, request, model):  # type: ignore[no-untyped-def]
+            calls["check"] += 1
+            if candidate.part.id == "character-2":
+                part = dataclasses.replace(candidate.part, location=PartId("location-1"))
+                candidate = dataclasses.replace(candidate, part=part)
+            return Ok(Checked(candidate, ()))
+
+    spec = dataclasses.replace(base_spec(), image_requests=(PartId("character-1"),))
+    prices = PriceTable(Decimal("10"), Decimal("100"), Decimal("1"), Decimal("1"), Decimal("0.1"))
+    policy = ExecutionPolicy(critic_enabled=True, max_repeats=0, master_attempts=1)
+    planned = _estimate(spec, policy, prices)
+    assert (planned.cost, planned.price) == (Decimal("650"), Decimal("715.0"))
+
+    gen = PipelineGenerator(Counting(), Images(), MovesCharacter2IntoLocation1(), policy, id_factory=lambda: "adv")
+    adventure = asyncio.run(gen.generate(spec))
+    assert isinstance(adventure, Ok)
+    corrected = asyncio.run(gen.regenerate(adventure.value, (PartId("location-1"),), ()))
+    assert isinstance(corrected, Ok)
+    actual = Calls(**calls).cost(prices)
+    assert actual == Decimal("651") > planned.cost
+    assert actual <= planned.price
