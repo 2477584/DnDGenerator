@@ -61,3 +61,4 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-02T22:52 UTC — card classified:edit by leo-architect: behaviour already described in PRD; no PRD change
 - 2026-12-02T22:52 UTC — card todo→plan
 - 2026-12-02T22:57 UTC — acceptance 3 narrowed by the architect (plan ebd7106): pointwise application of wishes as exceptions moves to C5
+- 2026-12-02T22:58 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue (2026-12-02-007-refinement-dialogue)
