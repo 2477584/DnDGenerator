@@ -83,3 +83,14 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 - 2026-12-02T16:46 UTC — card waves→review
 - 2026-12-02T16:48 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline-rev (2026-12-02-005-generation-pipeline-rev)
 - 2026-12-02T16:54 UTC — card review→waves
+- 2026-12-02T16:55 UTC — rework-sprint-review planned→assigned
+- 2026-12-02T17:03 UTC — rework-sprint-review assigned→ready
+- 2026-12-02T17:03 UTC — rework-sprint-review ready→merged
+- 2026-12-02T17:04 UTC — rework-sprint-review merged→ready
+- 2026-12-02T17:04 UTC — rework-sprint-review ready→assigned
+- 2026-12-02T17:04 UTC — rework-sprint-review re-admitted
+- 2026-12-02T17:08 UTC — rework-sprint-review assigned→ready
+- 2026-12-02T17:08 UTC — rework-sprint-review ready→merged
+- 2026-12-02T17:09 UTC — card waves→review
+- 2026-12-02T17:11 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline-rev (aa5a6a5 → d7e864b)
+- 2026-12-02T17:16 UTC — card review→waves
