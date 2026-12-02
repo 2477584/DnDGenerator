@@ -3,7 +3,7 @@ id: "001"
 title: "Project skeleton: profile, code skeleton, test harness, Dockerfile"
 title_ru: "Каркас проекта: профиль, скелет кода, тесты, Dockerfile"
 type: feature
-status: in-progress
+status: partly-done
 priority: P1
 complexity: medium
 danger: none
@@ -64,3 +64,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-02T06:38 UTC — skeleton merged→ready
 - 2026-12-02T06:39 UTC — skeleton ready→merged
 - 2026-12-02T06:39 UTC — card waves→review
+- 2026-12-02T06:52 UTC — card review→parked

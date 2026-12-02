@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "review",
+  "state": "parked",
   "prd_flow": false,
-  "updated_at": "2026-12-02T06:40:08Z",
+  "updated_at": "2026-12-02T06:52:38Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
@@ -107,6 +107,14 @@
       "from": "waves",
       "to": "review",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T06:52:38Z",
+      "subject": "card",
+      "from": "review",
+      "to": "parked",
+      "by": "leo",
+      "reason": "owner-wait"
     }
   ],
   "show": {
@@ -117,5 +125,6 @@
   "question": {
     "message_id": 15045,
     "urgent": true
-  }
+  },
+  "parked_from": "review"
 }
