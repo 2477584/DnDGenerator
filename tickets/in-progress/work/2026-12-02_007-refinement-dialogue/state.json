@@ -1,0 +1,35 @@
+{
+  "v": 1,
+  "card": "2026-12-02_007-refinement-dialogue.md",
+  "state": "plan",
+  "prd_flow": false,
+  "updated_at": "2026-12-02T22:52:20Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "behaviour already described in PRD; no PRD change",
+      "nodes": [
+        "docs/prd/control-and-dialogue/input.md",
+        "docs/prd/control-and-dialogue/node-modes.md",
+        "docs/prd/control-and-dialogue/wishes.md",
+        "docs/prd/control-and-dialogue/editing.md",
+        "docs/prd/coherence-laws/critic.md",
+        "docs/prd/coherence-laws/deviations.md"
+      ],
+      "at": "2026-12-02T22:52:20Z"
+    }
+  },
+  "task_manager": "tm-5",
+  "history": [
+    {
+      "at": "2026-12-02T22:52:20Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    }
+  ]
+}
