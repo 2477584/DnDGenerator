@@ -3,7 +3,7 @@
   "card": "2026-12-02_011-validation-accepts-duplicate-documentmark-finding-id.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:53:05Z",
+  "updated_at": "2026-12-02T22:57:44Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -26,5 +26,10 @@
       "to": "plan",
       "by": "leo"
     }
-  ]
+  ],
+  "show": {
+    "value": "no",
+    "at": "2026-12-02T22:57:44Z",
+    "reason": "invisible to the master"
+  }
 }

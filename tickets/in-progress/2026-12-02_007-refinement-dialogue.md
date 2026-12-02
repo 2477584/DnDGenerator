@@ -38,7 +38,7 @@ Per the architect's work packages.
 Acceptance:
 1. Top-down refinement with a choice of all / main lines / nothing at each place.
 2. Co-authorship question per place before generation; node mode recorded.
-3. Wishes as a separate layer, targeted to places, applied pointwise as exceptions, with a warning when a wish contradicts the master's own canon.
+3. Wishes collected as a separate layer, targeted to places, with a warning when a wish contradicts the master's own canon, and passed to generation; their pointwise application as exceptions is left to the wishes-and-deviations card (C5).
 4. Before delivery, contradictions are shown with correction attempts left (regenerate); the remainder is marked in the document.
 5. Offline tests.
 
@@ -60,3 +60,4 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-02T22:52 UTC — `backlog` → `todo`: classified edit/big by the architect; owner «Начинай разработку» (14840) starts the planned cards
 - 2026-12-02T22:52 UTC — card classified:edit by leo-architect: behaviour already described in PRD; no PRD change
 - 2026-12-02T22:52 UTC — card todo→plan
+- 2026-12-02T22:57 UTC — acceptance 3 narrowed by the architect (plan ebd7106): pointwise application of wishes as exceptions moves to C5

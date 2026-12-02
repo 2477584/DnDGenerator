@@ -3,9 +3,59 @@
   "card": "2026-12-02_007-refinement-dialogue.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:52:20Z",
+  "updated_at": "2026-12-02T22:57:44Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "frozen-and-marks": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/generation/test_pipeline.py",
+        "src/dnd_creator/domain/model.py",
+        "src/dnd_creator/domain/__init__.py",
+        "tests/domain/test_contract.py"
+      ]
+    },
+    "adventure-codec": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/codec.py",
+        "tests/domain/test_codec.py"
+      ]
+    },
+    "refine-dialogue": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/refine.py",
+        "src/dnd_creator/bot/flow.py",
+        "src/dnd_creator/bot/ports.py",
+        "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/bot/__main__.py",
+        "tests/bot/test_refine.py",
+        "tests/bot/test_flow.py",
+        "src/dnd_creator/bot/sessions.py",
+        "tests/bot/test_sessions.py"
+      ]
+    },
+    "review-before-delivery": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/flow.py",
+        "src/dnd_creator/bot/ports.py",
+        "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/bot/__main__.py",
+        "tests/bot/test_flow.py",
+        "src/dnd_creator/bot/telegram.py",
+        "src/dnd_creator/bot/sessions.py",
+        "tests/bot/test_telegram.py",
+        "tests/bot/test_sessions.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
@@ -31,5 +81,14 @@
       "to": "plan",
       "by": "leo"
     }
-  ]
+  ],
+  "show": {
+    "value": "yes",
+    "at": "2026-12-02T22:57:44Z",
+    "reason": "master-facing dialogue changes; sample dialogue preview"
+  },
+  "preview": {
+    "path": "preview.html",
+    "sha256": "ef4e53907050e3cb065722523a55a82462aa613ab8b8e12a8b3e59868e5eb57b"
+  }
 }
