@@ -111,3 +111,4 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 - 2026-12-02T17:34 UTC — rework-sprint-review ready→merged
 - 2026-12-02T17:34 UTC — card waves→review
 - 2026-12-02T17:35 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline-rev (b008cbd → 45be90b)
+- 2026-12-02T17:37 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline-rev (45be90b → 1947dfb)
