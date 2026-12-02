@@ -3,7 +3,7 @@ id: "006"
 title: "Telegram bot: transport, sessions, primary survey, document delivery"
 title_ru: "Телеграм-бот: связь, сессии, первичный опрос, выдача документа"
 type: feature
-status: partly-done
+status: in-progress
 priority: P1
 complexity: complex
 danger: sensitive
@@ -60,3 +60,5 @@ PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialog
 - 2026-12-02T15:39 UTC — card todo→plan
 - 2026-12-02T15:48 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-006-telegram-bot-base (2026-12-02-006-telegram-bot-base)
 - 2026-12-02T16:10 UTC — card plan→parked
+- 2026-12-02T21:38 UTC — card parked→plan
+- 2026-12-02T21:39 UTC — card plan→waves

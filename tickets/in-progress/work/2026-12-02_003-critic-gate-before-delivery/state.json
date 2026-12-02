@@ -1,11 +1,34 @@
 {
   "v": 1,
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": true,
-  "updated_at": "2026-12-02T21:32:40Z",
+  "updated_at": "2026-12-02T21:45:51Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "critic-gate": {
+      "state": "merged",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/critic.py",
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "src/dnd_creator/generation/__init__.py",
+        "tests/generation/test_critic.py"
+      ],
+      "integration_sha": "182136e2b7597e40c69a2da3b7cd6f9f50af0b8a",
+      "repo": "primary"
+    },
+    "rework-review1": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/stubs.py",
+        "src/dnd_creator/generation/__init__.py",
+        "tests/generation/test_critic.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "product",
@@ -50,7 +73,52 @@
       "from": "todo",
       "to": "plan",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:35:51Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:36:08Z",
+      "subject": "critic-gate",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:40:00Z",
+      "subject": "critic-gate",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:40:10Z",
+      "subject": "critic-gate",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:40:29Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:45:51Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
     }
   ],
-  "task_manager": "tm-6"
+  "task_manager": "tm-6",
+  "rework_wps": [
+    "rework-review1"
+  ]
 }
