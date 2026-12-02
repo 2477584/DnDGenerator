@@ -9,6 +9,8 @@ from dnd_creator.domain import (
     Err,
     Finding,
     FindingAxis,
+    Location,
+    MarkTarget,
     Ok,
     PartId,
     Wish,
@@ -19,9 +21,12 @@ from dnd_creator.generation import (
     DEFAULT_MAX_REPEATS,
     AcceptAll,
     Candidate,
+    Checked,
     CriticGate,
+    CriticModel,
     ExecutionPolicy,
     ModelError,
+    PartModel,
     PartRequest,
     PipelineGenerator,
     PriceTable,
@@ -31,7 +36,8 @@ from dnd_creator.generation import (
     estimate,
     gate_for,
 )
-from tests.generation.test_pipeline import LOCATION, generation_spec
+from dnd_creator.domain.result import Result
+from tests.generation.test_pipeline import LOCATION, RecordingImages, generation_spec
 
 MARKER = "CONTRADICTION"
 CRITIC = ExecutionPolicy(critic_enabled=True, max_repeats=DEFAULT_MAX_REPEATS, master_attempts=2)
@@ -54,7 +60,7 @@ class MarkerModel:
         self.only = only
         self.requests: list[PartRequest] = []
 
-    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+    async def produce(self, request: PartRequest) -> Result[Candidate, ModelError]:
         self.requests.append(request)
         produced = await StubPartModel().produce(request)
         assert isinstance(produced, Ok)
@@ -70,7 +76,7 @@ class RecordingCritic:
         self.inner = inner
         self.seen: list[Candidate] = []
 
-    async def review(self, candidate: Candidate, request: PartRequest):  # type: ignore[no-untyped-def]
+    async def review(self, candidate: Candidate, request: PartRequest) -> Result[tuple[Finding, ...], ModelError]:
         self.seen.append(candidate)
         return await self.inner.review(candidate, request)
 
@@ -81,7 +87,7 @@ class NumberingCritic:
     def __init__(self) -> None:
         self.issued: list[Finding] = []
 
-    async def review(self, candidate: Candidate, request: PartRequest):  # type: ignore[no-untyped-def]
+    async def review(self, candidate: Candidate, request: PartRequest) -> Result[tuple[Finding, ...], ModelError]:
         flagged = await StubCritic(MARKER).review(candidate, request)
         assert isinstance(flagged, Ok) and flagged.value
         finding = dataclasses.replace(flagged.value[0], id=f"review-{len(self.issued)}")
@@ -90,12 +96,12 @@ class NumberingCritic:
 
 
 class FailingCritic:
-    async def review(self, candidate: Candidate, request: PartRequest):  # type: ignore[no-untyped-def]
+    async def review(self, candidate: Candidate, request: PartRequest) -> Result[tuple[Finding, ...], ModelError]:
         return Err(ModelError("critic_down", "no critic"))
 
 
 class FailOnRepeat(MarkerModel):
-    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+    async def produce(self, request: PartRequest) -> Result[Candidate, ModelError]:
         if any(isinstance(i, Finding) for i in request.instructions):
             return Err(ModelError("boom", "model down"))
         return await super().produce(request)
@@ -113,7 +119,7 @@ def _request(model: MarkerModel) -> tuple[Candidate, PartRequest]:
     return first.value, request
 
 
-def _check(gate: CriticGate, model: MarkerModel, candidate: Candidate, request: PartRequest):  # type: ignore[no-untyped-def]
+def _check(gate: CriticGate, model: MarkerModel, candidate: Candidate, request: PartRequest) -> Result[Checked, ModelError]:
     return asyncio.run(gate.check(candidate, request, model))
 
 
@@ -136,7 +142,10 @@ def test_fixed_after_one_repeat_with_findings_as_instructions() -> None:
     critic = RecordingCritic(StubCritic(MARKER))
     result = _check(CriticGate(critic, CRITIC), model, candidate, request)
     assert isinstance(result, Ok) and result.value.findings == ()
-    assert MARKER not in result.value.candidate.part.description.functional_master.text  # type: ignore[union-attr]
+    part = result.value.candidate.part
+    assert isinstance(part, Location)
+    piece = part.description.functional_master
+    assert piece is not None and MARKER not in piece.text
     assert len(critic.seen) == 2 and len(model.requests) == 1
     repeat = model.requests[0]
     assert repeat.existing is candidate
@@ -209,8 +218,8 @@ def test_gate_for_both_branches() -> None:
     assert isinstance(gate_for(dataclasses.replace(CRITIC, critic_enabled=False), critic), AcceptAll)
 
 
-def _pipeline(model: object, critic: object, policy: ExecutionPolicy = CRITIC) -> PipelineGenerator:
-    return PipelineGenerator(model, StubImageModel(), gate_for(policy, critic), policy, id_factory=lambda: "adv")  # type: ignore[arg-type]
+def _pipeline(model: PartModel, critic: CriticModel, policy: ExecutionPolicy = CRITIC) -> PipelineGenerator:
+    return PipelineGenerator(model, StubImageModel(), gate_for(policy, critic), policy, id_factory=lambda: "adv")
 
 
 def _generate(gen: PipelineGenerator) -> Adventure:
@@ -268,18 +277,26 @@ def test_regenerate_keeps_master_attempts_and_stores_only_final_findings() -> No
     assert len(reviews) == 1 and len(reviews[0].findings) == 1
 
 
-class Counting:
-    def __init__(self, inner: object) -> None:
+class CountingModel:
+    def __init__(self, inner: PartModel) -> None:
         self.inner = inner
         self.calls = 0
 
-    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+    async def produce(self, request: PartRequest) -> Result[Candidate, ModelError]:
         self.calls += 1
-        return await self.inner.produce(request)  # type: ignore[attr-defined]
+        return await self.inner.produce(request)
 
-    async def review(self, candidate: Candidate, request: PartRequest):  # type: ignore[no-untyped-def]
+
+class AlwaysFlags:
+    """Flags every candidate, so every part spends its full repeat budget."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def review(self, candidate: Candidate, request: PartRequest) -> Result[tuple[Finding, ...], ModelError]:
         self.calls += 1
-        return await self.inner.review(candidate, request)  # type: ignore[attr-defined]
+        target = MarkTarget(candidate.part.id, None)
+        return Ok((Finding(f"flag:{candidate.part.id}", target, FindingAxis.QUALITY, "flat", "Flat"),))
 
 
 def test_call_counts_never_exceed_estimate() -> None:
@@ -287,8 +304,28 @@ def test_call_counts_never_exceed_estimate() -> None:
     prices = PriceTable(Decimal("1"), Decimal("1"), Decimal("1"), Decimal("1"), Decimal("0"))
     planned = estimate(generation_spec(), prices, policy)
     assert isinstance(planned, Ok)
-    model = Counting(MarkerModel(fixes=False))
-    critic = Counting(StubCritic(MARKER))
+    model = CountingModel(StubPartModel())
+    critic = AlwaysFlags()
     _generate(_pipeline(model, critic, policy))
-    assert model.calls <= planned.value.calls.part
-    assert critic.calls <= planned.value.calls.check
+    assert model.calls == planned.value.calls.part
+    assert critic.calls == planned.value.calls.check
+
+
+class DropsMasterPiece:
+    async def produce(self, request: PartRequest) -> Result[Candidate, ModelError]:
+        produced = await StubPartModel().produce(request)
+        if isinstance(produced, Err) or isinstance(produced.value.part, WorldMap | BestiaryEntry):
+            return produced
+        part = produced.value.part
+        description = dataclasses.replace(part.description, functional_master=None)
+        return Ok(dataclasses.replace(produced.value, part=dataclasses.replace(part, description=description)))
+
+
+def test_missing_master_piece_with_critic_on_is_validate_err_without_images() -> None:
+    images = RecordingImages()
+    gen = PipelineGenerator(
+        DropsMasterPiece(), images, gate_for(CRITIC, StubCritic(MARKER)), CRITIC, id_factory=lambda: "adv"
+    )
+    result = asyncio.run(gen.generate(generation_spec()))
+    assert isinstance(result, Err) and result.error.code == "invalid_adventure"
+    assert images.drawn == []
