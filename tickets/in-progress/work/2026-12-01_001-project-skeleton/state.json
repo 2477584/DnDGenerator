@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T06:55:18Z",
+  "updated_at": "2026-12-02T06:58:51Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
@@ -21,6 +21,16 @@
       ],
       "integration_sha": "37d6edd443d959f9a77ea91900a032570547265f",
       "repo": "primary"
+    },
+    "rework-identity-dockerignore": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "README.md",
+        "pyproject.toml",
+        "src/dnd_creator/__init__.py",
+        ".dockerignore"
+      ]
     }
   },
   "prd": {
@@ -122,11 +132,21 @@
       "from": "parked",
       "to": "review",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T06:58:50Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
     }
   ],
   "show": {
     "value": "no",
     "at": "2026-12-02T06:36:27Z",
     "reason": "package skeleton, tests and Docker image only; nothing the owner can look at (leo-architect)"
-  }
+  },
+  "rework_wps": [
+    "rework-identity-dockerignore"
+  ]
 }

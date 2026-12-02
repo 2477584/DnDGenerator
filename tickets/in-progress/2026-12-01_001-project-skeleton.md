@@ -68,3 +68,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-02T06:55 UTC — card parked→review
 - 2026-12-02T07:00 UTC — main-merge authorization (contract §11): owner msg 15045, «Выбрано: Да, все проверенные карточки» — covers this card and all later verified cards; deployment none, target = profile remote main.
 - 2026-12-02T06:55 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton-rev (2026-12-01-001-project-skeleton-rev)
+- 2026-12-02T06:58 UTC — card review→waves
