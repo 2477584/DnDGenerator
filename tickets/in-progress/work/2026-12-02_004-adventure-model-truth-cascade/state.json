@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:00:46Z",
+  "updated_at": "2026-12-02T16:15:18Z",
   "subagents": 0,
   "wps": {
     "contract": {
@@ -227,6 +227,13 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:15:18Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
       "by": "leo"
     }
   ],
