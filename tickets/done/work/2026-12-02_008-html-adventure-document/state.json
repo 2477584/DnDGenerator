@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_008-html-adventure-document.md",
-  "state": "qa",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:53:37Z",
+  "updated_at": "2026-12-02T21:55:54Z",
   "subagents": 0,
   "wps": {
     "renderer": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/render/__init__.py",
@@ -142,6 +142,34 @@
       "subject": "card",
       "from": "review",
       "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:55:21Z",
+      "subject": "renderer",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:33Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:55:53Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:55:54Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],

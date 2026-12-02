@@ -3,7 +3,7 @@ id: "008"
 title: "HTML adventure document"
 title_ru: "HTML-документ приключения"
 type: feature
-status: in-progress
+status: done
 priority: P1
 complexity: medium
 danger: none
@@ -76,3 +76,10 @@ PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/ad
 - 2026-12-02T21:53 UTC — renderer merged→reviewed
 - 2026-12-02T21:53 UTC — card review→qa
 - 2026-12-02T21:53 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document-qa (2026-12-02-008-html-adventure-document-qa)
+- 2026-12-02T21:55 UTC — renderer reviewed→qa-passed
+- 2026-12-02T21:55 UTC — card qa→deploy-dev
+- 2026-12-02T21:55 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-02T21:55 UTC — card post-deploy-qa→done
+- 2026-12-02T21:56 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document
+- 2026-12-02T21:56 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document-rev
+- 2026-12-02T21:56 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document-qa

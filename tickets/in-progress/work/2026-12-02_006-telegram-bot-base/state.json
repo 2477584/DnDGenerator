@@ -3,11 +3,11 @@
   "card": "2026-12-02_006-telegram-bot-base.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:39:29Z",
+  "updated_at": "2026-12-02T21:56:11Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/__init__.py",
@@ -18,15 +18,19 @@
         "tests/bot/__init__.py",
         "tests/bot/test_survey.py",
         "tests/bot/test_flow.py"
-      ]
+      ],
+      "worker_agent_id": "a107bd7128639f0c5",
+      "integration_sha": "ac59c97e303a6793ec77582ce8f11788d39f5836",
+      "repo": "primary"
     },
     "sessions": {
-      "state": "planned",
-      "admitted": false,
+      "state": "assigned",
+      "admitted": true,
       "files": [
         "src/dnd_creator/bot/sessions.py",
         "tests/bot/test_sessions.py"
-      ]
+      ],
+      "worker_agent_id": "a84ae9efffcb7b710"
     },
     "telegram": {
       "state": "planned",
@@ -84,6 +88,104 @@
       "from": "plan",
       "to": "waves",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:40:02Z",
+      "subject": "survey-flow",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:50:05Z",
+      "subject": "survey-flow",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:50:12Z",
+      "subject": "survey-flow",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:53:29Z",
+      "subject": "survey-flow",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:53:30Z",
+      "subject": "survey-flow",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:53:54Z",
+      "subject": "survey-flow",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:07Z",
+      "subject": "survey-flow",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:08Z",
+      "subject": "survey-flow",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:23Z",
+      "subject": "survey-flow",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:23Z",
+      "subject": "survey-flow",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:24Z",
+      "subject": "survey-flow",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:55Z",
+      "subject": "survey-flow",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:55Z",
+      "subject": "survey-flow",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:55:56Z",
+      "subject": "sessions",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
     }
   ],
   "show": {

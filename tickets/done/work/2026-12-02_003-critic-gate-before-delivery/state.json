@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
-  "state": "review",
+  "state": "done",
   "prd_flow": true,
-  "updated_at": "2026-12-02T21:49:14Z",
+  "updated_at": "2026-12-02T21:57:32Z",
   "subagents": 0,
   "wps": {
     "critic-gate": {
-      "state": "merged",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/critic.py",
@@ -20,7 +20,7 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "merged",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/stubs.py",
@@ -145,6 +145,62 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:54:19Z",
+      "subject": "critic-gate",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:54:19Z",
+      "subject": "rework-review1",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:54:50Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:57:17Z",
+      "subject": "critic-gate",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:57:18Z",
+      "subject": "rework-review1",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:57:30Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:57:31Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:57:32Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],

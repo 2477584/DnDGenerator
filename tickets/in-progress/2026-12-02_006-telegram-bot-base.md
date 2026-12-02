@@ -62,3 +62,17 @@ PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialog
 - 2026-12-02T16:10 UTC — card plan→parked
 - 2026-12-02T21:38 UTC — card parked→plan
 - 2026-12-02T21:39 UTC — card plan→waves
+- 2026-12-02T21:40 UTC — survey-flow planned→assigned
+- 2026-12-02T21:50 UTC — survey-flow assigned→ready
+- 2026-12-02T21:50 UTC — survey-flow ready→merged
+- 2026-12-02T21:53 UTC — survey-flow merged→ready
+- 2026-12-02T21:53 UTC — survey-flow ready→assigned
+- 2026-12-02T21:53 UTC — survey-flow re-admitted
+- 2026-12-02T21:55 UTC — survey-flow assigned→ready
+- 2026-12-02T21:55 UTC — survey-flow ready→merged
+- 2026-12-02T21:55 UTC — survey-flow merged→ready
+- 2026-12-02T21:55 UTC — survey-flow ready→assigned
+- 2026-12-02T21:55 UTC — survey-flow re-admitted
+- 2026-12-02T21:55 UTC — survey-flow assigned→ready
+- 2026-12-02T21:55 UTC — survey-flow ready→merged
+- 2026-12-02T21:55 UTC — sessions planned→assigned
