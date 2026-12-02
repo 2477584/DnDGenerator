@@ -121,3 +121,11 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 - 2026-12-02T17:41 UTC — rework-sprint-review merged→reviewed
 - 2026-12-02T17:41 UTC — card review→qa
 - 2026-12-02T17:41 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline-qa (2026-12-02-005-generation-pipeline-qa)
+- 2026-12-02T17:43 UTC — seams reviewed→qa-passed
+- 2026-12-02T17:43 UTC — planner reviewed→qa-passed
+- 2026-12-02T17:43 UTC — estimate reviewed→qa-passed
+- 2026-12-02T17:43 UTC — c1-sync reviewed→qa-passed
+- 2026-12-02T17:43 UTC — pipeline reviewed→qa-passed
+- 2026-12-02T17:43 UTC — rework-card-end reviewed→qa-passed
+- 2026-12-02T17:43 UTC — rework-sprint-review reviewed→qa-passed
+- 2026-12-02T17:43 UTC — card qa→deploy-dev

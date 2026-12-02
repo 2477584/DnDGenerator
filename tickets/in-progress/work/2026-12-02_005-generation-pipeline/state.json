@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_005-generation-pipeline.md",
-  "state": "qa",
+  "state": "deploy-dev",
   "prd_flow": false,
-  "updated_at": "2026-12-02T17:41:20Z",
+  "updated_at": "2026-12-02T17:43:52Z",
   "subagents": 0,
   "wps": {
     "seams": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/__init__.py",
@@ -20,7 +20,7 @@
       "repo": "primary"
     },
     "planner": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/planner.py",
@@ -30,7 +30,7 @@
       "repo": "primary"
     },
     "pipeline": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -40,7 +40,7 @@
       "repo": "primary"
     },
     "estimate": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/estimate.py",
@@ -50,7 +50,7 @@
       "repo": "primary"
     },
     "c1-sync": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/ports.py",
@@ -65,7 +65,7 @@
       "repo": "primary"
     },
     "rework-card-end": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -77,7 +77,7 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -504,6 +504,62 @@
       "subject": "card",
       "from": "review",
       "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:43:37Z",
+      "subject": "seams",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:38Z",
+      "subject": "planner",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:38Z",
+      "subject": "estimate",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:38Z",
+      "subject": "c1-sync",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:39Z",
+      "subject": "pipeline",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:39Z",
+      "subject": "rework-card-end",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:39Z",
+      "subject": "rework-sprint-review",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:52Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
       "by": "leo"
     }
   ],
