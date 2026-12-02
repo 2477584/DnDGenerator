@@ -3,7 +3,7 @@ id: "003"
 title: "Critic gate before delivery and before truth"
 title_ru: "Критик до выдачи и до записи в истину"
 type: feature
-status: todo
+status: in-progress
 priority: P1
 complexity: simple
 danger: none
@@ -58,3 +58,4 @@ PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-casc
 - 2026-12-02T15:34 UTC — card prd-draft→prd-written
 - 2026-12-02T16:55 UTC — Note from card 005 review: the generation pipeline currently ignores ExecutionPolicy.critic_enabled and max_repeats; this card must wire them.
 - 2026-12-02T21:32 UTC — card prd-written→todo
+- 2026-12-02T21:32 UTC — card todo→plan

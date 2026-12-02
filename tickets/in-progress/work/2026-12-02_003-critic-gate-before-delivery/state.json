@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
-  "state": "todo",
+  "state": "plan",
   "prd_flow": true,
-  "updated_at": "2026-12-02T21:32:24Z",
+  "updated_at": "2026-12-02T21:32:40Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -43,6 +43,14 @@
       "from": "prd-written",
       "to": "todo",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:32:40Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
     }
-  ]
+  ],
+  "task_manager": "tm-6"
 }
