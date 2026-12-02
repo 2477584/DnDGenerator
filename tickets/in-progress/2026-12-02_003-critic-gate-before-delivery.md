@@ -59,3 +59,4 @@ PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-casc
 - 2026-12-02T16:55 UTC — Note from card 005 review: the generation pipeline currently ignores ExecutionPolicy.critic_enabled and max_repeats; this card must wire them.
 - 2026-12-02T21:32 UTC — card prd-written→todo
 - 2026-12-02T21:32 UTC — card todo→plan
+- 2026-12-02T21:35 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-003-critic-gate-before-delivery (2026-12-02-003-critic-gate-before-delivery)
