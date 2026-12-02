@@ -1,0 +1,26 @@
+{
+  "v": 1,
+  "card": "2026-12-02_003-critic-gate-before-delivery.md",
+  "state": "prd-draft",
+  "prd_flow": true,
+  "updated_at": "2026-12-02T15:23:55Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "product",
+      "by": "leo-architect",
+      "reason": "Adds the owner's critic-before-delivery and one-repeat rules to the PRD",
+      "nodes": [
+        "docs/prd/coherence-laws/critic.md",
+        "docs/prd/coherence-laws/truth-cascade.md"
+      ],
+      "at": "2026-12-02T15:23:55Z"
+    }
+  },
+  "show": {
+    "value": "no",
+    "at": "2026-12-02T15:23:55Z",
+    "reason": "PRD text only; code in C2"
+  }
+}
