@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_008-html-adventure-document.md",
-  "state": "deploy-dev",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:55:33Z",
+  "updated_at": "2026-12-02T21:55:54Z",
   "subagents": 0,
   "wps": {
     "renderer": {
@@ -156,6 +156,20 @@
       "subject": "card",
       "from": "qa",
       "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:55:53Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:55:54Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],
