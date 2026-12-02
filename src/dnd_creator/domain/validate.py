@@ -180,6 +180,9 @@ class _Validator:
         for wish in adventure.spec.wishes:
             if wish.target is not None:
                 yield from self._ref(None, f"wish {wish.id!r} target", wish.target, _ANY_PART)
+        for canon in adventure.spec.canon:
+            if canon.target is not None:
+                yield from self._ref(None, f"canon {canon.id!r} target", canon.target, _ANY_PART)
         for node_input in adventure.spec.node_inputs:
             yield from self._ref(None, "node input", node_input.node, _ANY_PART)
         for request in adventure.spec.image_requests:
