@@ -69,7 +69,7 @@ async def _run(config: BotConfig, store: SqliteSessionStore) -> None:
     finally:
         purging.cancel()
         await asyncio.gather(purging, return_exceptions=True)
-        await adapter.drain()
+        await adapter.drain(HANDLER_SHUTDOWN_SECONDS)
         await bot.session.close()
 
 

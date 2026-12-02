@@ -22,11 +22,11 @@ class Choice(Enum):
 
 @dataclass(frozen=True)
 class SurveyState:
+    survey_id: str
     step: int = 0
     revision: int = 0
     world_rules: str | None = None
     volumes: dict[OrderType, Volume] = field(default_factory=dict)
-    survey_id: str = ""
 
     def to_data(self) -> dict[str, Any]:
         return {
@@ -52,7 +52,7 @@ class SurveyState:
                     if key not in PART_TYPES or not (count is None or (type(count) is int and count >= 0)):
                         return Err(f"bad survey volume {key!r}={count!r}")
                     parsed[OrderType(key)] = count
-                return Ok(SurveyState(step, revision, world_rules, parsed, survey_id))
+                return Ok(SurveyState(survey_id, step, revision, world_rules, parsed))
             case _:
                 return Err("bad survey state shape")
 

@@ -23,7 +23,7 @@ def _run(state: SurveyState, *inputs: str | Choice) -> SurveyState:
 
 def _complete() -> SurveyState:
     volumes: list[str | Choice] = ["3", Choice.AUTO, Choice.NONE] + ["1"] * (len(PART_TYPES) - 3)
-    return _run(SurveyState(), "Мир без магии", *volumes)
+    return _run(SurveyState("s1"), "Мир без магии", *volumes)
 
 
 def test_first_question_is_world_rules_stored_as_canon() -> None:
@@ -47,16 +47,16 @@ def test_world_map_never_asked_and_fixed_at_one() -> None:
 
 
 def test_invalid_answer_is_rejected_and_state_unchanged() -> None:
-    state = _run(SurveyState(), "Мир")
+    state = _run(SurveyState("s1"), "Мир")
     for bad in ("много", "-2", "", "1.5", "auto", "none", "keep"):
         result = answer(state, bad)
         assert isinstance(result, Err)
         assert result.error
-    assert isinstance(answer(SurveyState(), "   "), Err)
+    assert isinstance(answer(SurveyState("s1"), "   "), Err)
 
 
 def test_revision_bumps_on_every_change_and_data_round_trip() -> None:
-    state = _run(SurveyState(), "Мир", "2")
+    state = _run(SurveyState("s1"), "Мир", "2")
     assert state.revision == 2
     assert SurveyState.from_data(state.to_data()) == Ok(state)
     assert not is_complete(state)
@@ -80,15 +80,22 @@ def test_edit_restarts_at_first_question_keeping_answers() -> None:
 
 
 def test_keep_without_saved_answer_is_rejected() -> None:
-    assert isinstance(answer(SurveyState(), Choice.KEEP), Err)
+    assert isinstance(answer(SurveyState("s1"), Choice.KEEP), Err)
 
 
 def test_button_is_bound_to_its_question() -> None:
-    at_first_volume = _run(SurveyState(), "Мир")
+    at_first_volume = _run(SurveyState("s1"), "Мир")
     data = choice_button(at_first_volume, Choice.NONE)
     assert pressed(at_first_volume, data) is Choice.NONE
     answered = _run(at_first_volume, Choice.NONE)
     assert pressed(answered, data) is None
     edited = restart_for_edit(_complete())
-    assert pressed(edited, choice_button(SurveyState(), Choice.KEEP)) is None
+    assert pressed(edited, choice_button(SurveyState("s1"), Choice.KEEP)) is None
     assert pressed(at_first_volume, "go:q1") is None
+
+
+def test_survey_id_is_required() -> None:
+    import pytest
+
+    with pytest.raises(TypeError):
+        SurveyState()  # type: ignore[call-arg]

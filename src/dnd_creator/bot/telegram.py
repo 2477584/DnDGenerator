@@ -1,4 +1,5 @@
 import asyncio
+import functools
 import logging
 from typing import Protocol
 
@@ -110,9 +111,18 @@ class TelegramAdapter:
     async def _generate(self, chat_key: str) -> None:
         await self._reply(chat_key, await self._flow.generate(chat_key))
 
-    async def drain(self) -> None:
-        while self._generations:
-            await asyncio.gather(*self._generations, return_exceptions=True)
+    async def drain(self, timeout: float) -> None:
+        if not self._generations:
+            return
+        _, stalled = await asyncio.wait(set(self._generations), timeout=timeout)
+        for task in stalled:
+            task.cancel()
+        await asyncio.gather(*stalled, return_exceptions=True)
+
+    def _generation_done(self, chat_key: str, task: "asyncio.Task[None]") -> None:
+        self._generations.discard(task)
+        if not task.cancelled() and (error := task.exception()) is not None:
+            log.error("generation task for %s crashed: %s", chat_ref(chat_key), type(error).__name__)
 
     async def send(self, chat_key: str, outgoing: tuple[Outgoing, ...]) -> Result[None, str]:
         failure: str | None = None
@@ -121,7 +131,7 @@ class TelegramAdapter:
                 case StartGeneration():
                     task = asyncio.create_task(self._generate(item.chat_key))
                     self._generations.add(task)
-                    task.add_done_callback(self._generations.discard)
+                    task.add_done_callback(functools.partial(self._generation_done, item.chat_key))
                 case Text() | Document() if failure is None:
                     sent = await self._deliver(chat_key, item)
                     if isinstance(sent, Err):
@@ -140,7 +150,5 @@ class TelegramAdapter:
         except TelegramAPIError as error:
             return Err(_describe(error))
         if isinstance(item, Document):
-            delivered = await self._flow.delivered(chat_key, item.doc_id)
-            if isinstance(delivered, Err):
-                log.warning("delivery not recorded for %s: %s", chat_ref(chat_key), delivered.error)
+            await self._flow.delivered(chat_key, item.doc_id)
         return Ok(None)
