@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "deploy-dev",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-02T07:08:06Z",
+  "updated_at": "2026-12-02T07:08:34Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
@@ -210,6 +210,20 @@
       "subject": "card",
       "from": "qa",
       "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T07:08:29Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T07:08:34Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],

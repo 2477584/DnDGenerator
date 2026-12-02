@@ -3,7 +3,7 @@ id: "001"
 title: "Project skeleton: profile, code skeleton, test harness, Dockerfile"
 title_ru: "Каркас проекта: профиль, скелет кода, тесты, Dockerfile"
 type: feature
-status: in-progress
+status: done
 priority: P1
 complexity: medium
 danger: none
@@ -81,3 +81,5 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-02T07:07 UTC — skeleton reviewed→qa-passed
 - 2026-12-02T07:07 UTC — rework-identity-dockerignore reviewed→qa-passed
 - 2026-12-02T07:08 UTC — card qa→deploy-dev
+- 2026-12-02T07:08 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-02T07:08 UTC — card post-deploy-qa→done
