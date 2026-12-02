@@ -17,6 +17,8 @@ from dnd_creator.domain import (
     Generator,
     Location,
     MarkTarget,
+    NodeInput,
+    NodeMode,
     OrderType,
     PartOrder,
     Ok,
@@ -545,3 +547,22 @@ def test_key_characters_and_holderless_items_take_the_world_truth() -> None:
     gate.calls.clear()
     _regenerate(_pipeline(gate=gate), adventure, PartId("world_map-1"), Wish("w", None, "x"))
     assert {CHARACTER, PartId("item-1")} <= {pid for pid, _ in gate.calls}
+
+
+def test_exception_equal_to_the_inherited_value_is_dropped() -> None:
+    adventure = base_adventure()
+    tavern = PartId("loc-town-tavern")
+    explicit = NodeInput(tavern, NodeMode.AUTO, None, 2)
+    adventure = dataclasses.replace(adventure, spec=dataclasses.replace(adventure.spec, node_inputs=(explicit,)))
+    corrected = _regenerate(_pipeline(), adventure, tavern, Wish("w-1", tavern, "Busier"))
+    assert {e.item_key for e in corrected.exceptions if e.level == tavern} == {"population"}
+    assert validate(corrected) == ()
+
+
+def test_regenerated_key_character_stays_key() -> None:
+    gate = MovingGate({CHARACTER: {"location": None, "scope": CharacterScope.KEY}})
+    adventure = _generate(_pipeline(gate=gate))
+    corrected = _regenerate(_pipeline(), adventure, CHARACTER, Wish("w", None, "x"))
+    character = next(p for p in corrected.parts if p.id == CHARACTER)
+    assert (character.scope, character.location) == (CharacterScope.KEY, None)  # type: ignore[union-attr]
+    assert validate(corrected) == ()

@@ -261,7 +261,8 @@ def test_regenerated_location_keeps_its_kind_and_weight() -> None:
     assert (again.part.kind, again.part.weight, again.exceptions) == (LocationKind.SETTLEMENT, 5, ())
     explicit = dataclasses.replace(request, slot=dataclasses.replace(request.slot, weight=2))
     again = _produce(dataclasses.replace(explicit, existing=dataclasses.replace(existing, part=kept)))
-    assert (again.part.kind, again.part.weight, again.exceptions) == (LocationKind.SETTLEMENT, 2, ())
+    declared = TruthException(LevelId("new-sub_location"), "weight", "2", ExceptionSource.MASTER_DECLARED, False)
+    assert (again.part.kind, again.part.weight, again.exceptions) == (LocationKind.SETTLEMENT, 2, (declared,))
 
 
 def test_sub_location_weight_differing_from_parent_is_master_declared() -> None:

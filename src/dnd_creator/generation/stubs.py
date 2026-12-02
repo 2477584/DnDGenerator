@@ -22,7 +22,7 @@ from dnd_creator.domain.model import (
 )
 from dnd_creator.domain.result import Err, Ok, Result
 from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthException, TruthItem
-from dnd_creator.generation.ports import LEVEL_TYPES, Candidate, ModelError, PartRequest
+from dnd_creator.generation.ports import LEVEL_TYPES, Candidate, ModelError, PartRequest, PartSlot
 
 DEFAULT_WEIGHT = 1
 HEAVY_QUEST_WEIGHT = 3
@@ -60,17 +60,24 @@ type Traits = tuple[LocationKind, int, tuple[TruthException, ...]]
 
 def _traits(request: PartRequest) -> Result[Traits, ModelError]:
     """A regenerated location keeps its kind, and its weight unless the slot sets one; the declared exceptions
-    behind kept values stay committed."""
+    behind kept values stay committed. An explicit weight is declared, revising any earlier weight exception."""
     existing = request.existing.part if request.existing is not None else None
     if not isinstance(existing, Location):
         return _fresh_traits(request)
     if request.slot.weight is None:
         return Ok((existing.kind, existing.weight, ()))
-    match _fresh_traits(request):
-        case Ok((_, weight, exceptions)):
-            return Ok((existing.kind, weight, exceptions))
-        case Err() as err:
-            return err
+    sub = request.slot.part_type is OrderType.SUB_LOCATION
+    return Ok((existing.kind, request.slot.weight, (_declared_weight(request.slot),) if sub else ()))
+
+
+def _declared_weight(slot: PartSlot) -> TruthException:
+    return TruthException(
+        level=LevelId(slot.part_id),
+        item_key="weight",
+        value=str(slot.weight),
+        source=ExceptionSource.MASTER_DECLARED,
+        canon_conflict=False,
+    )
 
 
 def _fresh_traits(request: PartRequest) -> Result[Traits, ModelError]:
@@ -86,14 +93,7 @@ def _fresh_traits(request: PartRequest) -> Result[Traits, ModelError]:
             pass
     if slot.weight is None or slot.weight == inherited:
         return Ok((kind, inherited, ()))
-    declared = TruthException(
-        level=LevelId(slot.part_id),
-        item_key="weight",
-        value=str(slot.weight),
-        source=ExceptionSource.MASTER_DECLARED,
-        canon_conflict=False,
-    )
-    return Ok((kind, slot.weight, (declared,)))
+    return Ok((kind, slot.weight, (_declared_weight(slot),)))
 
 
 def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part, ModelError]:
@@ -147,9 +147,10 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 own_facts=(TruthItem(f"{pid}.goal", f"Goal of {pid}"),),
             ))
         case OrderType.CHARACTER:
+            existing = request.existing.part if request.existing is not None else None
             return Ok(Character(
                 id=pid,
-                scope=CharacterScope.LOCAL,
+                scope=existing.scope if isinstance(existing, Character) else CharacterScope.LOCAL,
                 appearance=f"Appearance of {pid}.{mark}",
                 location=slot.location,
                 occupation="innkeeper",

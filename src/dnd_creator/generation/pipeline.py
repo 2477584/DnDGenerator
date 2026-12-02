@@ -293,7 +293,7 @@ def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure
     removed = {f.id for r in adventure.reviews if r.part == pid for f in r.findings} - kept
     revised = {e.item_key for e in candidate.exceptions}
     exceptions = tuple(e for e in adventure.exceptions if e.level != pid or e.item_key not in revised)
-    return replace(
+    committed = replace(
         adventure,
         parts=parts,
         truth=truth,
@@ -301,6 +301,21 @@ def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure
         reviews=reviews,
         marks=tuple(m for m in adventure.marks if m.finding_id not in removed),
     )
+    return _without_void_exceptions(committed, pid)
+
+
+def _without_void_exceptions(adventure: Adventure, pid: PartId) -> Adventure:
+    """An exception at pid whose value equals the value inherited from its parent level excepts nothing."""
+    parent = next((c.parent for c in adventure.truth if c.level == pid), None)
+    if parent is None or not any(e.level == pid for e in adventure.exceptions):
+        return adventure
+    match TruthResolver(adventure).effective_truth(parent):
+        case Err():
+            return adventure
+        case Ok(resolved):
+            inherited = {item.key: item.value for item in resolved}
+    kept = tuple(e for e in adventure.exceptions if e.level != pid or inherited.get(e.item_key) != e.value)
+    return replace(adventure, exceptions=kept)
 
 
 def _slot_mismatch(slot: PartSlot, part: Part) -> GenerationError | None:
