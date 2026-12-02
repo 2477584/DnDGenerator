@@ -1,10 +1,10 @@
 import dataclasses
 from decimal import Decimal
 
-from dnd_creator.domain import AdventureSpec, Err, Ok, OrderType, PartId, PartOrder
+from dnd_creator.domain import AdventureSpec, Err, NodeMode, Ok, OrderType, PartId, PartOrder
 from dnd_creator.generation import ExecutionPolicy
-from dnd_creator.generation.estimate import Calls, Estimate, PriceTable, estimate
-from dnd_creator.generation.ports import image_set, policy_errors
+from dnd_creator.generation.estimate import Calls, Estimate, PriceTable, _child_map, estimate
+from dnd_creator.generation.ports import PartSlot, image_set, policy_errors
 from dnd_creator.generation.planner import plan_parts
 
 PRICES = PriceTable(
@@ -152,11 +152,13 @@ def test_relocation_can_exceed_raw_estimate_and_pricing_margin_covers_it() -> No
                 candidate = dataclasses.replace(candidate, part=part)
             return Ok(Checked(candidate, ()))
 
-    spec = generation_spec()
+    spec = generation_spec(
+        order=(PartOrder(OrderType.LOCATION, 2), PartOrder(OrderType.SUB_LOCATION, 0), PartOrder(OrderType.QUEST, 1))
+    )
     prices = PriceTable(Decimal("10"), Decimal("100"), Decimal("1"), Decimal("1"), Decimal("0.1"))
     policy = ExecutionPolicy(critic_enabled=True, max_repeats=0, master_attempts=1)
     planned = _estimate(spec, policy, prices)
-    assert (planned.cost, planned.price) == (Decimal("650"), Decimal("715.0"))
+    assert (planned.cost, planned.price) == (Decimal("538"), Decimal("591.8"))
 
     gen = PipelineGenerator(Counting(), Images(), MovesCharacter2IntoLocation1(), policy, id_factory=lambda: "adv")
     adventure = asyncio.run(gen.generate(spec))
@@ -164,5 +166,24 @@ def test_relocation_can_exceed_raw_estimate_and_pricing_margin_covers_it() -> No
     corrected = asyncio.run(gen.regenerate(adventure.value, (PartId("location-1"),), (Wish("w-1", None, "Fog"),)))
     assert isinstance(corrected, Ok)
     actual = Calls(**calls).cost(prices)
-    assert actual == Decimal("651") > planned.cost
+    assert actual == Decimal("539") > planned.cost
     assert actual <= planned.price
+
+
+def test_correction_redraws_inheriting_sub_locations_without_repeats() -> None:
+    spec = dataclasses.replace(
+        _spec(image_requests=()),
+        order=(PartOrder(OrderType.LOCATION, 2), PartOrder(OrderType.SUB_LOCATION, 3), PartOrder(OrderType.QUEST, 1)),
+    )
+    # 5 location images at generation; correcting location-1 redraws it and its 2 inheriting sub-locations.
+    assert _estimate(spec, ExecutionPolicy(False, 0, 1)).calls.image == 8
+
+
+def test_world_hung_parts_are_children_of_the_world_map() -> None:
+    world = PartSlot(OrderType.WORLD_MAP, PartId("world_map-1"), weight=None, mode=NodeMode.AUTO, refinement=None)
+    hung = (
+        dataclasses.replace(world, part_type=OrderType.BESTIARY, part_id=PartId("bestiary-1")),
+        dataclasses.replace(world, part_type=OrderType.CHARACTER, part_id=PartId("character-1")),
+        dataclasses.replace(world, part_type=OrderType.ITEM, part_id=PartId("item-1")),
+    )
+    assert set(_child_map((world, *hung))[PartId("world_map-1")]) == {s.part_id for s in hung}
