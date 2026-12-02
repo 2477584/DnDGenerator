@@ -60,14 +60,23 @@ type Traits = tuple[LocationKind, int, tuple[TruthException, ...]]
 
 def _traits(request: PartRequest) -> Result[Traits, ModelError]:
     """A regenerated location keeps its kind, and its weight unless the slot sets one; the declared exceptions
-    behind kept values stay committed. An explicit weight is declared, revising any earlier weight exception."""
-    existing = request.existing.part if request.existing is not None else None
-    if not isinstance(existing, Location):
+    behind kept values stay committed. An explicit weight revises the target's weight exception, if any; on a
+    sub-location it is declared when it differs from the inherited weight."""
+    if request.existing is None or not isinstance(request.existing.part, Location):
         return _fresh_traits(request)
-    if request.slot.weight is None:
+    existing = request.existing.part
+    weight = request.slot.weight
+    if weight is None:
         return Ok((existing.kind, existing.weight, ()))
-    sub = request.slot.part_type is OrderType.SUB_LOCATION
-    return Ok((existing.kind, request.slot.weight, (_declared_weight(request.slot),) if sub else ()))
+    if any(e.item_key == "weight" for e in request.existing.exceptions):
+        return Ok((existing.kind, weight, (_declared_weight(request.slot),)))
+    if request.slot.part_type is not OrderType.SUB_LOCATION:
+        return Ok((existing.kind, weight, ()))
+    match _parent_item(request, "weight", int):
+        case Err() as err:
+            return err
+        case Ok(inherited):
+            return Ok((existing.kind, weight, () if weight == inherited else (_declared_weight(request.slot),)))
 
 
 def _declared_weight(slot: PartSlot) -> TruthException:
