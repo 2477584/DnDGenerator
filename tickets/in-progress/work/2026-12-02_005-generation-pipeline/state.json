@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_005-generation-pipeline.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T17:16:19Z",
+  "updated_at": "2026-12-02T17:23:33Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -91,7 +91,7 @@
         "src/dnd_creator/generation/planner.py",
         "tests/generation/test_estimate.py"
       ],
-      "integration_sha": "099729f",
+      "integration_sha": "fd3b009",
       "repo": "primary"
     }
   },
@@ -341,6 +341,64 @@
       "subject": "card",
       "from": "review",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:16:32Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "redesign",
+      "by": "task-manager",
+      "reason": "005 redesign: derived-field exceptions (kind/weight) normalised over all locations after every commit; all other exceptions untouched (plan rework-sprint-review item 1, architect ruling after sprint-review2 + card review 2)"
+    },
+    {
+      "at": "2026-12-02T17:16:33Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:16:33Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:18:08Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "redesign",
+      "by": "task-manager",
+      "reason": "005 redesign: no automatic exceptions; corrected target revises its own kind/weight exception; inheriting dependents follow parent kind/weight (plan rework-sprint-review REDESIGN, d002da8)"
+    },
+    {
+      "at": "2026-12-02T17:18:23Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:23:21Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:23:21Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:23:33Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],
