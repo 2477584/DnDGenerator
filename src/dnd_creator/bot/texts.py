@@ -1,7 +1,6 @@
 from dnd_creator.domain.model import OrderType
 
 PART_NAMES: dict[OrderType, str] = {
-    OrderType.WORLD_MAP: "карт мира",
     OrderType.REGION: "регионов",
     OrderType.LOCATION: "локаций",
     OrderType.SUB_LOCATION: "подлокаций",
@@ -43,6 +42,9 @@ CANCEL_NOT_NOW = "Сейчас удалить нельзя: приключени
 CANCELLED = "Опрос удалён. Напишите /start, чтобы начать заново."
 CANCEL_KEPT = "Хорошо, всё сохранено."
 NO_SESSION = "Напишите /start, чтобы начать."
+GENERATION_STARTED = "Генерация началась — пришлю документ, как только он будет готов."
+UNKNOWN_COMMAND = "Такой команды нет. Доступны /start и /cancel."
+STUB_AMOUNT = "оценка недоступна: модели не подключены"
 KEEP_LABEL_LIMIT = 40
 SAVED_PREVIEW_LIMIT = 1000
 DOCUMENT_FILENAME = "adventure.html"

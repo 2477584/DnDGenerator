@@ -1,18 +1,19 @@
 from dnd_creator.bot.survey import (
-    AUTO,
-    KEEP,
-    NONE,
+    PART_TYPES,
+    Choice,
     SurveyState,
     answer,
     build_spec,
+    choice_button,
     is_complete,
+    pressed,
     restart_for_edit,
 )
 from dnd_creator.domain.model import Canon, OrderType, PartOrder
 from dnd_creator.domain.result import Err, Ok
 
 
-def _run(state: SurveyState, *inputs: str) -> SurveyState:
+def _run(state: SurveyState, *inputs: str | Choice) -> SurveyState:
     for item in inputs:
         result = answer(state, item)
         assert isinstance(result, Ok), result
@@ -21,7 +22,7 @@ def _run(state: SurveyState, *inputs: str) -> SurveyState:
 
 
 def _complete() -> SurveyState:
-    volumes = ["3", AUTO, NONE] + ["1"] * (len(OrderType) - 3)
+    volumes: list[str | Choice] = ["3", Choice.AUTO, Choice.NONE] + ["1"] * (len(PART_TYPES) - 3)
     return _run(SurveyState(), "Мир без магии", *volumes)
 
 
@@ -34,37 +35,39 @@ def test_first_question_is_world_rules_stored_as_canon() -> None:
     assert spec.wishes == ()
 
 
-def test_one_volume_question_per_part_type_auto_is_none_and_not_needed_is_zero() -> None:
+def test_world_map_never_asked_and_fixed_at_one() -> None:
+    assert OrderType.WORLD_MAP not in PART_TYPES
     spec = build_spec(_complete())
-    types = list(OrderType)
-    assert [o.part_type for o in spec.order] == types
-    assert spec.order[0] == PartOrder(types[0], 3)
-    assert spec.order[1] == PartOrder(types[1], None)
-    assert spec.order[2] == PartOrder(types[2], 0)
+    assert [o.part_type for o in spec.order] == list(OrderType)
+    counts = {o.part_type: o.count for o in spec.order}
+    assert counts[OrderType.WORLD_MAP] == 1
+    assert spec.order[1:4] == (
+        PartOrder(PART_TYPES[0], 3), PartOrder(PART_TYPES[1], None), PartOrder(PART_TYPES[2], 0),
+    )
 
 
 def test_invalid_answer_is_rejected_and_state_unchanged() -> None:
     state = _run(SurveyState(), "Мир")
-    for bad in ("много", "-2", "", "1.5"):
+    for bad in ("много", "-2", "", "1.5", "auto", "none", "keep"):
         result = answer(state, bad)
         assert isinstance(result, Err)
         assert result.error
     assert isinstance(answer(SurveyState(), "   "), Err)
 
 
-def test_revision_bumps_on_every_change_and_json_round_trip() -> None:
+def test_revision_bumps_on_every_change_and_data_round_trip() -> None:
     state = _run(SurveyState(), "Мир", "2")
     assert state.revision == 2
-    restored = SurveyState.parse(state.to_json())
-    assert restored == Ok(state)
+    assert SurveyState.from_data(state.to_data()) == Ok(state)
     assert not is_complete(state)
 
 
-def test_from_json_rejects_garbage() -> None:
-    assert isinstance(SurveyState.parse("{}"), Err)
-    assert isinstance(SurveyState.parse("not json"), Err)
-    bool_step = '{"step": true, "revision": 0, "world_rules": null, "volumes": {}}'
-    assert isinstance(SurveyState.parse(bool_step), Err)
+def test_from_data_rejects_garbage() -> None:
+    assert isinstance(SurveyState.from_data({}), Err)
+    bad_step = {"step": True, "revision": 0, "world_rules": None, "volumes": {}}
+    assert isinstance(SurveyState.from_data(bad_step), Err)
+    world_map = {"step": 1, "revision": 1, "world_rules": "x", "volumes": {"world_map": 2}}
+    assert isinstance(SurveyState.from_data(world_map), Err)
 
 
 def test_edit_restarts_at_first_question_keeping_answers() -> None:
@@ -72,9 +75,20 @@ def test_edit_restarts_at_first_question_keeping_answers() -> None:
     edited = restart_for_edit(done)
     assert edited.step == 0 and edited.revision == done.revision + 1
     assert not is_complete(edited)
-    kept = _run(edited, *([KEEP] * (len(OrderType) + 1)))
+    kept = _run(edited, *([Choice.KEEP] * (len(PART_TYPES) + 1)))
     assert build_spec(kept) == build_spec(done)
 
 
 def test_keep_without_saved_answer_is_rejected() -> None:
-    assert isinstance(answer(SurveyState(), KEEP), Err)
+    assert isinstance(answer(SurveyState(), Choice.KEEP), Err)
+
+
+def test_button_is_bound_to_its_question() -> None:
+    at_first_volume = _run(SurveyState(), "Мир")
+    data = choice_button(at_first_volume, Choice.NONE)
+    assert pressed(at_first_volume, data) is Choice.NONE
+    answered = _run(at_first_volume, Choice.NONE)
+    assert pressed(answered, data) is None
+    edited = restart_for_edit(_complete())
+    assert pressed(edited, choice_button(SurveyState(), Choice.KEEP)) is None
+    assert pressed(at_first_volume, "go:q1") is None

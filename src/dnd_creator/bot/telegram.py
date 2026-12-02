@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import Protocol
 
@@ -12,7 +13,7 @@ from aiogram.types import (
     Update,
 )
 
-from dnd_creator.bot.flow import Document, Incoming, Outgoing, Text, chat_ref
+from dnd_creator.bot.flow import Document, Incoming, Outgoing, StartGeneration, Text, chat_ref
 from dnd_creator.domain.result import Err, Ok, Result
 
 log = logging.getLogger(__name__)
@@ -27,7 +28,11 @@ class TokenRedactingFilter(logging.Filter):
         self._token = token
 
     def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
+        try:
+            message = record.getMessage()
+        except Exception:
+            template = record.msg if isinstance(record.msg, str) else type(record.msg).__name__
+            message = f"unformattable log record: {template}"
         if record.exc_info and not record.exc_text:
             record.exc_text = logging.Formatter().formatException(record.exc_info)
         record.msg = message.replace(self._token, REDACTED)
@@ -45,6 +50,8 @@ class FlowPort(Protocol):
 
     async def delivered(self, chat_key: str, doc_id: str) -> Result[None, str]: ...
 
+    async def generate(self, chat_key: str) -> tuple[Outgoing, ...]: ...
+
 
 class BotPort(Protocol):
     async def send_message(
@@ -52,6 +59,10 @@ class BotPort(Protocol):
     ) -> object: ...
 
     async def send_document(self, chat_id: int, document: BufferedInputFile) -> object: ...
+
+
+def _describe(error: TelegramAPIError) -> str:
+    return f"{type(error).__name__} on {error.method.__api_method__}"
 
 
 def _keyboard(message: Text) -> InlineKeyboardMarkup | None:
@@ -65,6 +76,7 @@ class TelegramAdapter:
     def __init__(self, bot: BotPort, flow: FlowPort) -> None:
         self._bot = bot
         self._flow = flow
+        self._generations: set[asyncio.Task[None]] = set()
 
     def router(self) -> Router:
         router = Router(name="dnd_creator")
@@ -81,30 +93,54 @@ class TelegramAdapter:
         try:
             await callback.answer()
         except TelegramAPIError as error:
-            log.warning("callback answer failed: %s", error)
+            log.warning("callback answer failed: %s", _describe(error))
         message = callback.message
         if message is None or message.chat.type != PRIVATE or callback.data is None:
             return
         await self._dispatch(str(message.chat.id), Incoming(event_update.update_id, button=callback.data))
 
     async def _dispatch(self, chat_key: str, incoming: Incoming) -> None:
-        await self.send(chat_key, await self._flow.handle(chat_key, incoming))
+        await self._reply(chat_key, await self._flow.handle(chat_key, incoming))
+
+    async def _reply(self, chat_key: str, outgoing: tuple[Outgoing, ...]) -> None:
+        sent = await self.send(chat_key, outgoing)
+        if isinstance(sent, Err):
+            log.error("reply to %s not sent: %s", chat_ref(chat_key), sent.error)
+
+    async def _generate(self, chat_key: str) -> None:
+        await self._reply(chat_key, await self._flow.generate(chat_key))
+
+    async def drain(self) -> None:
+        while self._generations:
+            await asyncio.gather(*self._generations, return_exceptions=True)
 
     async def send(self, chat_key: str, outgoing: tuple[Outgoing, ...]) -> Result[None, str]:
-        chat_id = int(chat_key)
+        failure: str | None = None
         for item in outgoing:
-            try:
-                match item:
-                    case Text():
-                        await self._bot.send_message(chat_id, item.text, reply_markup=_keyboard(item))
-                    case Document():
-                        file = BufferedInputFile(item.html.encode(), filename=item.filename)
-                        await self._bot.send_document(chat_id, file)
-            except TelegramAPIError as error:
-                log.error("send to %s failed: %s", chat_ref(chat_key), error)
-                return Err(str(error))
-            if isinstance(item, Document):
-                delivered = await self._flow.delivered(chat_key, item.doc_id)
-                if isinstance(delivered, Err):
-                    log.error("delivery not recorded for %s: %s", chat_ref(chat_key), delivered.error)
+            match item:
+                case StartGeneration():
+                    task = asyncio.create_task(self._generate(item.chat_key))
+                    self._generations.add(task)
+                    task.add_done_callback(self._generations.discard)
+                case Text() | Document() if failure is None:
+                    sent = await self._deliver(chat_key, item)
+                    if isinstance(sent, Err):
+                        failure = sent.error
+        return Ok(None) if failure is None else Err(failure)
+
+    async def _deliver(self, chat_key: str, item: Text | Document) -> Result[None, str]:
+        chat_id = int(chat_key)
+        try:
+            match item:
+                case Text():
+                    await self._bot.send_message(chat_id, item.text, reply_markup=_keyboard(item))
+                case Document():
+                    file = BufferedInputFile(item.html.encode(), filename=item.filename)
+                    await self._bot.send_document(chat_id, file)
+        except TelegramAPIError as error:
+            return Err(_describe(error))
+        if isinstance(item, Document):
+            delivered = await self._flow.delivered(chat_key, item.doc_id)
+            if isinstance(delivered, Err):
+                log.warning("delivery not recorded for %s: %s", chat_ref(chat_key), delivered.error)
         return Ok(None)

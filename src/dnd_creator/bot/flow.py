@@ -9,14 +9,14 @@ from typing import Any
 from dnd_creator.bot import texts
 from dnd_creator.bot.ports import Estimator, Generator, PriceQuote, Refiner, Renderer, Reviewer, SessionStore
 from dnd_creator.bot.survey import (
-    AUTO,
-    KEEP,
-    NONE,
+    Choice,
     SurveyState,
     answer,
     build_spec,
+    choice_button,
     current_part,
     is_complete,
+    pressed,
     restart_for_edit,
     saved_answer,
 )
@@ -52,7 +52,12 @@ class Document:
     doc_id: str
 
 
-type Outgoing = Text | Document
+@dataclass(frozen=True, slots=True)
+class StartGeneration:
+    chat_key: str
+
+
+type Outgoing = Text | Document | StartGeneration
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,14 +132,15 @@ class Session:
 
 
 def _new_session() -> Session:
-    return Session(Stage.SURVEY, SurveyState())
+    return Session(Stage.SURVEY, SurveyState(survey_id=uuid.uuid4().hex[:12]))
 
 
 def _question(survey: SurveyState) -> Text:
     saved = saved_answer(survey)
-    buttons = () if survey.step == 0 else (Button(texts.BTN_AUTO, AUTO), Button(texts.BTN_NONE, NONE))
+    choices = () if survey.step == 0 else ((texts.BTN_AUTO, Choice.AUTO), (texts.BTN_NONE, Choice.NONE))
     if saved is not None:
-        buttons += (Button(texts.keep_label(saved), KEEP),)
+        choices += ((texts.keep_label(saved), Choice.KEEP),)
+    buttons = tuple(Button(label, choice_button(survey, choice)) for label, choice in choices)
     return Text(texts.question(current_part(survey), saved), buttons)
 
 
@@ -149,6 +155,13 @@ def _quote_message(quote: PriceQuote, prefix: str | None = None) -> Text:
 def _document(session: Session) -> Document:
     assert session.html is not None and session.doc_id is not None
     return Document(texts.DOCUMENT_FILENAME, session.html, session.doc_id)
+
+
+def _command_form(incoming: Incoming) -> Incoming:
+    text = incoming.text
+    if text is None or not text.startswith("/"):
+        return incoming
+    return replace(incoming, text=text.split(maxsplit=1)[0].split("@", 1)[0])
 
 
 def chat_ref(chat_key: str) -> str:
@@ -173,6 +186,7 @@ class Flow:
         self._store = store
 
     async def handle(self, chat_key: str, incoming: Incoming) -> tuple[Outgoing, ...]:
+        incoming = _command_form(incoming)
         async with self._store.locked(chat_key):
             match await self._load(chat_key):
                 case Err():
@@ -187,24 +201,31 @@ class Flow:
                 return ()
             recent = (session.recent_updates + (incoming.update_id,))[-RECENT_UPDATES:]
             session = replace(session, recent_updates=recent)
-            launch = False
             if self._is_current_go(session, incoming):
                 session = replace(session, confirming_cancel=False)
                 match self._requote_if_changed(session):
                     case (Session() as updated, out):
                         pass
                     case None:
-                        updated, out, launch = replace(session, stage=Stage.GENERATING), (), True
+                        updated = replace(session, stage=Stage.GENERATING)
+                        out = (Text(texts.GENERATION_STARTED), StartGeneration(chat_key))
             else:
                 updated, out = await self._step(session, incoming)
             saved = await (self._store.delete(chat_key) if updated is None else self._store.save(chat_key, updated))
             if isinstance(saved, Err):
                 log.error("session save failed for %s: %s", chat_ref(chat_key), saved.error)
                 return (Text(texts.STORE_FAILED),)
-        if launch:
-            assert updated is not None
-            return await self._generate(chat_key, updated)
         return out
+
+    async def generate(self, chat_key: str) -> tuple[Outgoing, ...]:
+        async with self._store.locked(chat_key):
+            match await self._load(chat_key):
+                case Ok(Session(stage=Stage.GENERATING) as generating):
+                    pass
+                case _:
+                    log.warning("generation for %s not started: session is not generating", chat_ref(chat_key))
+                    return ()
+        return await self._generate(chat_key, generating)
 
     async def delivered(self, chat_key: str, doc_id: str) -> Result[None, str]:
         async with self._store.locked(chat_key):
@@ -276,11 +297,15 @@ class Flow:
 
     async def _survey(self, session: Session, incoming: Incoming) -> tuple[Session, tuple[Outgoing, ...]]:
         question = _question(session.survey)
-        if incoming.button is not None and incoming.button not in {b.data for b in question.buttons}:
-            return session, (replace(question, text=f"{texts.STALE_BUTTON}\n{question.text}"),)
-        reply = incoming.button if incoming.button is not None else incoming.text
+        reply: str | Choice | None = incoming.text
+        if incoming.button is not None:
+            reply = pressed(session.survey, incoming.button)
+            if reply is None:
+                return session, (replace(question, text=f"{texts.STALE_BUTTON}\n{question.text}"),)
         if reply is None or reply == START:
             return session, (question,)
+        if isinstance(reply, str) and reply.startswith("/"):
+            return session, (replace(question, text=f"{texts.UNKNOWN_COMMAND}\n{question.text}"),)
         match answer(session.survey, reply):
             case Err(explanation):
                 return session, (replace(question, text=f"{explanation}\n{question.text}"),)
@@ -349,8 +374,11 @@ class Flow:
             match await self._load(chat_key):
                 case Ok(Session(stage=Stage.GENERATING) as current):
                     saved = await self._store.save(chat_key, replace(current, stage=stage, html=html, doc_id=doc_id))
-                case other:
-                    log.error("session for %s left generating before completion: %s", chat_ref(chat_key), other)
+                case Ok(current):
+                    now = "deleted" if current is None else current.stage.value
+                    log.error("session for %s left generating before completion: now %s", chat_ref(chat_key), now)
+                    return (Text(texts.STORE_FAILED),)
+                case Err():
                     return (Text(texts.STORE_FAILED),)
         if isinstance(saved, Err):
             log.error("session save after generation failed for %s: %s", chat_ref(chat_key), saved.error)
