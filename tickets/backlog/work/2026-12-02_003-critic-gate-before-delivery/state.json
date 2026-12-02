@@ -3,7 +3,7 @@
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
   "state": "prd-draft",
   "prd_flow": true,
-  "updated_at": "2026-12-02T15:23:55Z",
+  "updated_at": "2026-12-02T15:24:04Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -22,5 +22,9 @@
     "value": "no",
     "at": "2026-12-02T15:23:55Z",
     "reason": "PRD text only; code in C2"
+  },
+  "question": {
+    "message_id": 15423,
+    "urgent": true
   }
 }

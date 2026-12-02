@@ -3,7 +3,7 @@ id: "002"
 title: "Adventure domain model and truth cascade"
 title_ru: "Модель приключения и каскад истины"
 type: feature
-status: backlog
+status: declined
 priority: P1
 complexity: complex
 danger: none
@@ -59,3 +59,4 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 ## Activity Log
 - 2026-12-02T15:20 UTC — filed in `backlog` on the owner's start word (msg 14840, which also sets its schedule: now); classified product/big by leo-architect.
 - 2026-12-02T15:12 UTC — card classified:product by leo-architect: New core behaviour: adventure parts and truth cascade that every later card reads
+- 2026-12-02T15:25 UTC — card prd-draft→declined

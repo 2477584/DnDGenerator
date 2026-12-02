@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_002-adventure-model-truth-cascade.md",
-  "state": "prd-draft",
+  "state": "declined",
   "prd_flow": true,
-  "updated_at": "2026-12-02T15:23:08Z",
+  "updated_at": "2026-12-02T15:25:31Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -39,8 +39,15 @@
     "at": "2026-12-02T15:16:11Z",
     "reason": "Model and contract only; HTML comes in C4, bot in C3a/b"
   },
-  "question": {
-    "message_id": 15422,
-    "urgent": true
-  }
+  "history": [
+    {
+      "at": "2026-12-02T15:25:31Z",
+      "subject": "card",
+      "from": "prd-draft",
+      "to": "declined",
+      "by": "leo",
+      "reason": "Mis-sorted as product; refiled as edit card per leo-architect",
+      "message_id": 15422
+    }
+  ]
 }
