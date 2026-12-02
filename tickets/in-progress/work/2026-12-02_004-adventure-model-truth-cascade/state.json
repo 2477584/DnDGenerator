@@ -3,8 +3,8 @@
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
   "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:22:59Z",
-  "subagents": 0,
+  "updated_at": "2026-12-02T16:25:24Z",
+  "subagents": 1,
   "wps": {
     "contract": {
       "state": "merged",

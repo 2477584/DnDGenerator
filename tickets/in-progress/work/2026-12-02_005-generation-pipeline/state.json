@@ -3,7 +3,7 @@
   "card": "2026-12-02_005-generation-pipeline.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:18:10Z",
+  "updated_at": "2026-12-02T16:25:26Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -48,8 +48,8 @@
       "repo": "primary"
     },
     "c1-sync": {
-      "state": "planned",
-      "admitted": false,
+      "state": "assigned",
+      "admitted": true,
       "files": [
         "src/dnd_creator/generation/ports.py",
         "src/dnd_creator/generation/stubs.py",
@@ -158,6 +158,13 @@
     {
       "at": "2026-12-02T16:00:47Z",
       "subject": "pipeline",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:25:26Z",
+      "subject": "c1-sync",
       "from": "planned",
       "to": "assigned",
       "by": "task-manager"

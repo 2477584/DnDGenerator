@@ -71,3 +71,4 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 - 2026-12-02T16:00 UTC — estimate assigned→ready
 - 2026-12-02T16:00 UTC — estimate ready→merged
 - 2026-12-02T16:00 UTC — pipeline planned→assigned
+- 2026-12-02T16:25 UTC — c1-sync planned→assigned
