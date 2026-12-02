@@ -3,7 +3,7 @@
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:38:55Z",
+  "updated_at": "2026-12-02T15:48:53Z",
   "subagents": 0,
   "wps": {
     "contract": {
@@ -27,23 +27,36 @@
       "repo": "primary"
     },
     "cascade": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "src/dnd_creator/domain/truth.py",
         "tests/domain/test_cascade.py",
         "src/dnd_creator/domain/fixtures.py",
         "tests/domain/test_contract.py"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-02_004-adventure-model-truth-cascade/cascade-tests.txt",
+      "sha": "b7ac366cd0b03e92f91cc274b87715650c3f22b6",
+      "integration_sha": "b7ac366cd0b03e92f91cc274b87715650c3f22b6",
+      "repo": "primary"
     },
     "validate": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/validate.py",
         "tests/domain/test_validate.py",
-        "tests/domain/test_contract.py"
-      ]
+        "tests/domain/test_contract.py",
+        "src/dnd_creator/domain/generator.py",
+        "src/dnd_creator/domain/__init__.py",
+        "src/dnd_creator/domain/model.py"
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-02_004-adventure-model-truth-cascade/validate-tests.txt",
+      "sha": "1e206775ab1fb2397fcf060a68d6257f91dbf7c2",
+      "integration_sha": "1e206775ab1fb2397fcf060a68d6257f91dbf7c2",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -102,6 +115,41 @@
       "subject": "cascade",
       "from": "planned",
       "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:42:14Z",
+      "subject": "cascade",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:42:15Z",
+      "subject": "cascade",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:42:16Z",
+      "subject": "validate",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:47:32Z",
+      "subject": "validate",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:47:33Z",
+      "subject": "validate",
+      "from": "ready",
+      "to": "merged",
       "by": "task-manager"
     }
   ],

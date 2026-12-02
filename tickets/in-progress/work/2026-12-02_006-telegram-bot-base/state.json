@@ -3,9 +3,44 @@
   "card": "2026-12-02_006-telegram-bot-base.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:39:36Z",
+  "updated_at": "2026-12-02T15:49:31Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "survey-flow": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/__init__.py",
+        "src/dnd_creator/bot/ports.py",
+        "src/dnd_creator/bot/survey.py",
+        "src/dnd_creator/bot/flow.py",
+        "src/dnd_creator/bot/texts.py",
+        "tests/bot/__init__.py",
+        "tests/bot/test_survey.py",
+        "tests/bot/test_flow.py"
+      ]
+    },
+    "sessions": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/sessions.py",
+        "tests/bot/test_sessions.py"
+      ]
+    },
+    "telegram": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/telegram.py",
+        "src/dnd_creator/bot/config.py",
+        "src/dnd_creator/bot/__main__.py",
+        "pyproject.toml",
+        "tests/bot/test_telegram.py",
+        "tests/bot/test_config.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
@@ -28,5 +63,10 @@
       "to": "plan",
       "by": "leo"
     }
-  ]
+  ],
+  "show": {
+    "value": "yes",
+    "at": "2026-12-02T15:44:48Z",
+    "reason": "leo-architect: bot dialogue screens as a preview"
+  }
 }
