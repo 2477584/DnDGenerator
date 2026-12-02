@@ -1,0 +1,89 @@
+{
+  "v": 1,
+  "card": "2026-12-02_005-generation-pipeline.md",
+  "state": "waves",
+  "prd_flow": false,
+  "updated_at": "2026-12-02T15:46:46Z",
+  "subagents": 0,
+  "wps": {
+    "seams": {
+      "state": "assigned",
+      "admitted": true,
+      "files": [
+        "src/dnd_creator/generation/__init__.py",
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "tests/generation/__init__.py",
+        "tests/generation/test_seams.py"
+      ]
+    },
+    "planner": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/planner.py",
+        "tests/generation/test_planner.py"
+      ]
+    },
+    "pipeline": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/generation/test_pipeline.py"
+      ]
+    },
+    "estimate": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/estimate.py",
+        "tests/generation/test_estimate.py"
+      ]
+    }
+  },
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "edit: every PRD node it touches is confirmed, no open questions",
+      "nodes": [
+        "docs/prd/what-is-generated/adventure.md",
+        "docs/prd/coherence-laws/truth-cascade.md",
+        "docs/prd/boundaries/costs.md",
+        "docs/prd/user-and-value/money.md",
+        "docs/prd/coherence-laws/critic.md"
+      ],
+      "at": "2026-12-02T15:39:35Z"
+    }
+  },
+  "task_manager": "tm-3",
+  "history": [
+    {
+      "at": "2026-12-02T15:39:35Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:44:49Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:45:22Z",
+      "subject": "seams",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    }
+  ],
+  "show": {
+    "value": "no",
+    "at": "2026-12-02T15:44:48Z",
+    "reason": "leo-architect: no visible output; stub content seen only through C3a/C4"
+  }
+}

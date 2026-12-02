@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Превью: разговор с ботом</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:30rem;margin:2rem auto;padding:0 1rem;background:#e6ebee}
+.b,.u{padding:.5rem .8rem;border-radius:.8rem;margin:.4rem 0;max-width:85%}
+.b{background:#fff}.u{background:#d9fdd3;margin-left:auto}
+.btns{display:flex;gap:.3rem;flex-wrap:wrap;margin:.2rem 0 .6rem}
+.btns span{background:#fff;border:1px solid #9ab;border-radius:.4rem;padding:.2rem .6rem;font-size:.9rem}
+.file{background:#fff;border-radius:.8rem;padding:.6rem .8rem}
+p.note{font-size:.85rem;color:#555}
+</style></head><body>
+<p class="note">Превью для владельца: примерный вид разговора на первом этапе. Формулировки будут уточняться.</p>
+<div class="u">/start</div>
+<div class="b">Привет! Соберу для вас приключение. Сначала — общие правила мира: опишите сеттинг в паре фраз (жанр, магия, тон).</div>
+<div class="u">Тёмное фэнтези, магия редкая и опасная, эльфы живут обособленно.</div>
+<div class="b">Сколько регионов в мире?</div>
+<div class="btns"><span>1</span><span>2</span><span>3</span><span>На усмотрение генератора</span></div>
+<div class="u">2</div>
+<div class="b">Сколько локаций?</div>
+<div class="btns"><span>На усмотрение генератора</span><span>Не нужно</span></div>
+<div class="u">5</div>
+<div class="b">… (по вопросу на каждый вид частей: под-локации, квесты, персонажи, бои, бестиарий, предметы, события)</div>
+<div class="b">Опрос готов. Оценка: тестовый запуск без моделей, бесплатно. Запускаем?</div>
+<div class="btns"><span>Да, запускать</span><span>Изменить</span></div>
+<div class="u">Да, запускать</div>
+<div class="b">Генерирую приключение…</div>
+<div class="file">📄 adventure.html<br><small>Документ приключения</small></div>
+<p class="note">Если бросить опрос на середине, ответы сохранятся: /start продолжит с того же вопроса.</p>
+</body></html>

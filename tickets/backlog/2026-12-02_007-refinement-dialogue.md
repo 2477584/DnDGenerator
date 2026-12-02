@@ -1,0 +1,58 @@
+---
+id: "007"
+title: "Refinement dialogue: top-down depth, co-authorship, node modes, wishes, contradiction review"
+title_ru: "Уточняющий диалог: сверху вниз, соавторство, режимы узлов, пожелания, разбор противоречий"
+type: feature
+status: backlog
+priority: P1
+complexity: complex
+danger: none
+component: core
+created: 2026-12-02
+updated: 2026-12-02
+---
+✨ фича · сложность: сложная · опасность: нет · P1
+
+# Refinement dialogue: top-down depth, co-authorship, node modes, wishes, contradiction review
+
+## Summary
+
+After the primary survey the bot refines top-down with a depth choice at each place, asks about co-authorship per place, takes wishes, and before delivery shows unresolved contradictions with the attempts left.
+
+## Context / Motivation
+
+The owner started development: «Начинай разработку» (msg 14840). Owner words: contradictions before delivery msg 14626, canon warning msg 14622.
+
+Retelling: card of leo-architect's start plan (brief by leo-architect, 2026-12-02); classified edit by leo-architect: every PRD node it touches is confirmed, no open questions.
+
+## Proposed Solution
+
+Per the architect's work packages.
+
+## Requirements
+
+- Functional: per Acceptance below.
+- Non-functional: all tests offline; no model calls, no spending.
+- Dependencies: card 2026-12-02_006-telegram-bot-base and card 2026-12-02_004-adventure-model-truth-cascade (waits in backlog until 006 is done).
+
+Acceptance:
+1. Top-down refinement with a choice of all / main lines / nothing at each place.
+2. Co-authorship question per place before generation; node mode recorded.
+3. Wishes as a separate layer, targeted to places, applied pointwise as exceptions, with a warning when a wish contradicts the master's own canon.
+4. Before delivery, contradictions are shown with correction attempts left (regenerate); the remainder is marked in the document.
+5. Offline tests.
+
+## Open Questions
+
+None yet.
+
+## Priority Rationale
+
+Critical path to the first working version (leo-architect).
+
+## Related
+
+PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue/node-modes.md, docs/prd/control-and-dialogue/wishes.md, docs/prd/control-and-dialogue/editing.md, docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/deviations.md. Depends on: card 2026-12-02_006-telegram-bot-base and card 2026-12-02_004-adventure-model-truth-cascade (waits in backlog until 006 is done).
+
+## Activity Log
+- 2026-12-02T15:40 UTC — filed in `backlog` from leo-architect's intake brief; classified edit by leo-architect.
