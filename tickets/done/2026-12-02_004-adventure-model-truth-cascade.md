@@ -3,7 +3,7 @@ id: "004"
 title: "Adventure domain model and truth cascade"
 title_ru: "Модель приключения и каскад истины"
 type: feature
-status: in-progress
+status: done
 priority: P1
 complexity: complex
 danger: none
@@ -95,3 +95,10 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T16:27 UTC — rework-review1 merged→reviewed
 - 2026-12-02T16:28 UTC — card review→qa
 - 2026-12-02T16:28 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-qa (2026-12-02-004-adventure-model-truth-cascade-qa)
+- 2026-12-02T16:29 UTC — contract reviewed→qa-passed
+- 2026-12-02T16:29 UTC — cascade reviewed→qa-passed
+- 2026-12-02T16:29 UTC — validate reviewed→qa-passed
+- 2026-12-02T16:29 UTC — rework-review1 reviewed→qa-passed
+- 2026-12-02T16:30 UTC — card qa→deploy-dev
+- 2026-12-02T16:30 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-02T16:30 UTC — card post-deploy-qa→done
