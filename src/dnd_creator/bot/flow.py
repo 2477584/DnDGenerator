@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import uuid
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
@@ -48,6 +49,7 @@ class Text:
 class Document:
     filename: str
     html: str
+    doc_id: str
 
 
 type Outgoing = Text | Document
@@ -75,6 +77,7 @@ class Session:
     quote: PriceQuote | None = None
     quote_revision: int | None = None
     html: str | None = None
+    doc_id: str | None = None
     recent_updates: tuple[int, ...] = ()
     confirming_cancel: bool = False
 
@@ -84,7 +87,7 @@ class Session:
         }
         return json.dumps({
             "stage": self.stage.value, "survey": self.survey.to_data(), "quote": quote,
-            "quote_revision": self.quote_revision, "html": self.html,
+            "quote_revision": self.quote_revision, "html": self.html, "doc_id": self.doc_id,
             "recent_updates": list(self.recent_updates), "confirming_cancel": self.confirming_cancel,
         }, ensure_ascii=False)
 
@@ -98,6 +101,7 @@ class Session:
             case {
                 "stage": str(stage), "survey": survey_data, "quote": quote_data,
                 "quote_revision": int() | None as quote_revision, "html": str() | None as html,
+                "doc_id": str() | None as doc_id,
                 "recent_updates": list(recent), "confirming_cancel": bool(confirming),
             } if (
                 stage in Stage
@@ -113,7 +117,9 @@ class Session:
                         return Err("bad session quote")
                 match SurveyState.from_data(survey_data):
                     case Ok(survey):
-                        return Ok(Session(Stage(stage), survey, quote, quote_revision, html, tuple(recent), confirming))
+                        return Ok(Session(
+                            Stage(stage), survey, quote, quote_revision, html, doc_id, tuple(recent), confirming,
+                        ))
                     case Err() as error:
                         return error
             case _:
@@ -141,11 +147,11 @@ def _quote_message(quote: PriceQuote, prefix: str | None = None) -> Text:
 
 
 def _document(session: Session) -> Document:
-    assert session.html is not None
-    return Document(texts.DOCUMENT_FILENAME, session.html)
+    assert session.html is not None and session.doc_id is not None
+    return Document(texts.DOCUMENT_FILENAME, session.html, session.doc_id)
 
 
-def _chat_ref(chat_key: str) -> str:
+def chat_ref(chat_key: str) -> str:
     return hashlib.sha256(chat_key.encode()).hexdigest()[:12]
 
 
@@ -193,25 +199,28 @@ class Flow:
                 updated, out = await self._step(session, incoming)
             saved = await (self._store.delete(chat_key) if updated is None else self._store.save(chat_key, updated))
             if isinstance(saved, Err):
-                log.error("session save failed for %s: %s", _chat_ref(chat_key), saved.error)
+                log.error("session save failed for %s: %s", chat_ref(chat_key), saved.error)
                 return (Text(texts.STORE_FAILED),)
         if launch:
             assert updated is not None
             return await self._generate(chat_key, updated)
         return out
 
-    async def delivered(self, chat_key: str) -> Result[None, str]:
+    async def delivered(self, chat_key: str, doc_id: str) -> Result[None, str]:
         async with self._store.locked(chat_key):
             match await self._load(chat_key):
-                case Ok(Session(stage=Stage.READY) as session):
-                    return await self._store.save(chat_key, replace(session, stage=Stage.DELIVERED, html=None))
+                case Ok(Session(stage=Stage.READY) as session) if session.doc_id == doc_id:
+                    return await self._store.save(
+                        chat_key, replace(session, stage=Stage.DELIVERED, html=None, doc_id=None),
+                    )
                 case Ok(_):
-                    return Err("session is not ready for delivery")
+                    log.warning("stale delivery ack ignored for %s", chat_ref(chat_key))
+                    return Err("no ready document with this id")
                 case Err() as error:
                     return error
 
     async def recover(self) -> tuple[tuple[str, tuple[Outgoing, ...]], ...]:
-        match await self._store.keys():
+        match await self._store.keys_in_stage(Stage.GENERATING):
             case Err(error):
                 log.error("session recovery could not list sessions: %s", error)
                 return ()
@@ -224,11 +233,11 @@ class Flow:
                     case Ok(Session(stage=Stage.GENERATING, quote=PriceQuote() as quote) as session):
                         saved = await self._store.save(chat_key, replace(session, stage=Stage.QUOTE))
                         if isinstance(saved, Err):
-                            log.error("session recovery save failed for %s: %s", _chat_ref(chat_key), saved.error)
+                            log.error("session recovery save failed for %s: %s", chat_ref(chat_key), saved.error)
                             continue
                         notices.append((chat_key, (_quote_message(quote, texts.RECOVERED),)))
                     case Err(error):
-                        log.error("session recovery skipped chat %s: %s", _chat_ref(chat_key), error)
+                        log.error("session recovery skipped chat %s: %s", chat_ref(chat_key), error)
                     case _:
                         pass
         return tuple(notices)
@@ -236,7 +245,7 @@ class Flow:
     async def _load(self, chat_key: str) -> Result[Session | None, str]:
         loaded = await self._store.get(chat_key)
         if isinstance(loaded, Err):
-            log.error("session load failed for %s: %s", _chat_ref(chat_key), loaded.error)
+            log.error("session load failed for %s: %s", chat_ref(chat_key), loaded.error)
         return loaded
 
     async def _step(self, session: Session, incoming: Incoming) -> tuple[Session | None, tuple[Outgoing, ...]]:
@@ -331,18 +340,20 @@ class Flow:
         assert quote is not None
         match await self._produce(generating):
             case Ok(html):
-                stage, out = Stage.READY, (Document(texts.DOCUMENT_FILENAME, html),)
+                doc_id: str | None = uuid.uuid4().hex
+                stage, out = Stage.READY, (Document(texts.DOCUMENT_FILENAME, html, doc_id),)
             case Err():
-                html, stage, out = None, Stage.QUOTE, (_quote_message(quote, texts.GENERATION_FAILED),)
+                html, doc_id, stage = None, None, Stage.QUOTE
+                out = (_quote_message(quote, texts.GENERATION_FAILED),)
         async with self._store.locked(chat_key):
             match await self._load(chat_key):
                 case Ok(Session(stage=Stage.GENERATING) as current):
-                    saved = await self._store.save(chat_key, replace(current, stage=stage, html=html))
+                    saved = await self._store.save(chat_key, replace(current, stage=stage, html=html, doc_id=doc_id))
                 case other:
-                    log.error("session for %s left generating before completion: %s", _chat_ref(chat_key), other)
+                    log.error("session for %s left generating before completion: %s", chat_ref(chat_key), other)
                     return (Text(texts.STORE_FAILED),)
         if isinstance(saved, Err):
-            log.error("session save after generation failed for %s: %s", _chat_ref(chat_key), saved.error)
+            log.error("session save after generation failed for %s: %s", chat_ref(chat_key), saved.error)
             return (Text(texts.STORE_FAILED),)
         return out
 

@@ -1,12 +1,11 @@
 import asyncio
-import hashlib
 import logging
 import sqlite3
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from dnd_creator.bot.flow import Session
+from dnd_creator.bot.flow import Session, Stage, chat_ref
 from dnd_creator.domain.result import Err, Ok, Result
 
 __all__ = ["SqliteSessionStore"]
@@ -24,11 +23,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     updated_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_expiring ON sessions (updated_at) WHERE {_EXPIRING};
+CREATE INDEX IF NOT EXISTS sessions_stage ON sessions (stage, chat_key);
 """
-
-
-def _chat_ref(chat_key: str) -> str:
-    return hashlib.sha256(chat_key.encode()).hexdigest()[:12]
 
 
 class _KeyLock:
@@ -68,7 +64,7 @@ class SqliteSessionStore:
             return Ok(None)
         parsed = Session.parse(row[0])
         if isinstance(parsed, Err):
-            log.warning("unreadable session for %s: %s", _chat_ref(chat_key), parsed.error)
+            log.warning("unreadable session for %s: %s", chat_ref(chat_key), parsed.error)
         return parsed
 
     async def save(self, chat_key: str, session: Session) -> Result[None, str]:
@@ -90,9 +86,11 @@ class SqliteSessionStore:
             return Err(f"session delete failed: {error}")
         return Ok(None)
 
-    async def keys(self) -> Result[tuple[str, ...], str]:
+    async def keys_in_stage(self, stage: Stage) -> Result[tuple[str, ...], str]:
         try:
-            rows = self._db.execute("SELECT chat_key FROM sessions ORDER BY chat_key").fetchall()
+            rows = self._db.execute(
+                "SELECT chat_key FROM sessions WHERE stage = ? ORDER BY chat_key", (stage.value,),
+            ).fetchall()
         except sqlite3.Error as error:
             return Err(f"session list failed: {error}")
         return Ok(tuple(row[0] for row in rows))

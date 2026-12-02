@@ -12,7 +12,7 @@ from aiogram.types import (
     Update,
 )
 
-from dnd_creator.bot.flow import Document, Incoming, Outgoing, Text, _chat_ref
+from dnd_creator.bot.flow import Document, Incoming, Outgoing, Text, chat_ref
 from dnd_creator.domain.result import Err, Ok, Result
 
 log = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ class TokenRedactingFilter(logging.Filter):
 class FlowPort(Protocol):
     async def handle(self, chat_key: str, incoming: Incoming) -> tuple[Outgoing, ...]: ...
 
-    async def delivered(self, chat_key: str) -> Result[None, str]: ...
+    async def delivered(self, chat_key: str, doc_id: str) -> Result[None, str]: ...
 
 
 class BotPort(Protocol):
@@ -101,10 +101,10 @@ class TelegramAdapter:
                         file = BufferedInputFile(item.html.encode(), filename=item.filename)
                         await self._bot.send_document(chat_id, file)
             except TelegramAPIError as error:
-                log.error("send to %s failed: %s", _chat_ref(chat_key), error)
+                log.error("send to %s failed: %s", chat_ref(chat_key), error)
                 return Err(str(error))
             if isinstance(item, Document):
-                delivered = await self._flow.delivered(chat_key)
+                delivered = await self._flow.delivered(chat_key, item.doc_id)
                 if isinstance(delivered, Err):
-                    log.error("delivery not recorded for %s: %s", _chat_ref(chat_key), delivered.error)
+                    log.error("delivery not recorded for %s: %s", chat_ref(chat_key), delivered.error)
         return Ok(None)

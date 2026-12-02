@@ -43,10 +43,11 @@ def test_save_get_delete_keys(tmp_path: Path) -> None:
         assert await store.get(KEY) == Ok(_session())
         assert await store.save(KEY, _session(Stage.QUOTE)) == Ok(None)
         assert await store.get(KEY) == Ok(_session(Stage.QUOTE))
-        assert await store.keys() == Ok((KEY,))
+        assert await store.keys_in_stage(Stage.QUOTE) == Ok((KEY,))
+        assert await store.keys_in_stage(Stage.SURVEY) == Ok(())
         assert await store.delete(KEY) == Ok(None)
         assert await store.get(KEY) == Ok(None)
-        assert await store.keys() == Ok(())
+        assert await store.keys_in_stage(Stage.QUOTE) == Ok(())
     asyncio.run(run())
 
 
@@ -146,3 +147,20 @@ def test_no_raw_chat_key_in_logs(tmp_path: Path, caplog: pytest.LogCaptureFixtur
     asyncio.run(run())
     assert caplog.records
     assert all(KEY not in r.getMessage() for r in caplog.records)
+
+
+def test_keys_in_stage_uses_stage_index(tmp_path: Path) -> None:
+    async def run() -> None:
+        store = _open(tmp_path / "s.db", Clock())
+        await store.save("a", _session(Stage.GENERATING))
+        await store.save("b", _session(Stage.DELIVERED))
+        await store.save("c", _session(Stage.GENERATING))
+        assert await store.keys_in_stage(Stage.GENERATING) == Ok(("a", "c"))
+        store.close()
+        db = sqlite3.connect(tmp_path / "s.db")
+        plan = db.execute(
+            "EXPLAIN QUERY PLAN SELECT chat_key FROM sessions WHERE stage = ? ORDER BY chat_key", ("generating",),
+        ).fetchall()
+        db.close()
+        assert any("sessions_stage" in str(row) for row in plan)
+    asyncio.run(run())

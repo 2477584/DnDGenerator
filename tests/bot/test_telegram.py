@@ -71,14 +71,14 @@ class FakeBot:
 class FakeFlow:
     reply: tuple[Outgoing, ...] = ()
     handled: list[tuple[str, Incoming]] = field(default_factory=list)
-    delivered_to: list[str] = field(default_factory=list)
+    delivered_to: list[tuple[str, str]] = field(default_factory=list)
 
     async def handle(self, chat_key: str, incoming: Incoming) -> tuple[Outgoing, ...]:
         self.handled.append((chat_key, incoming))
         return self.reply
 
-    async def delivered(self, chat_key: str) -> Result[None, str]:
-        self.delivered_to.append(chat_key)
+    async def delivered(self, chat_key: str, doc_id: str) -> Result[None, str]:
+        self.delivered_to.append((chat_key, doc_id))
         return Ok(None)
 
 
@@ -132,17 +132,17 @@ def test_failed_callback_answer_still_handles() -> None:
 
 
 def test_document_sent_as_html_file_then_delivered() -> None:
-    adapter, bot, flow = _adapter((Document("adventure.html", "<html>й</html>"),))
+    adapter, bot, flow = _adapter((Document("adventure.html", "<html>й</html>", "doc-1"),))
     asyncio.run(adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1)))  # type: ignore[arg-type]
     [(kind, sent)] = bot.sent
     document = sent["document"]
     assert kind == "document" and isinstance(document, BufferedInputFile)
     assert (document.filename, document.data) == ("adventure.html", "<html>й</html>".encode())
-    assert flow.delivered_to == ["42"]
+    assert flow.delivered_to == [("42", "doc-1")]
 
 
 def test_failed_document_send_is_not_delivered_and_token_not_logged(caplog: pytest.LogCaptureFixture) -> None:
-    adapter, _, flow = _adapter((Document("adventure.html", "<html/>"),), fail=True)
+    adapter, _, flow = _adapter((Document("adventure.html", "<html/>", "doc-1"),), fail=True)
     caplog.handler.addFilter(TokenRedactingFilter(SENTINEL))
     with caplog.at_level(logging.DEBUG):
         asyncio.run(adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1)))  # type: ignore[arg-type]

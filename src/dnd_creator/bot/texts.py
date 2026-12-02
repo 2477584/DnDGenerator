@@ -44,6 +44,7 @@ CANCELLED = "Опрос удалён. Напишите /start, чтобы нач
 CANCEL_KEPT = "Хорошо, всё сохранено."
 NO_SESSION = "Напишите /start, чтобы начать."
 KEEP_LABEL_LIMIT = 40
+SAVED_PREVIEW_LIMIT = 1000
 DOCUMENT_FILENAME = "adventure.html"
 
 
@@ -58,7 +59,10 @@ def volume_question(part_type: OrderType) -> str:
 
 def question(part_type: OrderType | None, saved: str | None) -> str:
     base = WORLD_RULES_QUESTION if part_type is None else volume_question(part_type)
-    return base if saved is None else f"{base}\nСейчас: {saved}"
+    if saved is None:
+        return base
+    shown = saved if len(saved) <= SAVED_PREVIEW_LIMIT else saved[: SAVED_PREVIEW_LIMIT - 1] + "…"
+    return f"{base}\nСейчас: {shown}"
 
 
 def volume_text(count: int | None) -> str:

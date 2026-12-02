@@ -1,8 +1,8 @@
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from dnd_creator.bot import texts
-from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Session, Text
+from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Session, Stage, Text
 from dnd_creator.bot.ports import (
     PassthroughRefiner,
     PassthroughReviewer,
@@ -20,22 +20,27 @@ CHAT = "chat-1"
 class MemoryStore:
     def __init__(self) -> None:
         self.data: dict[str, str] = {}
+        self.stages: dict[str, str] = {}
+        self.loaded: list[str] = []
         self._locks: dict[str, asyncio.Lock] = {}
 
     async def get(self, chat_key: str) -> Result[Session | None, str]:
+        self.loaded.append(chat_key)
         raw = self.data.get(chat_key)
         return Ok(None) if raw is None else Session.parse(raw)
 
     async def save(self, chat_key: str, session: Session) -> Result[None, str]:
         self.data[chat_key] = session.to_json()
+        self.stages[chat_key] = session.stage.value
         return Ok(None)
 
     async def delete(self, chat_key: str) -> Result[None, str]:
         self.data.pop(chat_key, None)
+        self.stages.pop(chat_key, None)
         return Ok(None)
 
-    async def keys(self) -> Result[tuple[str, ...], str]:
-        return Ok(tuple(self.data))
+    async def keys_in_stage(self, stage: Stage) -> Result[tuple[str, ...], str]:
+        return Ok(tuple(key for key in self.data if self.stages.get(key) == stage.value))
 
     def locked(self, chat_key: str) -> asyncio.Lock:
         return self._locks.setdefault(chat_key, asyncio.Lock())
@@ -123,7 +128,7 @@ def test_happy_path_to_document_and_delivery() -> None:
         assert isinstance(doc, Document) and doc.html.startswith("<html>")
         assert len(h.generator.specs) == 1
         assert h.generator.specs[0].canon[0].text == "Низкое фэнтези"
-        await h.flow.delivered(CHAT)
+        assert await h.flow.delivered(CHAT, doc.doc_id) == Ok(None)
         out = await h.send(text="/start")
         assert texts.question(None, None) in last_text(out).text
 
@@ -272,6 +277,7 @@ def test_generating_session_recovered_to_quote_at_startup() -> None:
         await h.send(button=buttons(quote)[texts.BTN_GO])
         restarted = make()
         restarted.store.data = dict(snapshot)
+        restarted.store.stages = {CHAT: Stage.GENERATING.value}
         restarted.update = h.update
         notices = await restarted.flow.recover()
         assert [key for key, _ in notices] == [CHAT]
@@ -421,6 +427,7 @@ def test_recover_logs_unreadable_session_hashed_and_recovers_others(caplog) -> N
         await h.send(button=buttons(quote)[texts.BTN_GO])
         restarted = make()
         restarted.store.data = {"broken-chat-77": "not json", **snapshot}
+        restarted.store.stages = {"broken-chat-77": Stage.GENERATING.value, CHAT: Stage.GENERATING.value}
         with caplog.at_level(logging.ERROR, logger="dnd_creator.bot.flow"):
             notices = await restarted.flow.recover()
         assert [key for key, _ in notices] == [CHAT]
@@ -428,5 +435,74 @@ def test_recover_logs_unreadable_session_hashed_and_recovers_others(caplog) -> N
         recover_lines = [r.getMessage() for r in caplog.records if "recovery" in r.getMessage()]
         assert any(digest in line for line in recover_lines)
         assert all("broken-chat-77" not in r.getMessage() for r in caplog.records)
+
+    run(go())
+
+
+def test_stale_delivery_ack_leaves_newer_document_ready() -> None:
+    async def go() -> None:
+        h = make()
+        quote = await to_quote(h)
+        first = (await h.send(button=buttons(quote)[texts.BTN_GO]))[-1]
+        assert isinstance(first, Document)
+        loaded = await h.store.get(CHAT)
+        assert isinstance(loaded, Ok) and isinstance(loaded.value, Session)
+        newer = replace(loaded.value, doc_id="doc-B", html="<html>B</html>")
+        await h.store.save(CHAT, newer)
+        assert first.doc_id != "doc-B"
+        assert isinstance(await h.flow.delivered(CHAT, first.doc_id), Err)
+        assert await h.store.get(CHAT) == Ok(newer)
+        assert await h.flow.delivered(CHAT, "doc-B") == Ok(None)
+        after = await h.store.get(CHAT)
+        assert isinstance(after, Ok) and after.value is not None
+        assert (after.value.stage, after.value.html) == (Stage.DELIVERED, None)
+
+    run(go())
+
+
+def test_resent_ready_document_keeps_its_id() -> None:
+    async def go() -> None:
+        h = make()
+        quote = await to_quote(h)
+        first = (await h.send(button=buttons(quote)[texts.BTN_GO]))[-1]
+        again = (await h.send(text="ещё раз"))[-1]
+        assert isinstance(first, Document) and isinstance(again, Document)
+        assert first.doc_id and again.doc_id == first.doc_id
+
+    run(go())
+
+
+def test_edit_prompt_with_huge_answer_fits_telegram_limit() -> None:
+    async def go() -> None:
+        h = make()
+        await h.send(text="/start")
+        huge = "Мир" * 1366
+        assert len(huge) >= 4096
+        await h.send(text=huge)
+        for _ in OrderType:
+            out = await h.send(button=AUTO)
+        out = await h.send(button=buttons(out)[texts.BTN_EDIT])
+        message = last_text(out)
+        assert len(message.text) <= 4096
+        assert "…" in message.text
+        out = await h.send(button=KEEP)
+        for _ in OrderType:
+            out = await h.send(button=AUTO)
+        out = await h.send(button=buttons(out)[texts.BTN_GO])
+        assert h.generator.specs[-1].canon[0].text == huge
+
+    run(go())
+
+
+def test_recover_never_loads_delivered_sessions() -> None:
+    async def go() -> None:
+        h = make()
+        quote = await to_quote(h)
+        doc = (await h.send(button=buttons(quote)[texts.BTN_GO]))[-1]
+        assert isinstance(doc, Document)
+        await h.flow.delivered(CHAT, doc.doc_id)
+        h.store.loaded.clear()
+        assert await h.flow.recover() == ()
+        assert h.store.loaded == []
 
     run(go())
