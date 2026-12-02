@@ -3,7 +3,7 @@ id: "011"
 title: "Validation accepts duplicate DocumentMark.finding_id, so one critic finding renders twice in the document"
 title_ru: "Проверка пропускает повторный номер замечания критика — замечание показывается в документе дважды"
 type: bug
-status: todo
+status: in-progress
 priority: P3
 complexity: simple
 danger: none
@@ -69,3 +69,5 @@ P3: no active card depends on it; grouped with similar reports by the architect.
 <!-- APPEND-ONLY. Newest entry at the BOTTOM. Never edit or delete past entries. -->
 - 2026-12-02T21:54 UTC — created in `backlog` (filed via /setup-report)
 - 2026-12-02T22:53 UTC — `backlog` → `todo`: classified edit/compact by the architect, stands alone; owner «Начинай разработку» (14840)
+- 2026-12-02T22:53 UTC — card classified:edit by leo-architect: critic marks behaviour unchanged; validation rejects an inconsistent model
+- 2026-12-02T22:53 UTC — card todo→plan
