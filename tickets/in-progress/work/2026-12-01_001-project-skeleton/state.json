@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "qa",
+  "state": "deploy-dev",
   "prd_flow": false,
-  "updated_at": "2026-12-02T07:06:18Z",
+  "updated_at": "2026-12-02T07:08:06Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "pyproject.toml",
@@ -23,7 +23,7 @@
       "repo": "primary"
     },
     "rework-identity-dockerignore": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "README.md",
@@ -189,6 +189,27 @@
       "subject": "card",
       "from": "review",
       "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T07:07:50Z",
+      "subject": "skeleton",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T07:07:51Z",
+      "subject": "rework-identity-dockerignore",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T07:08:06Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
       "by": "leo"
     }
   ],
