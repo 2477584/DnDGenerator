@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_006-telegram-bot-base.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:38:40Z",
+  "updated_at": "2026-12-02T21:39:29Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
@@ -76,6 +76,13 @@
       "subject": "card",
       "from": "parked",
       "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:39:29Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
       "by": "leo"
     }
   ],
