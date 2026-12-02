@@ -3,7 +3,7 @@
   "card": "2026-12-01_001-project-skeleton.md",
   "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T06:39:42Z",
+  "updated_at": "2026-12-02T06:40:08Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
@@ -113,5 +113,9 @@
     "value": "no",
     "at": "2026-12-02T06:36:27Z",
     "reason": "package skeleton, tests and Docker image only; nothing the owner can look at (leo-architect)"
+  },
+  "question": {
+    "message_id": 15045,
+    "urgent": true
   }
 }
