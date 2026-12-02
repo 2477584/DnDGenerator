@@ -28,6 +28,7 @@ FIXTURES: tuple[Callable[[], Adventure], ...] = (
     domain.explicit_zero_order_adventure,
     domain.wish_canon_conflict_adventure,
     domain.divergent_quest_locations_adventure,
+    domain.no_location_images_adventure,
 )
 
 
@@ -69,6 +70,11 @@ def test_base_fixture_shape() -> None:
         adventure.spec.image_requests
     )
     assert adventure.spec.image_requests
+    assert adventure.spec.location_images is True
+    ruins = _part(adventure, "loc-ruins")
+    beast = _part(adventure, "beast-star-wraith")
+    assert isinstance(ruins, Location) and ruins.skirmishes == (beast.id,)
+    assert isinstance(beast, domain.BestiaryEntry) and set(beast.encountered_in) == {"combat-ruins-gate", "loc-ruins"}
     exception_keys = [(e.level, e.item_key) for e in domain.wish_canon_conflict_adventure().exceptions]
     assert len(exception_keys) == len(set(exception_keys))
     assert len(adventure.truth) == len({cluster.level for cluster in adventure.truth})
@@ -94,6 +100,11 @@ def test_variants_carry_their_case() -> None:
     wish = domain.wish_canon_conflict_adventure()
     assert any(e.source is ExceptionSource.WISH and e.canon_conflict for e in wish.exceptions)
     assert wish.spec.wishes
+    assert [canon.target for canon in wish.spec.canon] == ["loc-town"]
+
+    no_images = domain.no_location_images_adventure()
+    assert no_images.spec.location_images is False
+    assert {slot.part for slot in no_images.images} == set(no_images.spec.image_requests)
 
     divergent = domain.divergent_quest_locations_adventure()
     quest = _part(divergent, "quest-star-cult")
@@ -141,3 +152,9 @@ def test_canon_is_kept_apart_from_wishes() -> None:
     assert spec.canon == ()
     canon = domain.Canon("c", None, "Magic is rare.")
     assert domain.AdventureSpec(spec.language, spec.order, canon=(canon,)).canon == (canon,)
+
+
+def test_additive_fields_default_to_previous_behaviour() -> None:
+    town = _part(domain.base_adventure(), "loc-town")
+    assert isinstance(town, Location) and town.skirmishes == ()
+    assert AdventureSpec(language="en", order=()).location_images is True

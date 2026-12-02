@@ -59,3 +59,5 @@ PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialog
 - 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
 - 2026-12-02T15:39 UTC — card todo→plan
 - 2026-12-02T15:48 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-006-telegram-bot-base (2026-12-02-006-telegram-bot-base)
+- 2026-12-02T16:10 UTC — card plan→parked
+- 2026-12-02T21:38 UTC — card parked→plan

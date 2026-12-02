@@ -121,18 +121,36 @@ def test_sub_location_weight_differing_without_exception_is_an_error() -> None:
     assert result.error.code is CascadeErrorCode.UNEXCEPTED_OVERRIDE
 
 
-def test_wish_exception_cannot_change_location_weight() -> None:
+def test_wish_exception_may_set_location_weight() -> None:
     adventure = base_adventure()
     exceptions = tuple(
         replace(e, source=ExceptionSource.WISH) if e.item_key == "weight" else e for e in adventure.exceptions
     )
     result = effective_truth(replace(adventure, exceptions=exceptions), TAVERN)
+    assert isinstance(result, Ok)
+    weight = next(item for item in result.value if item.key == "weight")
+    assert weight.via_exception is not None and weight.via_exception.source is ExceptionSource.WISH
+
+
+def test_two_exceptions_on_one_key_at_one_level_is_an_error() -> None:
+    adventure = base_adventure()
+    population = next(e for e in adventure.exceptions if e.item_key == "population")
+    twice = replace(adventure, exceptions=(*adventure.exceptions, replace(population, value="gnomes only")))
+    result = effective_truth(twice, TAVERN)
+    assert isinstance(result, Err)
+    assert result.error.code is CascadeErrorCode.DUPLICATE_EXCEPTION
+    assert result.error.level == TAVERN
+
+
+def test_cluster_item_and_exception_on_one_key_at_one_level_exception_wins() -> None:
+    adventure = _with_cluster(TAVERN, items=(TruthItem("population", "dwarves"),))
+    assert _resolved(adventure, TAVERN)["population"] == ("elves and one gnome", TAVERN, True)
+
+
+def test_location_cluster_kind_differing_from_field_is_an_error() -> None:
+    result = effective_truth(_with_cluster(TOWN, items=(TruthItem("kind", "adventure"),)), TOWN)
     assert isinstance(result, Err)
     assert result.error.code is CascadeErrorCode.UNEXCEPTED_OVERRIDE
-    parts = tuple(replace(p, weight=2) if p.id == TAVERN else p for p in adventure.parts)
-    equal_own = effective_truth(replace(adventure, parts=parts, exceptions=exceptions), TAVERN)
-    assert isinstance(equal_own, Err)
-    assert equal_own.error.code is CascadeErrorCode.UNEXCEPTED_OVERRIDE
 
 
 def test_dangling_parent_and_unknown_level() -> None:
@@ -217,3 +235,21 @@ def test_resolver_is_frozen() -> None:
     except AttributeError:
         return
     raise AssertionError("resolver accepted attribute assignment")
+
+
+def test_resolver_rebuilt_after_growth_matches_fresh_build_of_final() -> None:
+    final = base_adventure()
+    partial = replace(
+        final,
+        parts=tuple(p for p in final.parts if p.id != TAVERN),
+        truth=tuple(c for c in final.truth if c.level != TAVERN),
+        exceptions=(),
+    )
+    early = TruthResolver(partial)
+    assert early.effective_truth(TOWN) == effective_truth(final, TOWN)
+    assert isinstance(early.effective_truth(TAVERN), Err)
+    grown = TruthResolver(final)
+    fresh = TruthResolver(base_adventure())
+    for level in (WORLD, REGION, TOWN, RUINS, TAVERN):
+        assert grown.effective_truth(level) == fresh.effective_truth(level)
+    assert grown.quest_truth(QUEST) == fresh.quest_truth(QUEST)

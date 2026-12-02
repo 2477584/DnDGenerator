@@ -6,6 +6,7 @@ from dnd_creator.domain.model import (
     AdventureSpec,
     Audience,
     BestiaryEntry,
+    Canon,
     Character,
     CharacterScope,
     Combat,
@@ -113,6 +114,7 @@ def base_adventure() -> Adventure:
             quests=(QUEST,),
             combats=(COMBAT,),
             items=(ITEM,),
+            skirmishes=(BEAST,),
         ),
         Location(
             id=TAVERN,
@@ -163,7 +165,7 @@ def base_adventure() -> Adventure:
             name="Star wraith",
             appearance="Pale glimmering shade",
             behaviour="Circles its prey, flees bright light",
-            encountered_in=(COMBAT,),
+            encountered_in=(COMBAT, RUINS),
         ),
         Item(
             id=ITEM,
@@ -276,6 +278,7 @@ def explicit_zero_order_adventure() -> Adventure:
 def wish_canon_conflict_adventure() -> Adventure:
     base = base_adventure()
     wish = Wish(id="wish-gnome-quarter", target=TAVERN, text="The tavern is a whole gnome quarter.")
+    canon = Canon(id="canon-town-magocracy", target=TOWN, text="The town and everything in it is ruled by mages.")
     exception = TruthException(
         level=LevelId(TAVERN),
         item_key="rule",
@@ -286,7 +289,7 @@ def wish_canon_conflict_adventure() -> Adventure:
     return replace(
         base,
         id=AdventureId("adv-wish-conflict"),
-        spec=replace(base.spec, wishes=(wish,)),
+        spec=replace(base.spec, wishes=(wish,), canon=(canon,)),
         exceptions=(*base.exceptions, exception),
     )
 
@@ -300,3 +303,13 @@ def divergent_quest_locations_adventure() -> Adventure:
         for cluster in base.truth
     )
     return replace(base, id=AdventureId("adv-divergent-quest"), truth=truth)
+
+
+def no_location_images_adventure() -> Adventure:
+    base = base_adventure()
+    return replace(
+        base,
+        id=AdventureId("adv-no-location-images"),
+        spec=replace(base.spec, location_images=False),
+        images=tuple(ImageSlot(part, None) for part in base.spec.image_requests),
+    )
