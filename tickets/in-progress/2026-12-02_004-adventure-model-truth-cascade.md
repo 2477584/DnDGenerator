@@ -71,3 +71,16 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T15:42 UTC — validate planned→assigned
 - 2026-12-02T15:47 UTC — validate assigned→ready
 - 2026-12-02T15:47 UTC — validate ready→merged
+- 2026-12-02T15:49 UTC — validate merged→ready
+- 2026-12-02T15:50 UTC — validate ready→assigned
+- 2026-12-02T15:50 UTC — validate re-admitted
+- 2026-12-02T15:50 UTC — validate assigned→ready
+- 2026-12-02T15:50 UTC — validate ready→merged
+- 2026-12-02T15:50 UTC — cascade merged→ready
+- 2026-12-02T15:50 UTC — cascade ready→assigned
+- 2026-12-02T15:50 UTC — cascade re-admitted
+- 2026-12-02T15:52 UTC — cascade assigned→ready
+- 2026-12-02T15:52 UTC — cascade ready→merged
+- 2026-12-02T15:54 UTC — card waves→review
+- 2026-12-02T15:56 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-rev (2026-12-02-004-adventure-model-truth-cascade-rev)
+- 2026-12-02T16:15 UTC — card review→waves

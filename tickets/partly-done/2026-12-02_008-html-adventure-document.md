@@ -3,7 +3,7 @@ id: "008"
 title: "HTML adventure document"
 title_ru: "HTML-документ приключения"
 type: feature
-status: in-progress
+status: partly-done
 priority: P1
 complexity: medium
 danger: none
@@ -60,3 +60,4 @@ PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/ad
 - 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
 - 2026-12-02T15:39 UTC — card todo→plan
 - 2026-12-02T15:45 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document (2026-12-02-008-html-adventure-document)
+- 2026-12-02T16:10 UTC — card plan→parked
