@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T06:35:38Z",
+  "updated_at": "2026-12-02T06:36:28Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
@@ -56,6 +56,18 @@
       "from": "parked",
       "to": "plan",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T06:36:28Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
     }
-  ]
+  ],
+  "show": {
+    "value": "no",
+    "at": "2026-12-02T06:36:27Z",
+    "reason": "package skeleton, tests and Docker image only; nothing the owner can look at (leo-architect)"
+  }
 }

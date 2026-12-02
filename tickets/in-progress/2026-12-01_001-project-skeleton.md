@@ -17,7 +17,7 @@ updated: 2026-12-02
 
 ## Summary
 
-Lay down the code skeleton of the adventure generator: Python 3.12 package layout, aiogram dependency, pytest harness with offline stubs, Dockerfile. No product behaviour described in the PRD is implemented here; later cards build on this skeleton.
+Lay down the code skeleton of the adventure generator: Python 3.12 package layout (no runtime dependencies; aiogram is deferred to the bot card, per leo-architect), pytest harness with offline stubs, Dockerfile. No product behaviour described in the PRD is implemented here; later cards build on this skeleton.
 
 ## Context / Motivation
 
@@ -57,3 +57,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-01T23:57 UTC — card plan→parked
 - 2026-12-02T06:35 UTC — card parked→plan
 - 2026-12-02T06:35 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton (2026-12-01-001-project-skeleton)
+- 2026-12-02T06:36 UTC — card plan→waves
