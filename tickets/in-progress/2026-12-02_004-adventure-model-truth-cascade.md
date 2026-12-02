@@ -61,3 +61,4 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T15:25 UTC — card classified:edit by leo-architect: implements adventure model, parts and truth cascade already described in confirmed PRD text; no PRD behaviour changes
 - 2026-12-02T15:25 UTC — card todo→plan
 - 2026-12-02T15:26 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade (2026-12-02-004-adventure-model-truth-cascade)
+- 2026-12-02T15:31 UTC — card plan→waves
