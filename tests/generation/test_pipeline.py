@@ -12,6 +12,7 @@ from dnd_creator.domain import (
     Description,
     DocumentMark,
     Err,
+    ExceptionSource,
     Finding,
     FindingAxis,
     Generator,
@@ -25,7 +26,10 @@ from dnd_creator.domain import (
     Part,
     PartId,
     Region,
+    TruthException,
     TruthItem,
+    TruthResolver,
+    LevelId,
     Wish,
     base_adventure,
     validate,
@@ -549,14 +553,88 @@ def test_key_characters_and_holderless_items_take_the_world_truth() -> None:
     assert {CHARACTER, PartId("item-1")} <= {pid for pid, _ in gate.calls}
 
 
-def test_exception_equal_to_the_inherited_value_is_dropped() -> None:
+def test_explicit_target_weight_revises_its_exception_even_to_the_inherited_value() -> None:
     adventure = base_adventure()
     tavern = PartId("loc-town-tavern")
     explicit = NodeInput(tavern, NodeMode.AUTO, None, 2)
     adventure = dataclasses.replace(adventure, spec=dataclasses.replace(adventure.spec, node_inputs=(explicit,)))
     corrected = _regenerate(_pipeline(), adventure, tavern, Wish("w-1", tavern, "Busier"))
-    assert {e.item_key for e in corrected.exceptions if e.level == tavern} == {"population"}
+    weight = next(e for e in corrected.exceptions if e.level == tavern and e.item_key == "weight")
+    assert (weight.value, weight.source) == ("2", ExceptionSource.MASTER_DECLARED)
+    assert {e.item_key for e in corrected.exceptions if e.level == tavern} == {"population", "weight"}
     assert validate(corrected) == ()
+
+
+class Unchanged:
+    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+        assert request.existing is not None
+        return Ok(request.existing)
+
+
+def test_no_op_regenerate_keeps_a_wish_exception_restoring_the_inherited_value() -> None:
+    adventure = base_adventure()
+    town, region = PartId("loc-town"), PartId("region-vale")
+    truth = tuple(
+        dataclasses.replace(c, items=(*c.items, TruthItem("climate", "cold and misty" if c.level == region else "hot")))
+        if c.level in (town, region)
+        else c
+        for c in adventure.truth
+    )
+    wish = TruthException(LevelId(town), "climate", "cold and misty", ExceptionSource.WISH, canon_conflict=True)
+    adventure = dataclasses.replace(adventure, truth=truth, exceptions=(*adventure.exceptions, wish))
+    assert validate(adventure) == ()
+    corrected = _regenerate(_pipeline(model=Unchanged()), adventure, town, Wish("w-1", town, "Same"))
+    assert wish in corrected.exceptions
+    assert validate(corrected) == ()
+
+
+def _with_weight(adventure: Adventure, node: PartId, weight: int) -> Adventure:
+    inputs = (NodeInput(node, NodeMode.AUTO, None, weight),)
+    return dataclasses.replace(adventure, spec=dataclasses.replace(adventure.spec, node_inputs=inputs))
+
+
+def test_dependents_weight_exception_survives_parent_weight_changes() -> None:
+    adventure = base_adventure()
+    town, tavern = PartId("loc-town"), PartId("loc-town-tavern")
+    declared = next(e for e in adventure.exceptions if e.level == tavern and e.item_key == "weight")
+    for weight in (1, 3):
+        adventure = _regenerate(_pipeline(), _with_weight(adventure, town, weight), town, Wish("w", town, "Resize"))
+        assert declared in adventure.exceptions
+        assert next(p for p in adventure.parts if p.id == tavern).weight == 1  # type: ignore[union-attr]
+        assert validate(adventure) == ()
+
+
+def test_inheriting_sub_location_follows_its_parents_new_weight() -> None:
+    adventure = _generate(_pipeline())
+    corrected = _regenerate(_pipeline(), _with_weight(adventure, LOCATION, 3), LOCATION, Wish("w", LOCATION, "Bigger"))
+    assert next(p for p in corrected.parts if p.id == SUB_LOCATION).weight == 3  # type: ignore[union-attr]
+    assert not any(e.level == SUB_LOCATION for e in corrected.exceptions)
+    assert validate(corrected) == ()
+
+
+def test_dangling_reference_names_the_referring_part() -> None:
+    adventure = _generate(_pipeline())
+    dangling = dataclasses.replace(
+        adventure,
+        parts=tuple(dataclasses.replace(p, holder=PartId("nowhere")) if p.id == "item-1" else p for p in adventure.parts),
+    )
+    result = _regenerate_result(_pipeline(), dangling, PartId("item-1"))
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("truth", "item-1")
+    assert "nowhere" in result.error.detail
+
+
+def test_hostless_bestiary_takes_the_world_truth() -> None:
+    spec = generation_spec(order=(*generation_spec().order, PartOrder(OrderType.BESTIARY, 2), PartOrder(OrderType.COMBAT, 2)))
+    gate = MovingGate({PartId("combat-1"): {"enemies": (PartId("bestiary-2"),)}})
+    adventure = _generate(_pipeline(gate=gate), spec)
+    beast = PartId("bestiary-1")
+    assert next(p for p in adventure.parts if p.id == beast).encountered_in == ()  # type: ignore[union-attr]
+    gate.calls.clear()
+    _regenerate(_pipeline(gate=gate), adventure, beast, Wish("w", None, "x"))
+    assert dict(gate.calls)[beast] == ("world_map-1",)
+    gate.calls.clear()
+    _regenerate(_pipeline(gate=gate), adventure, PartId("world_map-1"), Wish("w", None, "x"))
+    assert beast in {pid for pid, _ in gate.calls}
 
 
 def test_regenerated_key_character_stays_key() -> None:
@@ -565,4 +643,37 @@ def test_regenerated_key_character_stays_key() -> None:
     corrected = _regenerate(_pipeline(), adventure, CHARACTER, Wish("w", None, "x"))
     character = next(p for p in corrected.parts if p.id == CHARACTER)
     assert (character.scope, character.location) == (CharacterScope.KEY, None)  # type: ignore[union-attr]
+    assert validate(corrected) == ()
+
+
+def test_explicit_top_location_weight_revises_its_existing_exception() -> None:
+    adventure = base_adventure()
+    town = PartId("loc-town")
+    declared = TruthException(LevelId(town), "weight", "2", ExceptionSource.MASTER_DECLARED, canon_conflict=False)
+    adventure = dataclasses.replace(adventure, exceptions=(*adventure.exceptions, declared))
+    corrected = _regenerate(_pipeline(), _with_weight(adventure, town, 3), town, Wish("w", town, "Bigger"))
+    assert [e.value for e in corrected.exceptions if e.level == town and e.item_key == "weight"] == ["3"]
+    assert validate(corrected) == ()
+
+
+class RetryingGate:
+    async def check(self, candidate: Candidate, request: PartRequest, model):  # type: ignore[no-untyped-def]
+        match await model.produce(request):
+            case Ok(retried):
+                return Ok(Checked(candidate=retried, findings=()))
+            case Err() as err:
+                return err
+
+
+def test_explicit_sub_location_weight_equal_to_inherited_declares_nothing_and_a_retry_keeps_inheritance() -> None:
+    adventure = _generate(_pipeline())
+    inputs = (NodeInput(SUB_LOCATION, NodeMode.AUTO, None, 1),)
+    adventure = dataclasses.replace(adventure, spec=dataclasses.replace(adventure.spec, node_inputs=inputs))
+    corrected = _regenerate(_pipeline(gate=RetryingGate()), adventure, SUB_LOCATION, Wish("w", SUB_LOCATION, "x"))
+    assert not any(e.level == SUB_LOCATION for e in corrected.exceptions)
+    inputs = (*inputs, NodeInput(LOCATION, NodeMode.AUTO, None, 3))
+    corrected = dataclasses.replace(corrected, spec=dataclasses.replace(corrected.spec, node_inputs=inputs))
+    corrected = _regenerate(_pipeline(gate=RetryingGate()), corrected, LOCATION, Wish("w", LOCATION, "Bigger"))
+    assert next(p for p in corrected.parts if p.id == SUB_LOCATION).weight == 3  # type: ignore[union-attr]
+    assert not any(e.level == SUB_LOCATION for e in corrected.exceptions)
     assert validate(corrected) == ()

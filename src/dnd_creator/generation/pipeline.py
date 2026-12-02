@@ -15,6 +15,7 @@ from dnd_creator.domain.model import (
     Event,
     Item,
     Location,
+    LocationKind,
     NodeInput,
     NodeMode,
     Quest,
@@ -28,7 +29,7 @@ from dnd_creator.domain.model import (
     Wish,
 )
 from dnd_creator.domain.result import Err, Ok, Result
-from dnd_creator.domain.truth import LevelId, ResolvedTruth, TruthCluster, TruthResolver
+from dnd_creator.domain.truth import CascadeErrorCode, LevelId, ResolvedTruth, TruthCluster, TruthResolver
 from dnd_creator.domain.validate import top_location_parents, validate
 from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation.ports import (
@@ -94,7 +95,7 @@ def _truth_parents(slot: PartSlot, slots: Slots) -> tuple[PartId, ...]:
         case OrderType.ITEM:
             parents = (slot.holder if slot.holder is not None else _world(slots),)
         case OrderType.BESTIARY:
-            parents = slot.encountered_in
+            parents = slot.encountered_in or (_world(slots),)
     parents = tuple(_level_of(p, slots) for p in parents)
     return tuple(dict.fromkeys(p for p in parents if p is not None))
 
@@ -115,6 +116,8 @@ def _nearest_truth(
     labelled: list[tuple[LevelId, ResolvedTruth]] = []
     for parent in _truth_parents(slot, slots):
         match resolver.effective_truth(LevelId(parent)):
+            case Err(error) if error.code is CascadeErrorCode.DANGLING_REF:
+                return Err(GenerationError("truth", slot.part_id, f"{error.code} {error.level}: {error.detail}"))
             case Err(error):
                 return Err(GenerationError("truth", PartId(error.level), f"{error.code}: {error.detail}"))
             case Ok(resolved):
@@ -176,8 +179,10 @@ def _dependents(target: PartId, slots: Slots) -> tuple[PartId, ...]:
         uppers = (_structural_parent(slot, slots),)
         if slot.part_type not in (OrderType.WORLD_MAP, OrderType.REGION):
             uppers += (*slot.locations, slot.location, slot.holder, *slot.encountered_in)
-        if (slot.part_type is OrderType.CHARACTER and slot.location is None) or (
-            slot.part_type is OrderType.ITEM and slot.holder is None
+        if (
+            (slot.part_type is OrderType.CHARACTER and slot.location is None)
+            or (slot.part_type is OrderType.ITEM and slot.holder is None)
+            or (slot.part_type is OrderType.BESTIARY and not slot.encountered_in)
         ):
             uppers += (world,)
         for upper in dict.fromkeys(u for u in uppers if u in children):
@@ -301,21 +306,22 @@ def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure
         reviews=reviews,
         marks=tuple(m for m in adventure.marks if m.finding_id not in removed),
     )
-    return _without_void_exceptions(committed, pid)
+    return committed
 
 
-def _without_void_exceptions(adventure: Adventure, pid: PartId) -> Adventure:
-    """An exception at pid whose value equals the value inherited from its parent level excepts nothing."""
-    parent = next((c.parent for c in adventure.truth if c.level == pid), None)
-    if parent is None or not any(e.level == pid for e in adventure.exceptions):
-        return adventure
-    match TruthResolver(adventure).effective_truth(parent):
-        case Err():
-            return adventure
-        case Ok(resolved):
-            inherited = {item.key: item.value for item in resolved}
-    kept = tuple(e for e in adventure.exceptions if e.level != pid or inherited.get(e.item_key) != e.value)
-    return replace(adventure, exceptions=kept)
+def _inheriting(existing: Candidate, request: PartRequest) -> Result[Candidate, GenerationError]:
+    """A rechecked location without its own exception on kind or weight takes the newly inherited value."""
+    part = existing.part
+    if not isinstance(part, Location):
+        return Ok(existing)
+    excepted = {e.item_key for e in existing.exceptions}
+    inherited = {item.key: item.value for _, truth in request.nearest_truth for item in truth}
+    try:
+        kind = LocationKind(inherited["kind"]) if "kind" not in excepted and "kind" in inherited else part.kind
+        weight = int(inherited["weight"]) if "weight" not in excepted and "weight" in inherited else part.weight
+    except ValueError as error:
+        return Err(GenerationError("truth", part.id, f"inherited kind/weight is not valid: {error}"))
+    return Ok(replace(existing, part=replace(part, kind=kind, weight=weight)))
 
 
 def _slot_mismatch(slot: PartSlot, part: Part) -> GenerationError | None:
@@ -398,12 +404,18 @@ class PipelineGenerator:
                 return await self._check_and_commit(adventure, slot, candidate, request)
 
     async def _recheck(self, adventure: Adventure, slot: PartSlot, slots: Slots) -> Result[Adventure, GenerationError]:
+        """A dependent is not the correction's target: its node weight is no explicit setting here."""
         existing = _existing(adventure, slot.part_id)
-        match self._request(adventure, slot, slots, (), existing):
+        match self._request(adventure, replace(slot, weight=None), slots, (), existing):
             case Err() as err:
                 return err
             case Ok(request):
-                return await self._check_and_commit(adventure, slot, existing, request)
+                pass
+        match _inheriting(existing, request):
+            case Err() as err:
+                return err
+            case Ok(candidate):
+                return await self._check_and_commit(adventure, slot, candidate, replace(request, existing=candidate))
 
     async def _draw(self, adventure: Adventure) -> Result[Adventure, GenerationError]:
         parts = {p.id: p for p in adventure.parts}
