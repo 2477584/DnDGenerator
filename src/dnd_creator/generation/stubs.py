@@ -22,7 +22,7 @@ from dnd_creator.domain.model import (
 )
 from dnd_creator.domain.result import Err, Ok, Result
 from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthException, TruthItem
-from dnd_creator.generation.ports import Candidate, ModelError, PartRequest
+from dnd_creator.generation.ports import LEVEL_TYPES, Candidate, ModelError, PartRequest
 
 DEFAULT_WEIGHT = 1
 HEAVY_QUEST_WEIGHT = 3
@@ -30,7 +30,8 @@ HEAVY_QUEST_WEIGHT = 3
 
 def _mark(request: PartRequest) -> str:
     ids = ",".join(i.id for i in request.instructions)
-    return f" [regenerated: {ids}]" if ids else ""
+    canon = ",".join(c.id for c in request.canon)
+    return (f" [regenerated: {ids}]" if ids else "") + (f" [canon: {canon}]" if canon else "")
 
 
 def _description(name: str, mark: str) -> Description:
@@ -58,6 +59,21 @@ type Traits = tuple[LocationKind, int, tuple[TruthException, ...]]
 
 
 def _traits(request: PartRequest) -> Result[Traits, ModelError]:
+    """A regenerated location keeps its kind, and its weight unless the slot sets one; the declared exceptions
+    behind kept values stay committed."""
+    existing = request.existing.part if request.existing is not None else None
+    if not isinstance(existing, Location):
+        return _fresh_traits(request)
+    if request.slot.weight is None:
+        return Ok((existing.kind, existing.weight, ()))
+    match _fresh_traits(request):
+        case Ok((_, weight, exceptions)):
+            return Ok((existing.kind, weight, exceptions))
+        case Err() as err:
+            return err
+
+
+def _fresh_traits(request: PartRequest) -> Result[Traits, ModelError]:
     slot = request.slot
     if slot.part_type is not OrderType.SUB_LOCATION:
         return Ok((LocationKind.SETTLEMENT, slot.weight if slot.weight is not None else DEFAULT_WEIGHT, ()))
@@ -187,15 +203,12 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
             ))
 
 
-_LEVEL_TYPES = (OrderType.WORLD_MAP, OrderType.REGION, OrderType.LOCATION, OrderType.SUB_LOCATION)
-
-
 class StubPartModel:
     async def produce(self, request: PartRequest) -> Result[Candidate, ModelError]:
         slot = request.slot
         own_facts = (
             (TruthItem(f"{slot.part_id}.fact", f"Fact of {slot.part_id}"),)
-            if slot.part_type in _LEVEL_TYPES
+            if slot.part_type in LEVEL_TYPES
             else ()
         )
         match _traits(request):

@@ -8,6 +8,7 @@ from dnd_creator.domain import (
     AdventureId,
     AdventureSpec,
     BestiaryEntry,
+    Canon,
     Character,
     Combat,
     Description,
@@ -38,10 +39,8 @@ from dnd_creator.domain import (
     TruthResolver,
     Wish,
     WorldMap,
-    base_spec,
     validate,
 )
-from dnd_creator.generation.estimate import image_set
 from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation import (
     AcceptAll,
@@ -53,6 +52,9 @@ from dnd_creator.generation import (
     StubImageModel,
     StubPartModel,
 )
+from dnd_creator.generation.ports import LEVEL_TYPES, image_set
+
+from .test_pipeline import generation_spec
 
 LOC_A = PartId("loc-a")
 LOC_B = PartId("loc-b")
@@ -71,7 +73,6 @@ SLOT_PLACEMENT: dict[OrderType, tuple[type, dict[str, object]]] = {
     OrderType.ITEM: (Item, {"holder": LOC_A}),
     OrderType.EVENT: (Event, {"location": LOC_A}),
 }
-LEVELS = {OrderType.WORLD_MAP, OrderType.REGION, OrderType.LOCATION, OrderType.SUB_LOCATION}
 
 
 def _parent_items(kind: str | None, weight: str | None) -> tuple[ResolvedItem, ...]:
@@ -135,7 +136,7 @@ def test_stub_candidate_for_every_part_type(part_type: OrderType) -> None:
     assert isinstance(candidate.part, kind)
     assert candidate.part.id == request.slot.part_id
     _all_fields_filled(candidate.part)
-    assert bool(candidate.own_facts) == (part_type in LEVELS)
+    assert bool(candidate.own_facts) == (part_type in LEVEL_TYPES)
     for name, value in placement.items():
         match part_type, name:
             case OrderType.LOCATION, "region":
@@ -159,6 +160,15 @@ def test_stub_reflects_instructions() -> None:
     assert plain != again
     assert any("[regenerated: f-1,w-1]" in t for t in _texts(again.part))
     assert not any("regenerated" in t for t in _texts(plain.part))
+
+
+def test_stub_reflects_canon_deterministically() -> None:
+    canon = (Canon("c-1", None, "Magic is rare."), Canon("c-2", LOC_A, "Mages rule."))
+    request = dataclasses.replace(_request(OrderType.LOCATION), canon=canon)
+    candidate = _produce(request)
+    assert candidate == _produce(request)
+    assert any("[canon: c-1,c-2]" in t for t in _texts(candidate.part))
+    assert not any("canon" in t for t in _texts(_produce(_request(OrderType.LOCATION)).part))
 
 
 @pytest.mark.parametrize("part_type", [OrderType.COMBAT, OrderType.EVENT])
@@ -243,6 +253,17 @@ def test_sub_location_inherits_parent_kind_and_needs_it() -> None:
         assert isinstance(result, Err) and result.error.code == "missing_parent_kind"
 
 
+def test_regenerated_location_keeps_its_kind_and_weight() -> None:
+    request = _request(OrderType.SUB_LOCATION)
+    existing = _produce(request)
+    kept = dataclasses.replace(existing.part, kind=LocationKind.SETTLEMENT, weight=5)
+    again = _produce(dataclasses.replace(request, existing=dataclasses.replace(existing, part=kept)))
+    assert (again.part.kind, again.part.weight, again.exceptions) == (LocationKind.SETTLEMENT, 5, ())
+    explicit = dataclasses.replace(request, slot=dataclasses.replace(request.slot, weight=2))
+    again = _produce(dataclasses.replace(explicit, existing=dataclasses.replace(existing, part=kept)))
+    assert (again.part.kind, again.part.weight, again.exceptions) == (LocationKind.SETTLEMENT, 2, ())
+
+
 def test_sub_location_weight_differing_from_parent_is_master_declared() -> None:
     candidate = _sub_location(2, "4")
     assert candidate.part.weight == 2
@@ -284,23 +305,21 @@ def _stub_adventure(spec: AdventureSpec) -> Adventure:
         candidate = _produce(request)
         parts.append(candidate.part)
         exceptions.extend(candidate.exceptions)
-        if slot.part_type in LEVELS:
+        if slot.part_type in LEVEL_TYPES:
             clusters.append(TruthCluster(LevelId(slot.part_id), _structural_parent(slot, world), candidate.own_facts))
     images = tuple(ImageSlot(pid, f"stub://image/{pid}") for pid in sorted(image_set(spec, slots)))
     return Adventure(AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, images)
 
 
 PROBE_SPECS = {
-    "base_spec": dataclasses.replace(base_spec(), image_requests=()),
-    "base_spec_character_image": dataclasses.replace(base_spec(), image_requests=(PartId("character-1"),)),
-    "no_location_images": dataclasses.replace(base_spec(), image_requests=(), location_images=False),
-    "sub_location_weight_declared": dataclasses.replace(
-        base_spec(),
+    "generation_spec": generation_spec(image_requests=()),
+    "generation_spec_character_image": generation_spec(),
+    "no_location_images": generation_spec(image_requests=(), location_images=False),
+    "sub_location_weight_declared": generation_spec(
         image_requests=(),
         node_inputs=(NodeInput(PartId("sub_location-1"), NodeMode.AUTO, None, 3),),
     ),
-    "sub_location_inherits_heavy_parent": dataclasses.replace(
-        base_spec(),
+    "sub_location_inherits_heavy_parent": generation_spec(
         image_requests=(),
         node_inputs=(NodeInput(PartId("location-1"), NodeMode.AUTO, None, 4),),
     ),
@@ -317,5 +336,4 @@ def test_full_stub_adventure_validates(name: str) -> None:
     if name == "sub_location_inherits_heavy_parent":
         assert {p.id: p.weight for p in adventure.parts if isinstance(p, Location)}["sub_location-1"] == 4
         assert adventure.exceptions == ()
-    print(f"PROBE {name}: {len(violations)} violations {violations}")
     assert violations == ()

@@ -3,6 +3,8 @@ from typing import Protocol
 
 from dnd_creator.domain.model import (
     AdventureId,
+    AdventureSpec,
+    Canon,
     Finding,
     NodeMode,
     OrderType,
@@ -13,6 +15,9 @@ from dnd_creator.domain.model import (
 )
 from dnd_creator.domain.result import Ok, Result
 from dnd_creator.domain.truth import LevelId, ResolvedTruth, TruthException, TruthItem
+
+LEVEL_TYPES = (OrderType.WORLD_MAP, OrderType.REGION, OrderType.LOCATION, OrderType.SUB_LOCATION)
+_LOCATION_TYPES = (OrderType.LOCATION, OrderType.SUB_LOCATION)
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +39,13 @@ class PartSlot:
 
 
 @dataclass(frozen=True, slots=True)
+class Candidate:
+    part: Part
+    own_facts: tuple[TruthItem, ...]
+    exceptions: tuple[TruthException, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class PartRequest:
     adventure_id: AdventureId
     language: str
@@ -41,13 +53,8 @@ class PartRequest:
     nearest_truth: tuple[tuple[LevelId, ResolvedTruth], ...]
     wishes: tuple[Wish, ...]
     instructions: tuple[Finding | Wish, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class Candidate:
-    part: Part
-    own_facts: tuple[TruthItem, ...]
-    exceptions: tuple[TruthException, ...] = ()
+    canon: tuple[Canon, ...] = ()
+    existing: Candidate | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +74,24 @@ class ExecutionPolicy:
     critic_enabled: bool
     max_repeats: int
     master_attempts: int
+
+
+def policy_errors(policy: ExecutionPolicy) -> list[str]:
+    return [
+        f"{name} {value} is negative"
+        for name, value in (("max_repeats", policy.max_repeats), ("master_attempts", policy.master_attempts))
+        if value < 0
+    ]
+
+
+def image_set(spec: AdventureSpec, slots: tuple[PartSlot, ...]) -> frozenset[PartId]:
+    locations = {s.part_id for s in slots if s.part_type in _LOCATION_TYPES} if spec.location_images else set()
+    return frozenset(locations | set(spec.image_requests))
+
+
+def unplanned_image_requests(spec: AdventureSpec, slots: tuple[PartSlot, ...]) -> list[PartId]:
+    planned = {s.part_id for s in slots}
+    return [pid for pid in spec.image_requests if pid not in planned]
 
 
 class PartModel(Protocol):

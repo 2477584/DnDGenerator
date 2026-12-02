@@ -3,7 +3,8 @@ from decimal import Decimal
 
 from dnd_creator.domain import AdventureSpec, Err, Ok, OrderType, PartId, PartOrder
 from dnd_creator.generation import ExecutionPolicy
-from dnd_creator.generation.estimate import Calls, Estimate, PriceTable, estimate, image_set
+from dnd_creator.generation.estimate import Calls, Estimate, PriceTable, estimate
+from dnd_creator.generation.ports import image_set, policy_errors
 from dnd_creator.generation.planner import plan_parts
 
 PRICES = PriceTable(
@@ -102,6 +103,9 @@ def test_errors_are_values() -> None:
         for bad in (Decimal("NaN"), Decimal("Infinity")):
             result = estimate(_spec(), dataclasses.replace(PRICES, **{field: bad}), CRITIC)
             assert isinstance(result, Err) and any(field in e and "finite" in e for e in result.error)
+    negative = ExecutionPolicy(critic_enabled=True, max_repeats=-1, master_attempts=-2)
+    result = estimate(_spec(), PRICES, negative)
+    assert isinstance(result, Err) and result.error == policy_errors(negative) and len(result.error) == 2
 
 
 def test_location_images_off_draws_only_requested() -> None:
@@ -123,8 +127,10 @@ def test_image_set_helper() -> None:
 def test_relocation_can_exceed_raw_estimate_and_pricing_margin_covers_it() -> None:
     import asyncio
 
-    from dnd_creator.domain import base_spec
+    from dnd_creator.domain import Wish
     from dnd_creator.generation import Checked, PipelineGenerator, StubImageModel, StubPartModel
+
+    from .test_pipeline import generation_spec
 
     calls = {"part": 0, "check": 0, "image": 0}
 
@@ -146,7 +152,7 @@ def test_relocation_can_exceed_raw_estimate_and_pricing_margin_covers_it() -> No
                 candidate = dataclasses.replace(candidate, part=part)
             return Ok(Checked(candidate, ()))
 
-    spec = dataclasses.replace(base_spec(), image_requests=(PartId("character-1"),))
+    spec = generation_spec()
     prices = PriceTable(Decimal("10"), Decimal("100"), Decimal("1"), Decimal("1"), Decimal("0.1"))
     policy = ExecutionPolicy(critic_enabled=True, max_repeats=0, master_attempts=1)
     planned = _estimate(spec, policy, prices)
@@ -155,7 +161,7 @@ def test_relocation_can_exceed_raw_estimate_and_pricing_margin_covers_it() -> No
     gen = PipelineGenerator(Counting(), Images(), MovesCharacter2IntoLocation1(), policy, id_factory=lambda: "adv")
     adventure = asyncio.run(gen.generate(spec))
     assert isinstance(adventure, Ok)
-    corrected = asyncio.run(gen.regenerate(adventure.value, (PartId("location-1"),), ()))
+    corrected = asyncio.run(gen.regenerate(adventure.value, (PartId("location-1"),), (Wish("w-1", None, "Fog"),)))
     assert isinstance(corrected, Ok)
     actual = Calls(**calls).cost(prices)
     assert actual == Decimal("651") > planned.cost

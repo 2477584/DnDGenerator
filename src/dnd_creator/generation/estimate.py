@@ -4,14 +4,13 @@ from decimal import ROUND_CEILING, Decimal
 from dnd_creator.domain.model import AdventureSpec, OrderType, PartId
 from dnd_creator.domain.result import Err, Ok, Result
 from dnd_creator.generation.planner import plan_parts
-from dnd_creator.generation.ports import ExecutionPolicy, PartSlot
-
-_LOCATION_TYPES = (OrderType.LOCATION, OrderType.SUB_LOCATION)
-
-
-def image_set(spec: AdventureSpec, slots: tuple[PartSlot, ...]) -> frozenset[PartId]:
-    locations = {s.part_id for s in slots if s.part_type in _LOCATION_TYPES} if spec.location_images else set()
-    return frozenset(locations | set(spec.image_requests))
+from dnd_creator.generation.ports import (
+    ExecutionPolicy,
+    PartSlot,
+    image_set,
+    policy_errors,
+    unplanned_image_requests,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,11 +70,7 @@ def _input_errors(prices: PriceTable, policy: ExecutionPolicy) -> list[str]:
     ]
     if prices.rounding_step.is_finite() and prices.rounding_step <= 0:
         errors.append(f"rounding_step {prices.rounding_step} must be positive")
-    if policy.max_repeats < 0:
-        errors.append(f"max_repeats {policy.max_repeats} is negative")
-    if policy.master_attempts < 0:
-        errors.append(f"master_attempts {policy.master_attempts} is negative")
-    return errors
+    return errors + policy_errors(policy)
 
 
 def _child_map(slots: tuple[PartSlot, ...]) -> dict[PartId, tuple[PartId, ...]]:
@@ -119,8 +114,7 @@ def estimate(
             return Err(errors + plan_errors)
         case Ok(slots):
             pass
-    planned = {s.part_id for s in slots}
-    errors += [f"image request {pid} matches no planned part" for pid in spec.image_requests if pid not in planned]
+    errors += [f"image request {pid} matches no planned part" for pid in unplanned_image_requests(spec, slots)]
     if errors:
         return Err(errors)
 
