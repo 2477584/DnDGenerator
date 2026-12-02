@@ -54,3 +54,4 @@ PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-casc
 ## Activity Log
 - 2026-12-02T15:25 UTC — filed in `backlog` on the owner's words (msgs 15394, 15420); classified product/compact by leo-architect.
 - 2026-12-02T15:23 UTC — card classified:product by leo-architect: Adds the owner's critic-before-delivery and one-repeat rules to the PRD
+- 2026-12-02T15:34 UTC — card prd-draft→prd-written
