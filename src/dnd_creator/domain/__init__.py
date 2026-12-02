@@ -4,6 +4,7 @@ from dnd_creator.domain.fixtures import (
     contradiction_adventure,
     divergent_quest_locations_adventure,
     explicit_zero_order_adventure,
+    no_location_images_adventure,
     quality_finding_adventure,
     wish_canon_conflict_adventure,
 )
@@ -76,6 +77,6 @@ __all__ = [
     "ResolvedTruth", "Result", "Road", "Slot", "StubGenerator", "TruthCluster", "TruthException",
     "TruthItem", "TruthResolver", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
     "contradiction_adventure", "divergent_quest_locations_adventure", "effective_truth",
-    "explicit_zero_order_adventure", "quality_finding_adventure", "quest_truth", "validate",
+    "explicit_zero_order_adventure", "no_location_images_adventure", "quality_finding_adventure", "quest_truth", "validate",
     "wish_canon_conflict_adventure",
 ]

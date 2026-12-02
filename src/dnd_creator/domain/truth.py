@@ -62,6 +62,7 @@ class CascadeErrorCode(StrEnum):
     DANGLING_REF = "dangling_ref"
     CYCLE = "cycle"
     UNEXCEPTED_OVERRIDE = "unexcepted_override"
+    DUPLICATE_EXCEPTION = "duplicate_exception"
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,9 +78,6 @@ def effective_truth(adventure: Adventure, level: LevelId) -> Result[ResolvedTrut
 
 def quest_truth(adventure: Adventure, quest: PartId) -> Result[QuestTruth, CascadeError]:
     return TruthResolver(adventure).quest_truth(quest)
-
-
-_LOCATION_FIELD_KEYS = frozenset({"kind", "weight"})
 
 
 @dataclass(frozen=True, slots=True, init=False)
@@ -121,7 +119,17 @@ class TruthResolver:
                 pass
         resolved: dict[str, ResolvedItem] = {}
         for current in reversed(chain):
-            excepted = {exception.item_key: exception for exception in self._exceptions.get(current, ())}
+            excepted: dict[str, TruthException] = {}
+            for exception in self._exceptions.get(current, ()):
+                if exception.item_key in excepted:
+                    return Err(
+                        CascadeError(
+                            CascadeErrorCode.DUPLICATE_EXCEPTION,
+                            current,
+                            f"two exceptions on {exception.item_key!r}",
+                        )
+                    )
+                excepted[exception.item_key] = exception
             for item in self._own_items(current):
                 inherited = resolved.get(item.key)
                 if inherited is None:
@@ -135,14 +143,6 @@ class TruthResolver:
                         )
                     )
             for key, exception in excepted.items():
-                if key in _LOCATION_FIELD_KEYS and exception.source is not ExceptionSource.MASTER_DECLARED:
-                    return Err(
-                        CascadeError(
-                            CascadeErrorCode.UNEXCEPTED_OVERRIDE,
-                            current,
-                            f"{key!r} is a location field; only a master_declared exception may change it",
-                        )
-                    )
                 resolved[key] = ResolvedItem(key, exception.value, current, exception)
         return Ok(tuple(resolved.values()))
 

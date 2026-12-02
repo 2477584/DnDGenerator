@@ -3,7 +3,7 @@
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
   "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:54:13Z",
+  "updated_at": "2026-12-02T16:22:59Z",
   "subagents": 0,
   "wps": {
     "contract": {
@@ -56,6 +56,25 @@
       "evidence": "tmp/2026-12-02_004-adventure-model-truth-cascade/validate-canon-tests.txt",
       "sha": "0790292f1da5fb9f0ac1b8aae9399238ec2f13aa",
       "integration_sha": "0790292f1da5fb9f0ac1b8aae9399238ec2f13aa",
+      "repo": "primary"
+    },
+    "rework-review1": {
+      "state": "merged",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/model.py",
+        "src/dnd_creator/domain/validate.py",
+        "src/dnd_creator/domain/truth.py",
+        "src/dnd_creator/domain/fixtures.py",
+        "src/dnd_creator/domain/__init__.py",
+        "tests/domain/test_validate.py",
+        "tests/domain/test_cascade.py",
+        "tests/domain/test_contract.py"
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-02_004-adventure-model-truth-cascade/rework-review1-tests.txt",
+      "sha": "6457ec757464a1dd52fa470b0b69f5eb3eb95f42",
+      "integration_sha": "6457ec757464a1dd52fa470b0b69f5eb3eb95f42",
       "repo": "primary"
     }
   },
@@ -228,11 +247,49 @@
       "from": "waves",
       "to": "review",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:15:18Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:17:59Z",
+      "subject": "rework-review1",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:22:03Z",
+      "subject": "rework-review1",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:22:03Z",
+      "subject": "rework-review1",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:22:59Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
     }
   ],
   "show": {
     "value": "no",
     "at": "2026-12-02T15:25:49Z",
     "reason": "Model and contract only; HTML comes in C4, bot in C3a/b"
-  }
+  },
+  "rework_wps": [
+    "rework-review1"
+  ]
 }

@@ -65,3 +65,9 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 - 2026-12-02T15:51 UTC — seams assigned→ready
 - 2026-12-02T15:51 UTC — seams ready→merged
 - 2026-12-02T15:51 UTC — planner planned→assigned
+- 2026-12-02T15:54 UTC — planner assigned→ready
+- 2026-12-02T15:54 UTC — planner ready→merged
+- 2026-12-02T15:56 UTC — estimate planned→assigned
+- 2026-12-02T16:00 UTC — estimate assigned→ready
+- 2026-12-02T16:00 UTC — estimate ready→merged
+- 2026-12-02T16:00 UTC — pipeline planned→assigned
