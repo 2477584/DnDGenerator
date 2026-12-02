@@ -3,7 +3,7 @@ id: "001"
 title: "Project skeleton: profile, code skeleton, test harness, Dockerfile"
 title_ru: "Каркас проекта: профиль, скелет кода, тесты, Dockerfile"
 type: feature
-status: partly-done
+status: in-progress
 priority: P1
 complexity: medium
 danger: none
@@ -65,3 +65,5 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-02T06:39 UTC — skeleton ready→merged
 - 2026-12-02T06:39 UTC — card waves→review
 - 2026-12-02T06:52 UTC — card review→parked
+- 2026-12-02T06:55 UTC — card parked→review
+- 2026-12-02T07:00 UTC — main-merge authorization (contract §11): owner msg 15045, «Выбрано: Да, все проверенные карточки» — covers this card and all later verified cards; deployment none, target = profile remote main.

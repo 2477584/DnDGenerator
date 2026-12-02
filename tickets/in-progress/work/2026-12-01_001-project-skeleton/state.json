@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "parked",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T06:52:38Z",
+  "updated_at": "2026-12-02T06:55:18Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
@@ -115,16 +115,18 @@
       "to": "parked",
       "by": "leo",
       "reason": "owner-wait"
+    },
+    {
+      "at": "2026-12-02T06:55:18Z",
+      "subject": "card",
+      "from": "parked",
+      "to": "review",
+      "by": "leo"
     }
   ],
   "show": {
     "value": "no",
     "at": "2026-12-02T06:36:27Z",
     "reason": "package skeleton, tests and Docker image only; nothing the owner can look at (leo-architect)"
-  },
-  "question": {
-    "message_id": 15045,
-    "urgent": true
-  },
-  "parked_from": "review"
+  }
 }
