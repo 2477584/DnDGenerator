@@ -1,0 +1,139 @@
+import asyncio
+import dataclasses
+from collections.abc import Callable
+
+import pytest
+
+import dnd_creator.domain as domain
+from dnd_creator.domain import (
+    Adventure,
+    AdventureSpec,
+    Event,
+    ExceptionSource,
+    FindingAxis,
+    LevelId,
+    Location,
+    OrderType,
+    Part,
+    PartId,
+    PartOrder,
+    Quest,
+    StubGenerator,
+)
+
+FIXTURES: tuple[Callable[[], Adventure], ...] = (
+    domain.base_adventure,
+    domain.contradiction_adventure,
+    domain.quality_finding_adventure,
+    domain.explicit_zero_order_adventure,
+    domain.wish_canon_conflict_adventure,
+    domain.divergent_quest_locations_adventure,
+)
+
+
+def _part(adventure: Adventure, part_id: str) -> Part:
+    return next(part for part in adventure.parts if part.id == part_id)
+
+
+def _mutable_nodes(value: object) -> list[object]:
+    if isinstance(value, list | dict | set | bytearray):
+        return [value]
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return [n for f in dataclasses.fields(value) for n in _mutable_nodes(getattr(value, f.name))]
+    if isinstance(value, tuple):
+        return [n for item in value for n in _mutable_nodes(item)]
+    return []
+
+
+@pytest.mark.parametrize("build", FIXTURES)
+def test_fixture_builds_with_unique_ids_and_no_mutable_state(build: Callable[[], Adventure]) -> None:
+    first, second = build(), build()
+    ids = [part.id for part in first.parts]
+    assert len(ids) == len(set(ids))
+    assert first == second
+    assert first is not second
+    assert _mutable_nodes(first) == []
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        first.master_attempts_left = 0  # type: ignore[misc]
+
+
+def test_base_fixture_shape() -> None:
+    adventure = domain.base_adventure()
+    locations = [p for p in adventure.parts if isinstance(p, Location)]
+    assert len([loc for loc in locations if loc.parent_location is None]) == 2
+    assert len([loc for loc in locations if loc.parent_location is not None]) == 1
+    quest = next(p for p in adventure.parts if isinstance(p, Quest))
+    assert quest.through and quest.weight == 3 and len(quest.paths_and_endings) == 2
+    assert len(quest.locations) == 2
+    assert {slot.part for slot in adventure.images} == {loc.id for loc in locations} | set(
+        adventure.spec.image_requests
+    )
+    assert adventure.spec.image_requests
+    exception_keys = [(e.level, e.item_key) for e in domain.wish_canon_conflict_adventure().exceptions]
+    assert len(exception_keys) == len(set(exception_keys))
+    assert len(adventure.truth) == len({cluster.level for cluster in adventure.truth})
+    (exception,) = adventure.exceptions
+    assert exception.source is ExceptionSource.MASTER_DECLARED
+
+
+def test_variants_carry_their_case() -> None:
+    contradiction = domain.contradiction_adventure()
+    (review,) = contradiction.reviews
+    (finding,) = review.findings
+    assert finding.axis is FindingAxis.CONSISTENCY
+    assert [mark.finding_id for mark in contradiction.marks] == [finding.id]
+
+    quality = domain.quality_finding_adventure()
+    assert all(f.axis is FindingAxis.QUALITY for r in quality.reviews for f in r.findings)
+    assert quality.reviews and not quality.marks
+
+    zero = domain.explicit_zero_order_adventure()
+    assert PartOrder(OrderType.EVENT, 0) in zero.spec.order
+    assert not any(isinstance(p, Event) for p in zero.parts)
+
+    wish = domain.wish_canon_conflict_adventure()
+    assert any(e.source is ExceptionSource.WISH and e.canon_conflict for e in wish.exceptions)
+    assert wish.spec.wishes
+
+    divergent = domain.divergent_quest_locations_adventure()
+    quest = _part(divergent, "quest-star-cult")
+    assert isinstance(quest, Quest)
+    values = {
+        item.value
+        for cluster in divergent.truth
+        if cluster.level in quest.locations
+        for item in cluster.items
+        if item.key == "rule"
+    }
+    assert len(values) == 2
+
+
+def test_stub_generator_is_deterministic() -> None:
+    generator = StubGenerator()
+    spec = AdventureSpec(language="en", order=())
+
+    async def run() -> tuple[Adventure, Adventure, Adventure]:
+        first = await generator.generate(spec)
+        second = await generator.generate(domain.base_spec())
+        again = await generator.regenerate(first, (PartId("loc-town"),), ())
+        return first, second, again
+
+    first, second, again = asyncio.run(run())
+    assert first == second == domain.base_adventure()
+    assert again is first
+
+
+def test_later_wp_entry_points_are_stubbed() -> None:
+    adventure = domain.base_adventure()
+    with pytest.raises(NotImplementedError):
+        domain.effective_truth(adventure, LevelId("loc-town"))
+    with pytest.raises(NotImplementedError):
+        domain.quest_truth(adventure, PartId("quest-star-cult"))
+    with pytest.raises(NotImplementedError):
+        domain.validate(adventure)
+
+
+def test_everything_public_is_exported() -> None:
+    assert sorted(domain.__all__) == sorted(set(domain.__all__))
+    for name in domain.__all__:
+        assert hasattr(domain, name)
