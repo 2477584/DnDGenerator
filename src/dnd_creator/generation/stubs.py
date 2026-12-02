@@ -8,10 +8,13 @@ from dnd_creator.domain.model import (
     ContentPiece,
     Description,
     Event,
+    Finding,
+    FindingAxis,
     Item,
     Location,
     LocationCharacteristic,
     LocationKind,
+    MarkTarget,
     OrderType,
     Origin,
     Part,
@@ -236,3 +239,25 @@ class StubPartModel:
 class StubImageModel:
     async def draw(self, part: Part) -> Result[str, ModelError]:
         return Ok(f"stub://image/{part.id}")
+
+
+class StubCritic:
+    """Flags, on the consistency axis, a candidate whose functional master piece contains the marker."""
+
+    def __init__(self, marker: str) -> None:
+        self.marker = marker
+
+    async def review(self, candidate: Candidate, request: PartRequest) -> Result[tuple[Finding, ...], ModelError]:
+        match candidate.part:
+            case WorldMap() | BestiaryEntry():
+                return Ok(())
+            case part if self.marker in part.description.functional_master.text:
+                return Ok((Finding(
+                    id=f"critic:{part.id}",
+                    target=MarkTarget(part.id, None),
+                    axis=FindingAxis.CONSISTENCY,
+                    code="contradiction",
+                    text=f"The master piece of {part.id} contains {self.marker}.",
+                ),))
+            case _:
+                return Ok(())

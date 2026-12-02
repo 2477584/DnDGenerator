@@ -63,3 +63,8 @@ PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-casc
 - 2026-12-02T21:40 UTC — scope text updated on leo-architect's word: the code part moved from C2 into this card (plan a4c8d32, one WP critic-gate on card 005's CheckGate); owner answer 15444 (up to two redos) recorded.
 - 2026-12-02T21:35 UTC — card plan→waves
 - 2026-12-02T21:36 UTC — critic-gate planned→assigned
+- 2026-12-02T21:40 UTC — critic-gate assigned→ready
+- 2026-12-02T21:40 UTC — critic-gate ready→merged
+- 2026-12-02T21:40 UTC — card waves→review
+- 2026-12-02T21:42 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-003-critic-gate-before-delivery-rev (2026-12-02-003-critic-gate-before-delivery-rev)
+- 2026-12-02T21:45 UTC — card review→waves
