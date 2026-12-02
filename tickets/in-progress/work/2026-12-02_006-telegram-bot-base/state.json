@@ -3,7 +3,7 @@
   "card": "2026-12-02_006-telegram-bot-base.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:49:31Z",
+  "updated_at": "2026-12-02T15:50:18Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
@@ -68,5 +68,13 @@
     "value": "yes",
     "at": "2026-12-02T15:44:48Z",
     "reason": "leo-architect: bot dialogue screens as a preview"
+  },
+  "preview": {
+    "path": "preview.html",
+    "sha256": "99e9730dadefb480a9407b8dadaaa043c27f7922725f8e93710fcb985fb1803c"
+  },
+  "question": {
+    "message_id": 15488,
+    "urgent": true
   }
 }
