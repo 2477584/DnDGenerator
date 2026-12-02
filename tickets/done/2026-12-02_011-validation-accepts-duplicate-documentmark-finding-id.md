@@ -85,3 +85,6 @@ P3: no active card depends on it; grouped with similar reports by the architect.
 - 2026-12-02T23:08 UTC — card qa→deploy-dev
 - 2026-12-02T23:08 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-02T23:08 UTC — card post-deploy-qa→done
+- 2026-12-02T23:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id
+- 2026-12-02T23:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-rev
+- 2026-12-02T23:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-qa
