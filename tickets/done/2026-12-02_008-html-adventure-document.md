@@ -80,3 +80,6 @@ PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/ad
 - 2026-12-02T21:55 UTC — card qa→deploy-dev
 - 2026-12-02T21:55 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-02T21:55 UTC — card post-deploy-qa→done
+- 2026-12-02T21:56 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document
+- 2026-12-02T21:56 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document-rev
+- 2026-12-02T21:56 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document-qa
