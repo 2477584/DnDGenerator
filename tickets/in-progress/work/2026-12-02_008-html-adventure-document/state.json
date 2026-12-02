@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_008-html-adventure-document.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:39:31Z",
+  "updated_at": "2026-12-02T21:48:02Z",
   "subagents": 0,
   "wps": {
     "renderer": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/render/__init__.py",
@@ -15,7 +15,12 @@
         "src/dnd_creator/render/html.py",
         "tests/render/__init__.py",
         "tests/render/test_html.py"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-02_008/renderer-anchor-tests.txt",
+      "sha": "af7b84fd8b9ff61b14786533759480842a1937d4",
+      "integration_sha": "af7b84fd8b9ff61b14786533759480842a1937d4",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -60,6 +65,69 @@
       "subject": "card",
       "from": "plan",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:39:36Z",
+      "subject": "renderer",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:45:47Z",
+      "subject": "renderer",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:45:51Z",
+      "subject": "renderer",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:46:24Z",
+      "subject": "renderer",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:46:24Z",
+      "subject": "renderer",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:46:41Z",
+      "subject": "renderer",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:47:43Z",
+      "subject": "renderer",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:47:44Z",
+      "subject": "renderer",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:48:02Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],

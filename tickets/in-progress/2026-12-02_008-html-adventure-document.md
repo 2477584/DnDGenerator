@@ -63,3 +63,12 @@ PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/ad
 - 2026-12-02T16:10 UTC — card plan→parked
 - 2026-12-02T21:38 UTC — card parked→plan
 - 2026-12-02T21:39 UTC — card plan→waves
+- 2026-12-02T21:39 UTC — renderer planned→assigned
+- 2026-12-02T21:45 UTC — renderer assigned→ready
+- 2026-12-02T21:45 UTC — renderer ready→merged
+- 2026-12-02T21:46 UTC — renderer merged→ready
+- 2026-12-02T21:46 UTC — renderer ready→assigned
+- 2026-12-02T21:46 UTC — renderer re-admitted
+- 2026-12-02T21:47 UTC — renderer assigned→ready
+- 2026-12-02T21:47 UTC — renderer ready→merged
+- 2026-12-02T21:48 UTC — card waves→review
