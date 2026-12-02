@@ -207,6 +207,13 @@ def base_adventure() -> Adventure:
             source=ExceptionSource.MASTER_DECLARED,
             canon_conflict=False,
         ),
+        TruthException(
+            level=LevelId(TAVERN),
+            item_key="weight",
+            value="1",
+            source=ExceptionSource.MASTER_DECLARED,
+            canon_conflict=False,
+        ),
     )
     return Adventure(
         id=AdventureId("adv-base"),

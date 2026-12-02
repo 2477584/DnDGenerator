@@ -72,8 +72,8 @@ def test_base_fixture_shape() -> None:
     exception_keys = [(e.level, e.item_key) for e in domain.wish_canon_conflict_adventure().exceptions]
     assert len(exception_keys) == len(set(exception_keys))
     assert len(adventure.truth) == len({cluster.level for cluster in adventure.truth})
-    (exception,) = adventure.exceptions
-    assert exception.source is ExceptionSource.MASTER_DECLARED
+    assert [e.item_key for e in adventure.exceptions] == ["population", "weight"]
+    assert all(e.source is ExceptionSource.MASTER_DECLARED for e in adventure.exceptions)
 
 
 def test_variants_carry_their_case() -> None:
@@ -125,10 +125,6 @@ def test_stub_generator_is_deterministic() -> None:
 
 def test_later_wp_entry_points_are_stubbed() -> None:
     adventure = domain.base_adventure()
-    with pytest.raises(NotImplementedError):
-        domain.effective_truth(adventure, LevelId("loc-town"))
-    with pytest.raises(NotImplementedError):
-        domain.quest_truth(adventure, PartId("quest-star-cult"))
     with pytest.raises(NotImplementedError):
         domain.validate(adventure)
 
