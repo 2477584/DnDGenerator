@@ -101,3 +101,9 @@ PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialog
 - 2026-12-02T22:43 UTC — rework-sprint-review ready→merged
 - 2026-12-02T22:43 UTC — card waves→review
 - 2026-12-02T22:45 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-006-telegram-bot-base-rev (76c01df → 25d21b5)
+- 2026-12-02T22:47 UTC — survey-flow merged→reviewed
+- 2026-12-02T22:47 UTC — sessions merged→reviewed
+- 2026-12-02T22:47 UTC — telegram merged→reviewed
+- 2026-12-02T22:47 UTC — rework-card-end merged→reviewed
+- 2026-12-02T22:47 UTC — rework-sprint-review merged→reviewed
+- 2026-12-02T22:48 UTC — card review→qa
