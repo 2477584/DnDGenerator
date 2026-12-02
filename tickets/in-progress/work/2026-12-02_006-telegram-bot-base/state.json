@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_006-telegram-bot-base.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:40:10Z",
+  "updated_at": "2026-12-02T22:43:28Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
@@ -79,11 +79,12 @@
         "src/dnd_creator/bot/texts.py",
         "tests/bot/test_config.py",
         "tests/bot/test_flow.py",
+        "tests/bot/test_sessions.py",
         "tests/bot/test_survey.py",
         "tests/bot/test_telegram.py"
       ],
       "worker_agent_id": "a31996e08f3818875",
-      "integration_sha": "2cd8d0813fcca62a93246ff7a5276e5b5c9001eb",
+      "integration_sha": "2b1747719c8c9aee5159ef7e1fe70c636b5f7373",
       "repo": "primary"
     }
   },
@@ -332,6 +333,56 @@
       "subject": "card",
       "from": "review",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:40:26Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "redesign",
+      "by": "task-manager",
+      "reason": "006: generation start split from handle (StartGeneration marker, adapter-run task with bounded shutdown drain) — plan rework-sprint-review, 471fac3"
+    },
+    {
+      "at": "2026-12-02T22:40:26Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:40:26Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:40:27Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:43:13Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:43:13Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:43:28Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],
