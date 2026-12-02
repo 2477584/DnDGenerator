@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_005-generation-pipeline.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:54:40Z",
+  "updated_at": "2026-12-02T17:09:05Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -77,15 +77,22 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
         "src/dnd_creator/generation/ports.py",
         "src/dnd_creator/generation/stubs.py",
         "tests/generation/test_pipeline.py",
-        "tests/generation/test_seams.py"
-      ]
+        "tests/generation/test_seams.py",
+        "src/dnd_creator/domain/validate.py",
+        "src/dnd_creator/domain/__init__.py",
+        "src/dnd_creator/generation/estimate.py",
+        "src/dnd_creator/generation/planner.py",
+        "tests/generation/test_estimate.py"
+      ],
+      "integration_sha": "099729f",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -264,6 +271,69 @@
       "subject": "card",
       "from": "review",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:55:02Z",
+      "subject": "rework-sprint-review",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:03:54Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:03:55Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:04:23Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:04:24Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:04:39Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:08:44Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:08:44Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:09:05Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],
