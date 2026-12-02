@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_005-generation-pipeline.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": false,
-  "updated_at": "2026-12-02T17:34:55Z",
+  "updated_at": "2026-12-02T17:41:20Z",
   "subagents": 0,
   "wps": {
     "seams": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/__init__.py",
@@ -20,7 +20,7 @@
       "repo": "primary"
     },
     "planner": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/planner.py",
@@ -30,7 +30,7 @@
       "repo": "primary"
     },
     "pipeline": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -40,7 +40,7 @@
       "repo": "primary"
     },
     "estimate": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/estimate.py",
@@ -50,7 +50,7 @@
       "repo": "primary"
     },
     "c1-sync": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/ports.py",
@@ -65,7 +65,7 @@
       "repo": "primary"
     },
     "rework-card-end": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -77,7 +77,7 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -448,6 +448,62 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:41:08Z",
+      "subject": "seams",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:08Z",
+      "subject": "planner",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:08Z",
+      "subject": "estimate",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:09Z",
+      "subject": "c1-sync",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:09Z",
+      "subject": "pipeline",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:09Z",
+      "subject": "rework-card-end",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:10Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:20Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],
