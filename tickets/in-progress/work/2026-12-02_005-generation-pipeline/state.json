@@ -3,7 +3,7 @@
   "card": "2026-12-02_005-generation-pipeline.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:51:40Z",
+  "updated_at": "2026-12-02T16:00:47Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -20,28 +20,32 @@
       "repo": "primary"
     },
     "planner": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "src/dnd_creator/generation/planner.py",
         "tests/generation/test_planner.py"
-      ]
+      ],
+      "integration_sha": "010cd47",
+      "repo": "primary"
     },
     "pipeline": {
-      "state": "planned",
-      "admitted": false,
+      "state": "assigned",
+      "admitted": true,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
         "tests/generation/test_pipeline.py"
       ]
     },
     "estimate": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/estimate.py",
         "tests/generation/test_estimate.py"
-      ]
+      ],
+      "integration_sha": "e1fbb97",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -99,6 +103,48 @@
     {
       "at": "2026-12-02T15:51:40Z",
       "subject": "planner",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:54:29Z",
+      "subject": "planner",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:54:30Z",
+      "subject": "planner",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:56:47Z",
+      "subject": "estimate",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:00:46Z",
+      "subject": "estimate",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:00:47Z",
+      "subject": "estimate",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:00:47Z",
+      "subject": "pipeline",
       "from": "planned",
       "to": "assigned",
       "by": "task-manager"
