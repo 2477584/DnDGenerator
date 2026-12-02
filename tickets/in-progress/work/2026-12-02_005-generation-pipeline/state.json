@@ -3,7 +3,7 @@
   "card": "2026-12-02_005-generation-pipeline.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:00:47Z",
+  "updated_at": "2026-12-02T16:18:10Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -31,7 +31,7 @@
     },
     "pipeline": {
       "state": "assigned",
-      "admitted": true,
+      "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
         "tests/generation/test_pipeline.py"
@@ -46,6 +46,19 @@
       ],
       "integration_sha": "e1fbb97",
       "repo": "primary"
+    },
+    "c1-sync": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "src/dnd_creator/generation/planner.py",
+        "src/dnd_creator/generation/estimate.py",
+        "tests/generation/test_seams.py",
+        "tests/generation/test_planner.py",
+        "tests/generation/test_estimate.py"
+      ]
     }
   },
   "prd": {
