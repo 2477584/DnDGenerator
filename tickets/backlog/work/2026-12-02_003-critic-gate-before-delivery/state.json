@@ -3,7 +3,7 @@
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
   "state": "prd-draft",
   "prd_flow": true,
-  "updated_at": "2026-12-02T15:24:04Z",
+  "updated_at": "2026-12-02T15:26:21Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -16,6 +16,11 @@
         "docs/prd/coherence-laws/truth-cascade.md"
       ],
       "at": "2026-12-02T15:23:55Z"
+    },
+    "review": {
+      "invocation_id": "PLAN_REVIEW-1796225074-2004518",
+      "artifact_sha256": "5f2dbf1733dc7cd084a45f2f466b9204ce1644e13801642563206b19e6d565a8",
+      "at": "2026-12-02T15:26:21Z"
     }
   },
   "show": {

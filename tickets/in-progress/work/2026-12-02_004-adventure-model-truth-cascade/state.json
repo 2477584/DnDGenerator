@@ -3,9 +3,41 @@
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:25:49Z",
+  "updated_at": "2026-12-02T15:31:06Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "contract": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/__init__.py",
+        "src/dnd_creator/domain/result.py",
+        "src/dnd_creator/domain/model.py",
+        "src/dnd_creator/domain/truth.py",
+        "src/dnd_creator/domain/generator.py",
+        "src/dnd_creator/domain/fixtures.py",
+        "tests/domain/__init__.py",
+        "tests/domain/test_contract.py",
+        "src/dnd_creator/domain/validate.py"
+      ]
+    },
+    "cascade": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/truth.py",
+        "tests/domain/test_cascade.py"
+      ]
+    },
+    "validate": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/validate.py",
+        "tests/domain/test_validate.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
