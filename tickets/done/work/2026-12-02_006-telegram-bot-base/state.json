@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_006-telegram-bot-base.md",
-  "state": "qa",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:48:00Z",
+  "updated_at": "2026-12-02T22:50:10Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/__init__.py",
@@ -24,7 +24,7 @@
       "repo": "primary"
     },
     "sessions": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/sessions.py",
@@ -35,7 +35,7 @@
       "repo": "primary"
     },
     "telegram": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/telegram.py",
@@ -50,7 +50,7 @@
       "repo": "primary"
     },
     "rework-card-end": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/ports.py",
@@ -68,7 +68,7 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/__main__.py",
@@ -426,6 +426,62 @@
       "from": "review",
       "to": "qa",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:49:56Z",
+      "subject": "survey-flow",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:49:56Z",
+      "subject": "sessions",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:49:57Z",
+      "subject": "telegram",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:49:57Z",
+      "subject": "rework-card-end",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:49:57Z",
+      "subject": "rework-sprint-review",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:50:09Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:50:09Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:50:10Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
+      "by": "leo"
     }
   ],
   "show": {
@@ -443,5 +499,11 @@
   },
   "rework_wps": [
     "rework-sprint-review"
-  ]
+  ],
+  "red_rows": {
+    "B-live-smoke": {
+      "class": "env",
+      "repairer": "devops"
+    }
+  }
 }
