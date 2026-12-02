@@ -3,12 +3,12 @@
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:31:26Z",
+  "updated_at": "2026-12-02T15:33:03Z",
   "subagents": 0,
   "wps": {
     "contract": {
-      "state": "planned",
-      "admitted": false,
+      "state": "assigned",
+      "admitted": true,
       "files": [
         "src/dnd_creator/domain/__init__.py",
         "src/dnd_creator/domain/result.py",
@@ -67,6 +67,13 @@
       "from": "plan",
       "to": "waves",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:31:38Z",
+      "subject": "contract",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
     }
   ],
   "show": {
