@@ -112,24 +112,32 @@ def test_stub_generator_is_deterministic() -> None:
     generator = StubGenerator()
     spec = AdventureSpec(language="en", order=())
 
-    async def run() -> tuple[Adventure, Adventure, Adventure]:
+    async def run() -> tuple[object, object, object]:
         first = await generator.generate(spec)
         second = await generator.generate(domain.base_spec())
-        again = await generator.regenerate(first, (PartId("loc-town"),), ())
+        assert isinstance(first, domain.Ok)
+        again = await generator.regenerate(first.value, (PartId("loc-town"),), ())
         return first, second, again
 
     first, second, again = asyncio.run(run())
-    assert first == second == domain.base_adventure()
-    assert again is first
+    assert first == second == domain.Ok(domain.base_adventure())
+    assert isinstance(again, domain.Ok) and isinstance(first, domain.Ok)
+    assert again.value is first.value
 
 
-def test_later_wp_entry_points_are_stubbed() -> None:
-    adventure = domain.base_adventure()
-    with pytest.raises(NotImplementedError):
-        domain.validate(adventure)
+def test_generation_error_is_a_value() -> None:
+    error = domain.GenerationError("model_failed", PartId("loc-town"), "timeout")
+    assert domain.Err(error).error.part == "loc-town"
 
 
 def test_everything_public_is_exported() -> None:
     assert sorted(domain.__all__) == sorted(set(domain.__all__))
     for name in domain.__all__:
         assert hasattr(domain, name)
+
+
+def test_canon_is_kept_apart_from_wishes() -> None:
+    spec = domain.base_spec()
+    assert spec.canon == ()
+    canon = domain.Canon("c", None, "Magic is rare.")
+    assert domain.AdventureSpec(spec.language, spec.order, canon=(canon,)).canon == (canon,)

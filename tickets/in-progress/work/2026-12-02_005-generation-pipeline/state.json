@@ -3,23 +3,25 @@
   "card": "2026-12-02_005-generation-pipeline.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:46:46Z",
+  "updated_at": "2026-12-02T15:51:40Z",
   "subagents": 0,
   "wps": {
     "seams": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "src/dnd_creator/generation/__init__.py",
         "src/dnd_creator/generation/ports.py",
         "src/dnd_creator/generation/stubs.py",
         "tests/generation/__init__.py",
         "tests/generation/test_seams.py"
-      ]
+      ],
+      "integration_sha": "9a030a5",
+      "repo": "primary"
     },
     "planner": {
-      "state": "planned",
-      "admitted": false,
+      "state": "assigned",
+      "admitted": true,
       "files": [
         "src/dnd_creator/generation/planner.py",
         "tests/generation/test_planner.py"
@@ -76,6 +78,27 @@
     {
       "at": "2026-12-02T15:45:22Z",
       "subject": "seams",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:51:17Z",
+      "subject": "seams",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:51:17Z",
+      "subject": "seams",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:51:40Z",
+      "subject": "planner",
       "from": "planned",
       "to": "assigned",
       "by": "task-manager"
