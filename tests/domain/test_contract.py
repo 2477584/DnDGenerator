@@ -112,21 +112,22 @@ def test_stub_generator_is_deterministic() -> None:
     generator = StubGenerator()
     spec = AdventureSpec(language="en", order=())
 
-    async def run() -> tuple[Adventure, Adventure, Adventure]:
+    async def run() -> tuple[object, object, object]:
         first = await generator.generate(spec)
         second = await generator.generate(domain.base_spec())
-        again = await generator.regenerate(first, (PartId("loc-town"),), ())
+        assert isinstance(first, domain.Ok)
+        again = await generator.regenerate(first.value, (PartId("loc-town"),), ())
         return first, second, again
 
     first, second, again = asyncio.run(run())
-    assert first == second == domain.base_adventure()
-    assert again is first
+    assert first == second == domain.Ok(domain.base_adventure())
+    assert isinstance(again, domain.Ok) and isinstance(first, domain.Ok)
+    assert again.value is first.value
 
 
-def test_later_wp_entry_points_are_stubbed() -> None:
-    adventure = domain.base_adventure()
-    with pytest.raises(NotImplementedError):
-        domain.validate(adventure)
+def test_generation_error_is_a_value() -> None:
+    error = domain.GenerationError("model_failed", PartId("loc-town"), "timeout")
+    assert domain.Err(error).error.part == "loc-town"
 
 
 def test_everything_public_is_exported() -> None:
