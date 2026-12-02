@@ -3,7 +3,7 @@ id: "006"
 title: "Telegram bot: transport, sessions, primary survey, document delivery"
 title_ru: "Телеграм-бот: связь, сессии, первичный опрос, выдача документа"
 type: feature
-status: todo
+status: in-progress
 priority: P1
 complexity: complex
 danger: sensitive
@@ -11,7 +11,7 @@ component: core
 created: 2026-12-02
 updated: 2026-12-02
 ---
-✨ фича · сложность: сложная · опасность: чувствительно · P1
+✨ фича · сложность: сложная · опасность: чувствительная · P1
 
 # Telegram bot: transport, sessions, primary survey, document delivery
 
@@ -56,3 +56,5 @@ PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialog
 
 ## Activity Log
 - 2026-12-02T15:40 UTC — filed in `todo` from leo-architect's intake brief; classified edit by leo-architect.
+- 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
+- 2026-12-02T15:39 UTC — card todo→plan

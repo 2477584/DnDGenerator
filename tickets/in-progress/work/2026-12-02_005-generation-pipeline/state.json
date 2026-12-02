@@ -1,0 +1,34 @@
+{
+  "v": 1,
+  "card": "2026-12-02_005-generation-pipeline.md",
+  "state": "plan",
+  "prd_flow": false,
+  "updated_at": "2026-12-02T15:39:35Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "edit: every PRD node it touches is confirmed, no open questions",
+      "nodes": [
+        "docs/prd/what-is-generated/adventure.md",
+        "docs/prd/coherence-laws/truth-cascade.md",
+        "docs/prd/boundaries/costs.md",
+        "docs/prd/user-and-value/money.md",
+        "docs/prd/coherence-laws/critic.md"
+      ],
+      "at": "2026-12-02T15:39:35Z"
+    }
+  },
+  "task_manager": "tm-3",
+  "history": [
+    {
+      "at": "2026-12-02T15:39:35Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    }
+  ]
+}

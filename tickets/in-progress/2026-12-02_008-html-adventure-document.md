@@ -3,7 +3,7 @@ id: "008"
 title: "HTML adventure document"
 title_ru: "HTML-документ приключения"
 type: feature
-status: todo
+status: in-progress
 priority: P1
 complexity: medium
 danger: none
@@ -57,3 +57,5 @@ PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/ad
 
 ## Activity Log
 - 2026-12-02T15:40 UTC — filed in `todo` from leo-architect's intake brief; classified edit by leo-architect.
+- 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
+- 2026-12-02T15:39 UTC — card todo→plan

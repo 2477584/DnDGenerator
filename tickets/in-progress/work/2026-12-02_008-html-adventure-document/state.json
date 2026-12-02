@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "card": "2026-12-02_008-html-adventure-document.md",
+  "state": "plan",
+  "prd_flow": false,
+  "updated_at": "2026-12-02T15:39:37Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "edit: every PRD node it touches is confirmed, no open questions",
+      "nodes": [
+        "docs/prd/what-is-generated/document.md",
+        "docs/prd/what-is-generated/adventure.md",
+        "docs/prd/coherence-laws/critic.md"
+      ],
+      "at": "2026-12-02T15:39:36Z"
+    }
+  },
+  "task_manager": "tm-5",
+  "history": [
+    {
+      "at": "2026-12-02T15:39:37Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    }
+  ]
+}

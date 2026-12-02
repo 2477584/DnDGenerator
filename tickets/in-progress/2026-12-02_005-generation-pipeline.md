@@ -3,7 +3,7 @@ id: "005"
 title: "Generation pipeline"
 title_ru: "Конвейер генерации"
 type: feature
-status: todo
+status: in-progress
 priority: P1
 complexity: complex
 danger: none
@@ -57,3 +57,5 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 
 ## Activity Log
 - 2026-12-02T15:40 UTC — filed in `todo` from leo-architect's intake brief; classified edit by leo-architect.
+- 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
+- 2026-12-02T15:39 UTC — card todo→plan
