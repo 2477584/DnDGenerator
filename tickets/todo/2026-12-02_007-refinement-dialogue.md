@@ -3,7 +3,7 @@ id: "007"
 title: "Refinement dialogue: top-down depth, co-authorship, node modes, wishes, contradiction review"
 title_ru: "Уточняющий диалог: сверху вниз, соавторство, режимы узлов, пожелания, разбор противоречий"
 type: feature
-status: backlog
+status: todo
 priority: P1
 complexity: complex
 danger: none
@@ -57,3 +57,4 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 ## Activity Log
 - 2026-12-02T15:40 UTC — filed in `backlog` from leo-architect's intake brief; classified edit by leo-architect.
 - 2026-12-02T16:55 UTC — Note from card 005 review: the FROZEN node mode is not honoured by regenerate and re-check; this card must honour it.
+- 2026-12-02T22:52 UTC — `backlog` → `todo`: classified edit/big by the architect; owner «Начинай разработку» (14840) starts the planned cards
