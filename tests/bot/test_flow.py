@@ -2,7 +2,7 @@ import asyncio
 from dataclasses import dataclass, field
 
 from dnd_creator.bot import texts
-from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Text
+from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Session, Text
 from dnd_creator.bot.ports import (
     PassthroughRefiner,
     PassthroughReviewer,
@@ -20,21 +20,25 @@ CHAT = "chat-1"
 class MemoryStore:
     def __init__(self) -> None:
         self.data: dict[str, str] = {}
+        self._locks: dict[str, asyncio.Lock] = {}
 
-    async def get(self, chat_key: str) -> Result[str | None, str]:
-        return Ok(self.data.get(chat_key))
+    async def get(self, chat_key: str) -> Result[Session | None, str]:
+        raw = self.data.get(chat_key)
+        return Ok(None) if raw is None else Session.parse(raw)
 
-    async def swap(self, chat_key: str, expected: str | None, new: str | None) -> Result[bool, str]:
-        if self.data.get(chat_key) != expected:
-            return Ok(False)
-        if new is None:
-            self.data.pop(chat_key, None)
-        else:
-            self.data[chat_key] = new
-        return Ok(True)
+    async def save(self, chat_key: str, session: Session) -> Result[None, str]:
+        self.data[chat_key] = session.to_json()
+        return Ok(None)
+
+    async def delete(self, chat_key: str) -> Result[None, str]:
+        self.data.pop(chat_key, None)
+        return Ok(None)
 
     async def keys(self) -> Result[tuple[str, ...], str]:
         return Ok(tuple(self.data))
+
+    def locked(self, chat_key: str) -> asyncio.Lock:
+        return self._locks.setdefault(chat_key, asyncio.Lock())
 
 
 @dataclass

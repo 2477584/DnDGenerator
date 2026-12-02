@@ -1,11 +1,15 @@
 import uuid
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from dnd_creator.bot.survey import SurveyState
 from dnd_creator.domain.generator import Generator
 from dnd_creator.domain.model import Adventure, AdventureSpec
 from dnd_creator.domain.result import Ok, Result
+
+if TYPE_CHECKING:
+    from dnd_creator.bot.flow import Session
 
 __all__ = [
     "DemoEstimator", "Estimator", "Generator", "PassthroughRefiner", "PassthroughReviewer",
@@ -37,11 +41,15 @@ class Reviewer(Protocol):
 
 
 class SessionStore(Protocol):
-    async def get(self, chat_key: str) -> Result[str | None, str]: ...
+    async def get(self, chat_key: str) -> Result["Session | None", str]: ...
 
-    async def swap(self, chat_key: str, expected: str | None, new: str | None) -> Result[bool, str]: ...
+    async def save(self, chat_key: str, session: "Session") -> Result[None, str]: ...
+
+    async def delete(self, chat_key: str) -> Result[None, str]: ...
 
     async def keys(self) -> Result[tuple[str, ...], str]: ...
+
+    def locked(self, chat_key: str) -> AbstractAsyncContextManager[None]: ...
 
 
 class DemoEstimator:

@@ -1,6 +1,5 @@
 import json
 import logging
-import uuid
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
@@ -24,7 +23,6 @@ from dnd_creator.domain.result import Err, Ok, Result
 log = logging.getLogger(__name__)
 
 RECENT_UPDATES = 32
-CONFLICT_ATTEMPTS = 3
 START = "/start"
 CANCEL = "/cancel"
 CANCEL_YES = "cancel:yes"
@@ -78,7 +76,6 @@ class Session:
     html: str | None = None
     recent_updates: tuple[int, ...] = ()
     confirming_cancel: bool = False
-    claim: str | None = None
 
     def to_json(self) -> str:
         quote = None if self.quote is None else {
@@ -88,7 +85,6 @@ class Session:
             "stage": self.stage.value, "survey": self.survey.to_data(), "quote": quote,
             "quote_revision": self.quote_revision, "html": self.html,
             "recent_updates": list(self.recent_updates), "confirming_cancel": self.confirming_cancel,
-            "claim": self.claim,
         }, ensure_ascii=False)
 
     @staticmethod
@@ -102,7 +98,6 @@ class Session:
                 "stage": str(stage), "survey": survey_data, "quote": quote_data,
                 "quote_revision": int() | None as quote_revision, "html": str() | None as html,
                 "recent_updates": list(recent), "confirming_cancel": bool(confirming),
-                "claim": str() | None as claim,
             } if (
                 stage in Stage
                 and (quote_revision is None or type(quote_revision) is int)
@@ -117,7 +112,7 @@ class Session:
                         return Err("bad session quote")
                 match SurveyState.from_data(survey_data):
                     case Ok(survey):
-                        return Ok(Session(Stage(stage), survey, quote, quote_revision, html, tuple(recent), confirming, claim))
+                        return Ok(Session(Stage(stage), survey, quote, quote_revision, html, tuple(recent), confirming))
                     case Err() as error:
                         return error
             case _:
@@ -167,58 +162,48 @@ class Flow:
         self._store = store
 
     async def handle(self, chat_key: str, incoming: Incoming) -> tuple[Outgoing, ...]:
-        for _ in range(CONFLICT_ATTEMPTS):
+        async with self._store.locked(chat_key):
             match await self._load(chat_key):
                 case Err():
                     return (Text(texts.STORE_FAILED),)
-                case Ok((raw, session)):
+                case Ok(None):
+                    if incoming.text != START:
+                        return (Text(texts.NO_SESSION),)
+                    session = _new_session()
+                case Ok(Session() as session):
                     pass
-            if session is None:
-                if incoming.text != START:
-                    return (Text(texts.NO_SESSION),)
-                session = _new_session()
             if incoming.update_id in session.recent_updates:
                 return ()
             recent = (session.recent_updates + (incoming.update_id,))[-RECENT_UPDATES:]
             session = replace(session, recent_updates=recent)
-            if not self._is_current_go(session, incoming):
-                updated, out = await self._step(session, incoming)
-            else:
+            launch = False
+            if self._is_current_go(session, incoming):
                 session = replace(session, confirming_cancel=False)
                 match self._requote_if_changed(session):
-                    case (Session() as requoted, out):
-                        updated = requoted
+                    case (Session() as updated, out):
+                        pass
                     case None:
-                        generated = await self._go(chat_key, raw, session)
-                        if generated is not None:
-                            return generated
-                        continue
-            match await self._store.swap(chat_key, raw, None if updated is None else updated.to_json()):
-                case Err(error):
-                    log.error("session save failed for %s: %s", chat_key, error)
-                    return (Text(texts.STORE_FAILED),)
-                case Ok(True):
-                    return out
-                case Ok(False):
-                    log.info("session for %s changed concurrently; reloading", chat_key)
-        log.error("session for %s kept changing across %d attempts", chat_key, CONFLICT_ATTEMPTS)
-        return (Text(texts.STORE_FAILED),)
+                        updated, out, launch = replace(session, stage=Stage.GENERATING), (), True
+            else:
+                updated, out = await self._step(session, incoming)
+            saved = await (self._store.delete(chat_key) if updated is None else self._store.save(chat_key, updated))
+            if isinstance(saved, Err):
+                log.error("session save failed for %s: %s", chat_key, saved.error)
+                return (Text(texts.STORE_FAILED),)
+        if launch:
+            assert updated is not None
+            return await self._generate(chat_key, updated)
+        return out
 
     async def delivered(self, chat_key: str) -> Result[None, str]:
-        match await self._load(chat_key):
-            case Ok((str(raw), Session(stage=Stage.READY) as session)):
-                delivered = replace(session, stage=Stage.DELIVERED, html=None)
-                match await self._store.swap(chat_key, raw, delivered.to_json()):
-                    case Ok(True):
-                        return Ok(None)
-                    case Ok(False):
-                        return Err("session changed while marking delivery")
-                    case Err() as error:
-                        return error
-            case Ok(_):
-                return Err("session is not ready for delivery")
-            case Err() as error:
-                return error
+        async with self._store.locked(chat_key):
+            match await self._load(chat_key):
+                case Ok(Session(stage=Stage.READY) as session):
+                    return await self._store.save(chat_key, replace(session, stage=Stage.DELIVERED, html=None))
+                case Ok(_):
+                    return Err("session is not ready for delivery")
+                case Err() as error:
+                    return error
 
     async def recover(self) -> tuple[tuple[str, tuple[Outgoing, ...]], ...]:
         match await self._store.keys():
@@ -229,34 +214,23 @@ class Flow:
                 pass
         notices: list[tuple[str, tuple[Outgoing, ...]]] = []
         for chat_key in keys:
-            match await self._load(chat_key):
-                case Ok((str(raw), Session(stage=Stage.GENERATING, quote=PriceQuote() as quote) as session)):
-                    recovered = replace(session, stage=Stage.QUOTE, claim=None)
-                    saved = await self._store.swap(chat_key, raw, recovered.to_json())
-                    if saved != Ok(True):
-                        log.error("session recovery save failed for %s: %s", chat_key, saved)
-                        continue
-                    notices.append((chat_key, (_quote_message(quote, texts.RECOVERED),)))
-                case Err(error):
-                    log.error("session recovery could not load %s: %s", chat_key, error)
-                case _:
-                    pass
+            async with self._store.locked(chat_key):
+                match await self._load(chat_key):
+                    case Ok(Session(stage=Stage.GENERATING, quote=PriceQuote() as quote) as session):
+                        saved = await self._store.save(chat_key, replace(session, stage=Stage.QUOTE))
+                        if isinstance(saved, Err):
+                            log.error("session recovery save failed for %s: %s", chat_key, saved.error)
+                            continue
+                        notices.append((chat_key, (_quote_message(quote, texts.RECOVERED),)))
+                    case _:
+                        pass
         return tuple(notices)
 
-    async def _load(self, chat_key: str) -> Result[tuple[str | None, Session | None], str]:
-        match await self._store.get(chat_key):
-            case Err(error):
-                log.error("session load failed for %s: %s", chat_key, error)
-                return Err(error)
-            case Ok(None):
-                return Ok((None, None))
-            case Ok(str(raw)):
-                match Session.parse(raw):
-                    case Ok(session):
-                        return Ok((raw, session))
-                    case Err(error):
-                        log.error("session for %s is corrupt: %s", chat_key, error)
-                        return Err(error)
+    async def _load(self, chat_key: str) -> Result[Session | None, str]:
+        loaded = await self._store.get(chat_key)
+        if isinstance(loaded, Err):
+            log.error("session load failed for %s: %s", chat_key, loaded.error)
+        return loaded
 
     async def _step(self, session: Session, incoming: Incoming) -> tuple[Session | None, tuple[Outgoing, ...]]:
         if session.confirming_cancel and incoming.button in (CANCEL_YES, CANCEL_NO):
@@ -345,44 +319,25 @@ class Flow:
             case Ok(_):
                 return None
 
-    async def _go(self, chat_key: str, raw: str | None, session: Session) -> tuple[Outgoing, ...] | None:
-        quote = session.quote
+    async def _generate(self, chat_key: str, generating: Session) -> tuple[Outgoing, ...]:
+        quote = generating.quote
         assert quote is not None
-        token = uuid.uuid4().hex
-        generating = replace(session, stage=Stage.GENERATING, claim=token)
-        match await self._store.swap(chat_key, raw, generating.to_json()):
-            case Err(error):
-                log.error("generation claim failed for %s: %s", chat_key, error)
-                return (Text(texts.STORE_FAILED),)
-            case Ok(False):
-                return None
-            case Ok(True):
-                pass
         match await self._produce(generating):
             case Ok(html):
-                outcome = (Stage.READY, html)
-                out: tuple[Outgoing, ...] = (Document(texts.DOCUMENT_FILENAME, html),)
+                stage, out = Stage.READY, (Document(texts.DOCUMENT_FILENAME, html),)
             case Err():
-                outcome = (Stage.QUOTE, None)
-                out = (_quote_message(quote, texts.GENERATION_FAILED),)
-        return out if await self._finish(chat_key, token, *outcome) else (Text(texts.STORE_FAILED),)
-
-    async def _finish(self, chat_key: str, token: str, stage: Stage, html: str | None) -> bool:
-        while True:
+                html, stage, out = None, Stage.QUOTE, (_quote_message(quote, texts.GENERATION_FAILED),)
+        async with self._store.locked(chat_key):
             match await self._load(chat_key):
-                case Ok((str(raw), Session(stage=Stage.GENERATING, claim=claim) as current)) if claim == token:
-                    final = replace(current, stage=stage, html=html, claim=None)
-                    match await self._store.swap(chat_key, raw, final.to_json()):
-                        case Ok(True):
-                            return True
-                        case Ok(False):
-                            continue
-                        case Err(error):
-                            log.error("session save after generation failed for %s: %s", chat_key, error)
-                            return False
+                case Ok(Session(stage=Stage.GENERATING) as current):
+                    saved = await self._store.save(chat_key, replace(current, stage=stage, html=html))
                 case other:
-                    log.error("generation claim for %s lost before completion: %s", chat_key, other)
-                    return False
+                    log.error("session for %s left generating before completion: %s", chat_key, other)
+                    return (Text(texts.STORE_FAILED),)
+        if isinstance(saved, Err):
+            log.error("session save after generation failed for %s: %s", chat_key, saved.error)
+            return (Text(texts.STORE_FAILED),)
+        return out
 
     async def _produce(self, session: Session) -> Result[str, str]:
         match await self._generator.generate(build_spec(session.survey)):
