@@ -76,3 +76,5 @@ PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/ad
 - 2026-12-02T21:53 UTC — renderer merged→reviewed
 - 2026-12-02T21:53 UTC — card review→qa
 - 2026-12-02T21:53 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-008-html-adventure-document-qa (2026-12-02-008-html-adventure-document-qa)
+- 2026-12-02T21:55 UTC — renderer reviewed→qa-passed
+- 2026-12-02T21:55 UTC — card qa→deploy-dev
