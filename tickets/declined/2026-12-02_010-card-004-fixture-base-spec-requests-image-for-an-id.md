@@ -3,7 +3,7 @@ id: "010"
 title: "Card 004 fixture base_spec requests image for an id the planner never produces"
 title_ru: "Тестовая заготовка карточки 004 просит картинку для id, который планировщик не создаёт"
 type: bug
-status: backlog
+status: declined
 priority: P3
 complexity: simple
 danger: none
@@ -68,3 +68,4 @@ P3: no user-facing effect.
 ## Activity Log
 <!-- APPEND-ONLY. Newest entry at the BOTTOM. Never edit or delete past entries. -->
 - 2026-12-02T16:55 UTC — created in `backlog` (filed via /setup-report)
+- 2026-12-02T16:56 UTC — `backlog` → `declined`: not a defect; base_spec describes hand-made base_adventure; handled in 005 rework-sprint-review item 13 (leo-architect).
