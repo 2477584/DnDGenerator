@@ -93,7 +93,9 @@ def test_placement_round_robin() -> None:
     assert by_id[PartId("quest-1")].locations == ("location-1", "location-2")
     assert by_id[PartId("quest-3")].locations == ("location-3", "location-1")
     assert by_id[PartId("character-2")].location == "location-2"
-    assert by_id[PartId("bestiary-1")].encountered_in == ("location-1",)
+    assert by_id[PartId("world_map-1")].locations == ("location-1", "location-2", "location-3")
+    assert by_id[PartId("combat-1")].enemies == ("bestiary-1",)
+    assert by_id[PartId("bestiary-1")].encountered_in == ("combat-1",)
     assert by_id[PartId("item-1")].holder == "location-1"
     assert by_id[PartId("event-1")].location == "location-1"
 
@@ -153,3 +155,68 @@ def test_unknown_node_input_is_error() -> None:
 def test_base_spec_plans() -> None:
     slots = _plan(base_spec())
     assert _count(slots, OrderType.SUB_LOCATION) == 1
+
+
+def _by_id(*orders: PartOrder) -> dict[PartId, PartSlot]:
+    return {s.part_id: s for s in _plan(_spec(*orders))}
+
+
+def _back_links_consistent(by_id: dict[PartId, PartSlot]) -> None:
+    naming = {
+        (host.part_id, beast)
+        for host in by_id.values()
+        for beast in host.enemies + host.skirmishes
+    }
+    listed = {
+        (host, slot.part_id)
+        for slot in by_id.values()
+        if slot.part_type is OrderType.BESTIARY
+        for host in slot.encountered_in
+    }
+    assert naming == listed
+
+
+def test_enemy_wiring_with_combats_wraps_to_the_larger_count() -> None:
+    by_id = _by_id(PartOrder(OrderType.COMBAT, 3), PartOrder(OrderType.BESTIARY, 2))
+    assert [by_id[part_id(OrderType.COMBAT, n)].enemies for n in (1, 2, 3)] == [
+        ("bestiary-1",), ("bestiary-2",), ("bestiary-1",),
+    ]
+    assert by_id[PartId("bestiary-1")].encountered_in == ("combat-1", "combat-3")
+    assert all(not s.skirmishes for s in by_id.values())
+    _back_links_consistent(by_id)
+    by_id = _by_id(PartOrder(OrderType.COMBAT, 1), PartOrder(OrderType.BESTIARY, 3))
+    assert by_id[PartId("combat-1")].enemies == ("bestiary-1", "bestiary-2", "bestiary-3")
+    assert sum(1 for s in by_id.values() if s.part_type is OrderType.BESTIARY) == 3
+    _back_links_consistent(by_id)
+
+
+def test_enemy_wiring_without_combats_uses_locations_as_skirmishes() -> None:
+    by_id = _by_id(PartOrder(OrderType.COMBAT, 0), PartOrder(OrderType.BESTIARY, 1))
+    assert by_id[PartId("location-1")].skirmishes == ("bestiary-1",)
+    assert by_id[PartId("location-2")].skirmishes == ("bestiary-1",)
+    assert by_id[PartId("sub_location-1")].skirmishes == ("bestiary-1",)
+    assert by_id[PartId("bestiary-1")].encountered_in == ("location-1", "location-2", "sub_location-1")
+    _back_links_consistent(by_id)
+
+
+def test_no_bestiary_means_no_wiring() -> None:
+    by_id = _by_id(PartOrder(OrderType.COMBAT, 0), PartOrder(OrderType.BESTIARY, 0))
+    assert all(not (s.enemies or s.skirmishes or s.encountered_in) for s in by_id.values())
+
+
+def test_combat_without_bestiary_is_error() -> None:
+    errors = _errors(_spec(PartOrder(OrderType.COMBAT, 1), PartOrder(OrderType.BESTIARY, 0)))
+    assert any("combat needs bestiary" in e for e in errors)
+
+
+def test_bestiary_without_any_host_is_error() -> None:
+    zero = tuple(PartOrder(t, 0) for t in TOP_DOWN if t not in (OrderType.WORLD_MAP, OrderType.BESTIARY))
+    errors = _errors(_spec(*zero, PartOrder(OrderType.BESTIARY, 1)))
+    assert any("bestiary needs a combat or a location" in e for e in errors)
+
+
+def test_quests_and_characters_always_placed() -> None:
+    for count in (1, 2, 3):
+        slots = _plan(_spec(PartOrder(OrderType.LOCATION, count), PartOrder(OrderType.CHARACTER, 3)))
+        assert all(s.locations for s in slots if s.part_type is OrderType.QUEST)
+        assert all(s.location is not None for s in slots if s.part_type is OrderType.CHARACTER)

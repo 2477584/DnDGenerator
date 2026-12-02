@@ -36,7 +36,6 @@ PLACEMENT_PARENT: dict[OrderType, OrderType] = {
     OrderType.QUEST: OrderType.LOCATION,
     OrderType.CHARACTER: OrderType.LOCATION,
     OrderType.COMBAT: OrderType.LOCATION,
-    OrderType.BESTIARY: OrderType.LOCATION,
     OrderType.ITEM: OrderType.LOCATION,
     OrderType.EVENT: OrderType.LOCATION,
 }
@@ -62,6 +61,11 @@ def _counts(spec: AdventureSpec) -> Result[dict[OrderType, int], list[str]]:
     for child, parent in PLACEMENT_PARENT.items():
         if counts[child] > 0 and counts[parent] == 0:
             errors.append(f"{child} needs {parent}, but {parent} is ordered 0")
+    if counts[OrderType.COMBAT] > 0 and counts[OrderType.BESTIARY] == 0:
+        errors.append("combat needs bestiary enemies, but bestiary is ordered 0")
+    hosts = counts[OrderType.COMBAT] + counts[OrderType.LOCATION] + counts[OrderType.SUB_LOCATION]
+    if counts[OrderType.BESTIARY] > 0 and hosts == 0:
+        errors.append("bestiary needs a combat or a location to be encountered in, but none is ordered")
     return Err(errors) if errors else Ok(counts)
 
 
@@ -69,28 +73,49 @@ def _ids(order_type: OrderType, count: int) -> tuple[PartId, ...]:
     return tuple(part_id(order_type, n) for n in range(1, count + 1))
 
 
-def _slot(order_type: OrderType, i: int, ids: dict[OrderType, tuple[PartId, ...]]) -> PartSlot:
+type Links = dict[PartId, tuple[PartId, ...]]
+
+
+def _enemy_links(ids: dict[OrderType, tuple[PartId, ...]]) -> Links:
+    """Stub-stage wiring, replaceable by the master's layout wishes (card C5): combat i % C meets bestiary
+    i % B for i in range(max(C, B)); with no combats, locations and sub-locations host skirmishes instead."""
+    beasts = ids[OrderType.BESTIARY]
+    hosts = ids[OrderType.COMBAT] or ids[OrderType.LOCATION] + ids[OrderType.SUB_LOCATION]
+    links: dict[PartId, list[PartId]] = {}
+    if beasts and hosts:
+        for i in range(max(len(hosts), len(beasts))):
+            host, beast = hosts[i % len(hosts)], beasts[i % len(beasts)]
+            links.setdefault(host, []).append(beast)
+            links.setdefault(beast, []).append(host)
+    return {pid: tuple(linked) for pid, linked in links.items()}
+
+
+def _slot(order_type: OrderType, i: int, ids: dict[OrderType, tuple[PartId, ...]], links: Links) -> PartSlot:
     """Stub-stage layout: deterministic round-robin; replaceable by the master's layout wishes (card C5)."""
-    slot = PartSlot(order_type, ids[order_type][i], weight=None, mode=NodeMode.AUTO, refinement=None)
+    pid = ids[order_type][i]
+    slot = PartSlot(order_type, pid, weight=None, mode=NodeMode.AUTO, refinement=None)
+    linked = links.get(pid, ())
     regions = ids[OrderType.REGION]
     locations = ids[OrderType.LOCATION]
     match order_type:
         case OrderType.WORLD_MAP:
-            return replace(slot, places=regions + locations)
+            return replace(slot, places=regions + locations, locations=locations)
         case OrderType.REGION:
             return replace(slot, locations=locations[i :: len(regions)])
         case OrderType.LOCATION:
-            return replace(slot, region=regions[i % len(regions)])
+            return replace(slot, region=regions[i % len(regions)], skirmishes=linked)
         case OrderType.SUB_LOCATION:
-            return replace(slot, parent_location=locations[i % len(locations)])
+            return replace(slot, parent_location=locations[i % len(locations)], skirmishes=linked)
         case OrderType.QUEST:
             span = min(2, len(locations))
             return replace(slot, locations=tuple(locations[(i + k) % len(locations)] for k in range(span)))
         case OrderType.BESTIARY:
-            return replace(slot, encountered_in=(locations[i % len(locations)],))
+            return replace(slot, encountered_in=linked)
         case OrderType.ITEM:
             return replace(slot, holder=locations[i % len(locations)])
-        case OrderType.CHARACTER | OrderType.COMBAT | OrderType.EVENT:
+        case OrderType.COMBAT:
+            return replace(slot, location=locations[i % len(locations)], enemies=linked)
+        case OrderType.CHARACTER | OrderType.EVENT:
             return replace(slot, location=locations[i % len(locations)])
 
 
@@ -101,7 +126,8 @@ def plan_parts(spec: AdventureSpec) -> Result[tuple[PartSlot, ...], list[str]]:
         case Ok(counts):
             pass
     ids = {t: _ids(t, counts[t]) for t in TOP_DOWN}
-    slots = {pid: _slot(t, i, ids) for t in TOP_DOWN for i, pid in enumerate(ids[t])}
+    links = _enemy_links(ids)
+    slots = {pid: _slot(t, i, ids, links) for t in TOP_DOWN for i, pid in enumerate(ids[t])}
     errors: list[str] = []
     seen: set[PartId] = set()
     for node_input in spec.node_inputs:

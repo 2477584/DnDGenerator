@@ -4,27 +4,45 @@ import dataclasses
 import pytest
 
 from dnd_creator.domain import (
+    Adventure,
     AdventureId,
+    AdventureSpec,
     BestiaryEntry,
     Character,
     Combat,
     Description,
     Err,
     Event,
+    ExceptionSource,
     Finding,
     FindingAxis,
+    ImageSlot,
     Item,
+    LevelId,
+    LocationKind,
     Location,
     MarkTarget,
+    NodeInput,
     NodeMode,
     Ok,
     OrderType,
+    Part,
     PartId,
+    PartOrder,
     Quest,
     Region,
+    ResolvedItem,
+    Road,
+    TruthCluster,
+    TruthException,
+    TruthResolver,
     Wish,
     WorldMap,
+    base_spec,
+    validate,
 )
+from dnd_creator.generation.estimate import image_set
+from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation import (
     AcceptAll,
     Candidate,
@@ -39,20 +57,26 @@ from dnd_creator.generation import (
 LOC_A = PartId("loc-a")
 LOC_B = PartId("loc-b")
 REGION = PartId("region-1")
+BEAST = PartId("beast-1")
 
 SLOT_PLACEMENT: dict[OrderType, tuple[type, dict[str, object]]] = {
-    OrderType.WORLD_MAP: (WorldMap, {"places": (REGION, LOC_A, LOC_B)}),
+    OrderType.WORLD_MAP: (WorldMap, {"places": (REGION, LOC_A, LOC_B), "locations": (LOC_A, LOC_B)}),
     OrderType.REGION: (Region, {"locations": (LOC_A, LOC_B)}),
-    OrderType.LOCATION: (Location, {"region": REGION}),
+    OrderType.LOCATION: (Location, {"region": REGION, "skirmishes": (BEAST,)}),
     OrderType.SUB_LOCATION: (Location, {"parent_location": LOC_A}),
     OrderType.QUEST: (Quest, {"locations": (LOC_A, LOC_B)}),
     OrderType.CHARACTER: (Character, {"location": LOC_A}),
-    OrderType.COMBAT: (Combat, {"location": LOC_B}),
+    OrderType.COMBAT: (Combat, {"location": LOC_B, "enemies": (BEAST,)}),
     OrderType.BESTIARY: (BestiaryEntry, {"encountered_in": (LOC_B,)}),
     OrderType.ITEM: (Item, {"holder": LOC_A}),
     OrderType.EVENT: (Event, {"location": LOC_A}),
 }
 LEVELS = {OrderType.WORLD_MAP, OrderType.REGION, OrderType.LOCATION, OrderType.SUB_LOCATION}
+
+
+def _parent_items(kind: str | None, weight: str | None) -> tuple[ResolvedItem, ...]:
+    pairs = (("kind", kind), ("weight", weight))
+    return tuple(ResolvedItem(key, value, LevelId(LOC_A), None) for key, value in pairs if value is not None)
 
 
 def _request(part_type: OrderType, instructions: tuple[Finding | Wish, ...] = ()) -> PartRequest:
@@ -64,11 +88,12 @@ def _request(part_type: OrderType, instructions: tuple[Finding | Wish, ...] = ()
         refinement=None,
         **SLOT_PLACEMENT[part_type][1],
     )
+    parent_truth = ((LevelId(LOC_A), _parent_items("adventure", "2")),)
     return PartRequest(
         adventure_id=AdventureId("adv-1"),
         language="ru",
         slot=slot,
-        nearest_truth=(),
+        nearest_truth=parent_truth if part_type is OrderType.SUB_LOCATION else (),
         wishes=(),
         instructions=instructions,
     )
@@ -112,10 +137,13 @@ def test_stub_candidate_for_every_part_type(part_type: OrderType) -> None:
     _all_fields_filled(candidate.part)
     assert bool(candidate.own_facts) == (part_type in LEVELS)
     for name, value in placement.items():
-        if part_type is OrderType.LOCATION:
-            assert candidate.part.parent_location is None
-        else:
-            assert getattr(candidate.part, name) == value
+        match part_type, name:
+            case OrderType.LOCATION, "region":
+                assert candidate.part.parent_location is None
+            case OrderType.WORLD_MAP, "locations":
+                assert candidate.part.roads == (Road(LOC_A, LOC_B, "Road loc-a-loc-b"),)
+            case _:
+                assert getattr(candidate.part, name) == value
 
 
 def test_stub_is_deterministic() -> None:
@@ -158,3 +186,136 @@ def test_execution_policy_is_frozen() -> None:
     policy = ExecutionPolicy(critic_enabled=False, max_repeats=0, master_attempts=3)
     with pytest.raises(dataclasses.FrozenInstanceError):
         policy.max_repeats = 1  # type: ignore[misc]
+
+
+def test_combat_without_enemies_is_error() -> None:
+    request = _request(OrderType.COMBAT)
+    request = dataclasses.replace(request, slot=dataclasses.replace(request.slot, enemies=()))
+    result = asyncio.run(StubPartModel().produce(request))
+    assert isinstance(result, Err) and "enemies" in result.error.detail
+
+
+def _quest(locations: tuple[PartId, ...], weight: int | None) -> Quest:
+    request = _request(OrderType.QUEST)
+    slot = dataclasses.replace(request.slot, locations=locations, weight=weight)
+    part = _produce(dataclasses.replace(request, slot=slot)).part
+    assert isinstance(part, Quest)
+    return part
+
+
+def test_main_line_only_on_through_quests() -> None:
+    assert (_quest((LOC_A, LOC_B), None).through, _quest((LOC_A, LOC_B), None).main_line) == (True, True)
+    assert (_quest((LOC_A,), None).through, _quest((LOC_A,), None).main_line) == (False, None)
+
+
+def test_heavy_quest_gets_two_endings() -> None:
+    assert len(_quest((LOC_A,), 2).paths_and_endings) == 1
+    assert [len(_quest((LOC_A,), w).paths_and_endings) for w in (3, 4, 5)] == [2, 2, 2]
+
+
+def _sub_location(weight: int | None, parent_weight: str) -> Candidate:
+    request = _request(OrderType.SUB_LOCATION)
+    truth = ((LevelId(LOC_A), _parent_items("settlement", parent_weight)),)
+    slot = dataclasses.replace(request.slot, weight=weight)
+    return _produce(dataclasses.replace(request, slot=slot, nearest_truth=truth))
+
+
+def test_sub_location_inherits_parent_weight() -> None:
+    candidate = _sub_location(None, "4")
+    assert (candidate.part.weight, candidate.exceptions) == (4, ())
+    assert _sub_location(4, "4").exceptions == ()
+
+
+def test_sub_location_without_parent_weight_is_error() -> None:
+    for parent_weight in (None, "heavy", "\u00b2"):
+        request = _request(OrderType.SUB_LOCATION)
+        truth = ((LevelId(LOC_A), _parent_items("settlement", parent_weight)),)
+        result = asyncio.run(StubPartModel().produce(dataclasses.replace(request, nearest_truth=truth)))
+        assert isinstance(result, Err) and result.error.code == "missing_parent_weight"
+
+
+def test_sub_location_inherits_parent_kind_and_needs_it() -> None:
+    request = _request(OrderType.SUB_LOCATION)
+    assert _produce(request).part.kind is LocationKind.ADVENTURE
+    for kind in (None, "castle"):
+        truth = ((LevelId(LOC_A), _parent_items(kind, "2")),)
+        result = asyncio.run(StubPartModel().produce(dataclasses.replace(request, nearest_truth=truth)))
+        assert isinstance(result, Err) and result.error.code == "missing_parent_kind"
+
+
+def test_sub_location_weight_differing_from_parent_is_master_declared() -> None:
+    candidate = _sub_location(2, "4")
+    assert candidate.part.weight == 2
+    assert candidate.exceptions == (
+        TruthException(LevelId("new-sub_location"), "weight", "2", ExceptionSource.MASTER_DECLARED, False),
+    )
+
+
+def _structural_parent(slot: PartSlot, world: PartId) -> LevelId | None:
+    match slot.part_type:
+        case OrderType.WORLD_MAP:
+            return None
+        case OrderType.REGION:
+            return LevelId(world)
+        case OrderType.LOCATION:
+            return LevelId(slot.region)
+        case _:
+            return LevelId(slot.parent_location)
+
+
+def _stub_adventure(spec: AdventureSpec) -> Adventure:
+    planned = plan_parts(spec)
+    assert isinstance(planned, Ok), planned
+    slots = planned.value
+    world = slots[0].part_id
+    parts: list[Part] = []
+    clusters: list[TruthCluster] = []
+    exceptions: list[TruthException] = []
+    for slot in slots:
+        nearest = ()
+        if slot.part_type is OrderType.SUB_LOCATION:
+            adventure = Adventure(
+                AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, ()
+            )
+            resolved = TruthResolver(adventure).effective_truth(LevelId(slot.parent_location))
+            assert isinstance(resolved, Ok), resolved
+            nearest = ((LevelId(slot.parent_location), resolved.value),)
+        request = PartRequest(AdventureId("probe"), spec.language, slot, nearest, (), ())
+        candidate = _produce(request)
+        parts.append(candidate.part)
+        exceptions.extend(candidate.exceptions)
+        if slot.part_type in LEVELS:
+            clusters.append(TruthCluster(LevelId(slot.part_id), _structural_parent(slot, world), candidate.own_facts))
+    images = tuple(ImageSlot(pid, f"stub://image/{pid}") for pid in sorted(image_set(spec, slots)))
+    return Adventure(AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, images)
+
+
+PROBE_SPECS = {
+    "base_spec": dataclasses.replace(base_spec(), image_requests=()),
+    "base_spec_character_image": dataclasses.replace(base_spec(), image_requests=(PartId("character-1"),)),
+    "no_location_images": dataclasses.replace(base_spec(), image_requests=(), location_images=False),
+    "sub_location_weight_declared": dataclasses.replace(
+        base_spec(),
+        image_requests=(),
+        node_inputs=(NodeInput(PartId("sub_location-1"), NodeMode.AUTO, None, 3),),
+    ),
+    "sub_location_inherits_heavy_parent": dataclasses.replace(
+        base_spec(),
+        image_requests=(),
+        node_inputs=(NodeInput(PartId("location-1"), NodeMode.AUTO, None, 4),),
+    ),
+    "skirmishes_without_combats": AdventureSpec(
+        language="ru", order=(PartOrder(OrderType.COMBAT, 0), PartOrder(OrderType.BESTIARY, 3))
+    ),
+}
+
+
+@pytest.mark.parametrize("name", list(PROBE_SPECS))
+def test_full_stub_adventure_validates(name: str) -> None:
+    adventure = _stub_adventure(PROBE_SPECS[name])
+    violations = validate(adventure)
+    if name == "sub_location_inherits_heavy_parent":
+        assert {p.id: p.weight for p in adventure.parts if isinstance(p, Location)}["sub_location-1"] == 4
+        assert adventure.exceptions == ()
+    print(f"PROBE {name}: {len(violations)} violations {violations}")
+    assert violations == ()

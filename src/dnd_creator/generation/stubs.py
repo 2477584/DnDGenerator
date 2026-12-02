@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from dnd_creator.domain.model import (
     BestiaryEntry,
     Character,
@@ -19,10 +21,11 @@ from dnd_creator.domain.model import (
     WorldMap,
 )
 from dnd_creator.domain.result import Err, Ok, Result
-from dnd_creator.domain.truth import TruthItem
+from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthException, TruthItem
 from dnd_creator.generation.ports import Candidate, ModelError, PartRequest
 
 DEFAULT_WEIGHT = 1
+HEAVY_QUEST_WEIGHT = 3
 
 
 def _mark(request: PartRequest) -> str:
@@ -39,18 +42,55 @@ def _description(name: str, mark: str) -> Description:
     )
 
 
-def _part(request: PartRequest) -> Result[Part, ModelError]:
+def _parent_item[T](request: PartRequest, key: str, parse: Callable[[str], T]) -> Result[T, ModelError]:
+    parent = request.slot.parent_location
+    values = [item.value for level, truth in request.nearest_truth if level == parent for item in truth if item.key == key]
+    missing = Err(ModelError(f"missing_parent_{key}", f"no single valid {key} of {parent} in the nearest truth"))
+    if len(values) != 1:
+        return missing
+    try:
+        return Ok(parse(values[0]))
+    except ValueError:
+        return missing
+
+
+type Traits = tuple[LocationKind, int, tuple[TruthException, ...]]
+
+
+def _traits(request: PartRequest) -> Result[Traits, ModelError]:
+    slot = request.slot
+    if slot.part_type is not OrderType.SUB_LOCATION:
+        return Ok((LocationKind.SETTLEMENT, slot.weight if slot.weight is not None else DEFAULT_WEIGHT, ()))
+    match _parent_item(request, "kind", LocationKind), _parent_item(request, "weight", int):
+        case Err() as err, _:
+            return err
+        case _, Err() as err:
+            return err
+        case Ok(kind), Ok(inherited):
+            pass
+    if slot.weight is None or slot.weight == inherited:
+        return Ok((kind, inherited, ()))
+    declared = TruthException(
+        level=LevelId(slot.part_id),
+        item_key="weight",
+        value=str(slot.weight),
+        source=ExceptionSource.MASTER_DECLARED,
+        canon_conflict=False,
+    )
+    return Ok((kind, slot.weight, (declared,)))
+
+
+def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part, ModelError]:
     slot = request.slot
     pid = slot.part_id
     mark = _mark(request)
-    weight = slot.weight if slot.weight is not None else DEFAULT_WEIGHT
     match slot.part_type:
         case OrderType.WORLD_MAP:
             return Ok(WorldMap(
                 id=pid,
                 layout=f"Layout of {pid}.{mark}",
                 places=slot.places,
-                roads=tuple(Road(a, b, f"Road {a}-{b}") for a, b in zip(slot.places, slot.places[1:])),
+                roads=tuple(Road(a, b, f"Road {a}-{b}") for a, b in zip(slot.locations, slot.locations[1:])),
                 geography=f"Geography of {pid}.{mark}",
             ))
         case OrderType.REGION:
@@ -66,25 +106,28 @@ def _part(request: PartRequest) -> Result[Part, ModelError]:
             return Ok(Location(
                 id=pid,
                 name=f"Location {pid}",
-                kind=LocationKind.SETTLEMENT,
+                kind=kind,
                 weight=weight,
                 description=_description(pid, mark),
                 characteristics=(LocationCharacteristic("size", "small"),),
                 origin=Origin.GENERATED,
                 parent_location=slot.parent_location if sub else None,
                 mode=slot.mode,
+                skirmishes=slot.skirmishes,
             ))
         case OrderType.QUEST:
+            through = len(slot.locations) > 1
+            endings = 2 if weight >= HEAVY_QUEST_WEIGHT else 1
             return Ok(Quest(
                 id=pid,
-                through=len(slot.locations) > 1,
-                main_line=True,
+                through=through,
+                main_line=True if through else None,
                 weight=weight,
                 description=_description(pid, mark),
                 locations=slot.locations,
                 characters=(),
                 hooks=(f"Hook of {pid}.{mark}",),
-                paths_and_endings=(f"Ending of {pid}.{mark}",),
+                paths_and_endings=tuple(f"Ending {n} of {pid}.{mark}" for n in range(1, endings + 1)),
                 own_facts=(TruthItem(f"{pid}.goal", f"Goal of {pid}"),),
             ))
         case OrderType.CHARACTER:
@@ -101,11 +144,13 @@ def _part(request: PartRequest) -> Result[Part, ModelError]:
         case OrderType.COMBAT:
             if slot.location is None:
                 return Err(ModelError("missing_placement", f"{slot.part_type} slot {pid} has no location"))
+            if not slot.enemies:
+                return Err(ModelError("missing_placement", f"{slot.part_type} slot {pid} has no enemies"))
             return Ok(Combat(
                 id=pid,
                 location=slot.location,
                 place=f"Place of {pid}",
-                enemies=(),
+                enemies=slot.enemies,
                 setup=f"Setup of {pid}.{mark}",
                 quest=None,
                 description=_description(pid, mark),
@@ -153,9 +198,14 @@ class StubPartModel:
             if slot.part_type in _LEVEL_TYPES
             else ()
         )
-        match _part(request):
+        match _traits(request):
+            case Err() as err:
+                return err
+            case Ok((kind, weight, exceptions)):
+                pass
+        match _part(request, kind, weight):
             case Ok(part):
-                return Ok(Candidate(part=part, own_facts=own_facts))
+                return Ok(Candidate(part=part, own_facts=own_facts, exceptions=exceptions))
             case Err() as err:
                 return err
 

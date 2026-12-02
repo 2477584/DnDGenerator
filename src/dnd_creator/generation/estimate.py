@@ -6,7 +6,12 @@ from dnd_creator.domain.result import Err, Ok, Result
 from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation.ports import ExecutionPolicy, PartSlot
 
-IMAGE_BY_DEFAULT = (OrderType.LOCATION, OrderType.SUB_LOCATION)
+_LOCATION_TYPES = (OrderType.LOCATION, OrderType.SUB_LOCATION)
+
+
+def image_set(spec: AdventureSpec, slots: tuple[PartSlot, ...]) -> frozenset[PartId]:
+    locations = {s.part_id for s in slots if s.part_type in _LOCATION_TYPES} if spec.location_images else set()
+    return frozenset(locations | set(spec.image_requests))
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +126,7 @@ def estimate(
 
     repeats = policy.max_repeats if policy.critic_enabled else 0
     checks = 1 + repeats if policy.critic_enabled else 0
-    imaged = {s.part_id for s in slots if s.part_type in IMAGE_BY_DEFAULT} | set(spec.image_requests)
+    imaged = image_set(spec, slots)
 
     generation = Calls(part=len(slots) * (1 + repeats), check=len(slots) * checks, image=len(imaged))
 

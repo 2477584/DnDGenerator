@@ -12,7 +12,7 @@ from dnd_creator.domain.model import (
     Wish,
 )
 from dnd_creator.domain.result import Ok, Result
-from dnd_creator.domain.truth import LevelId, ResolvedTruth, TruthItem
+from dnd_creator.domain.truth import LevelId, ResolvedTruth, TruthException, TruthItem
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +29,8 @@ class PartSlot:
     holder: PartId | None = None
     encountered_in: tuple[PartId, ...] = ()
     places: tuple[PartId, ...] = ()
+    enemies: tuple[PartId, ...] = ()
+    skirmishes: tuple[PartId, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +47,7 @@ class PartRequest:
 class Candidate:
     part: Part
     own_facts: tuple[TruthItem, ...]
+    exceptions: tuple[TruthException, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

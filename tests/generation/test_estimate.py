@@ -3,7 +3,8 @@ from decimal import Decimal
 
 from dnd_creator.domain import AdventureSpec, Err, Ok, OrderType, PartId, PartOrder
 from dnd_creator.generation import ExecutionPolicy
-from dnd_creator.generation.estimate import Calls, Estimate, PriceTable, estimate
+from dnd_creator.generation.estimate import Calls, Estimate, PriceTable, estimate, image_set
+from dnd_creator.generation.planner import plan_parts
 
 PRICES = PriceTable(
     part_call=Decimal("1"),
@@ -101,3 +102,19 @@ def test_errors_are_values() -> None:
         for bad in (Decimal("NaN"), Decimal("Infinity")):
             result = estimate(_spec(), dataclasses.replace(PRICES, **{field: bad}), CRITIC)
             assert isinstance(result, Err) and any(field in e and "finite" in e for e in result.error)
+
+
+def test_location_images_off_draws_only_requested() -> None:
+    spec = dataclasses.replace(_spec(), location_images=False)
+    result = _estimate(spec, CRITIC)
+    # Only character-1 and the explicitly requested location-1 are drawn; the world map correction redraws both.
+    assert result.calls == Calls(part=18 + 13, check=18 + 18, image=2 + 2)
+
+
+def test_image_set_helper() -> None:
+    planned = plan_parts(_spec())
+    assert isinstance(planned, Ok)
+    slots = planned.value
+    assert image_set(_spec(), slots) == {"location-1", "location-2", "character-1"}
+    assert image_set(dataclasses.replace(_spec(), location_images=False), slots) == {"location-1", "character-1"}
+    assert image_set(dataclasses.replace(_spec((), ), location_images=False), slots) == frozenset()
