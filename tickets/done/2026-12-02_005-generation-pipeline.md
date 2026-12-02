@@ -131,3 +131,6 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 - 2026-12-02T17:43 UTC — card qa→deploy-dev
 - 2026-12-02T17:44 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-02T17:44 UTC — card post-deploy-qa→done
+- 2026-12-02T17:44 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline
+- 2026-12-02T17:44 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline-rev
+- 2026-12-02T17:44 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-005-generation-pipeline-qa
