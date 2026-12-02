@@ -3,7 +3,7 @@
   "card": "2026-12-02_008-html-adventure-document.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:49:32Z",
+  "updated_at": "2026-12-02T21:38:40Z",
   "subagents": 0,
   "wps": {
     "renderer": {
@@ -39,11 +39,34 @@
       "from": "todo",
       "to": "plan",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:10:43Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "parked",
+      "by": "leo",
+      "reason": "owner-wait"
+    },
+    {
+      "at": "2026-12-02T21:38:40Z",
+      "subject": "card",
+      "from": "parked",
+      "to": "plan",
+      "by": "leo"
     }
   ],
   "show": {
     "value": "yes",
     "at": "2026-12-02T15:44:49Z",
     "reason": "leo-architect: preview = the fixture rendered"
+  },
+  "preview": {
+    "path": "preview.html",
+    "sha256": "2ae548a0e05861447bac66473f1a5b7dfbc31ff7f2872cfac06e72edb9986614",
+    "confirmation": {
+      "question_message_id": 15488,
+      "option": "Оба макета подходят"
+    }
   }
 }

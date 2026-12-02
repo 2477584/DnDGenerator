@@ -3,7 +3,7 @@ id: "004"
 title: "Adventure domain model and truth cascade"
 title_ru: "Модель приключения и каскад истины"
 type: feature
-status: in-progress
+status: done
 priority: P1
 complexity: complex
 danger: none
@@ -71,3 +71,38 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T15:42 UTC — validate planned→assigned
 - 2026-12-02T15:47 UTC — validate assigned→ready
 - 2026-12-02T15:47 UTC — validate ready→merged
+- 2026-12-02T15:49 UTC — validate merged→ready
+- 2026-12-02T15:50 UTC — validate ready→assigned
+- 2026-12-02T15:50 UTC — validate re-admitted
+- 2026-12-02T15:50 UTC — validate assigned→ready
+- 2026-12-02T15:50 UTC — validate ready→merged
+- 2026-12-02T15:50 UTC — cascade merged→ready
+- 2026-12-02T15:50 UTC — cascade ready→assigned
+- 2026-12-02T15:50 UTC — cascade re-admitted
+- 2026-12-02T15:52 UTC — cascade assigned→ready
+- 2026-12-02T15:52 UTC — cascade ready→merged
+- 2026-12-02T15:54 UTC — card waves→review
+- 2026-12-02T15:56 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-rev (2026-12-02-004-adventure-model-truth-cascade-rev)
+- 2026-12-02T16:15 UTC — card review→waves
+- 2026-12-02T16:17 UTC — rework-review1 planned→assigned
+- 2026-12-02T16:22 UTC — rework-review1 assigned→ready
+- 2026-12-02T16:22 UTC — rework-review1 ready→merged
+- 2026-12-02T16:22 UTC — card waves→review
+- 2026-12-02T16:25 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-rev (1904daf → 0dc3276)
+- 2026-12-02T16:27 UTC — contract merged→reviewed
+- 2026-12-02T16:27 UTC — cascade merged→reviewed
+- 2026-12-02T16:27 UTC — validate merged→reviewed
+- 2026-12-02T16:27 UTC — rework-review1 merged→reviewed
+- 2026-12-02T16:28 UTC — card review→qa
+- 2026-12-02T16:28 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-qa (2026-12-02-004-adventure-model-truth-cascade-qa)
+- 2026-12-02T16:29 UTC — contract reviewed→qa-passed
+- 2026-12-02T16:29 UTC — cascade reviewed→qa-passed
+- 2026-12-02T16:29 UTC — validate reviewed→qa-passed
+- 2026-12-02T16:29 UTC — rework-review1 reviewed→qa-passed
+- 2026-12-02T16:30 UTC — card qa→deploy-dev
+- 2026-12-02T16:30 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-02T16:30 UTC — card post-deploy-qa→done
+- 2026-12-02T16:41 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade
+- 2026-12-02T16:41 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-rev
+- 2026-12-02T16:41 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-qa
+- 2026-12-02T16:41 UTC — copies saved: 2 item(s), manifest tmp/2026-12-02_004-adventure-model-truth-cascade/manifest.json

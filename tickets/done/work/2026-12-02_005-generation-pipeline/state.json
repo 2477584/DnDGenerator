@@ -1,0 +1,588 @@
+{
+  "v": 1,
+  "card": "2026-12-02_005-generation-pipeline.md",
+  "state": "done",
+  "prd_flow": false,
+  "updated_at": "2026-12-02T17:44:19Z",
+  "subagents": 0,
+  "wps": {
+    "seams": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/__init__.py",
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "tests/generation/__init__.py",
+        "tests/generation/test_seams.py"
+      ],
+      "integration_sha": "9a030a5",
+      "repo": "primary"
+    },
+    "planner": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/planner.py",
+        "tests/generation/test_planner.py"
+      ],
+      "integration_sha": "010cd47",
+      "repo": "primary"
+    },
+    "pipeline": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/generation/test_pipeline.py"
+      ],
+      "integration_sha": "9b15ad5",
+      "repo": "primary"
+    },
+    "estimate": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/estimate.py",
+        "tests/generation/test_estimate.py"
+      ],
+      "integration_sha": "e1fbb97",
+      "repo": "primary"
+    },
+    "c1-sync": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "src/dnd_creator/generation/planner.py",
+        "src/dnd_creator/generation/estimate.py",
+        "tests/generation/test_seams.py",
+        "tests/generation/test_planner.py",
+        "tests/generation/test_estimate.py"
+      ],
+      "integration_sha": "d999822",
+      "repo": "primary"
+    },
+    "rework-card-end": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "src/dnd_creator/generation/__init__.py",
+        "tests/generation/test_pipeline.py",
+        "tests/generation/test_estimate.py"
+      ],
+      "integration_sha": "ed85514",
+      "repo": "primary"
+    },
+    "rework-sprint-review": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "tests/generation/test_pipeline.py",
+        "tests/generation/test_seams.py",
+        "src/dnd_creator/domain/validate.py",
+        "src/dnd_creator/domain/__init__.py",
+        "src/dnd_creator/generation/estimate.py",
+        "src/dnd_creator/generation/planner.py",
+        "tests/generation/test_estimate.py"
+      ],
+      "integration_sha": "c604e13",
+      "repo": "primary"
+    }
+  },
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "edit: every PRD node it touches is confirmed, no open questions",
+      "nodes": [
+        "docs/prd/what-is-generated/adventure.md",
+        "docs/prd/coherence-laws/truth-cascade.md",
+        "docs/prd/boundaries/costs.md",
+        "docs/prd/user-and-value/money.md",
+        "docs/prd/coherence-laws/critic.md"
+      ],
+      "at": "2026-12-02T15:39:35Z"
+    }
+  },
+  "task_manager": "tm-3",
+  "history": [
+    {
+      "at": "2026-12-02T15:39:35Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:44:49Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:45:22Z",
+      "subject": "seams",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:51:17Z",
+      "subject": "seams",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:51:17Z",
+      "subject": "seams",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:51:40Z",
+      "subject": "planner",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:54:29Z",
+      "subject": "planner",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:54:30Z",
+      "subject": "planner",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:56:47Z",
+      "subject": "estimate",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:00:46Z",
+      "subject": "estimate",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:00:47Z",
+      "subject": "estimate",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:00:47Z",
+      "subject": "pipeline",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:25:26Z",
+      "subject": "c1-sync",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:31:48Z",
+      "subject": "c1-sync",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:31:49Z",
+      "subject": "c1-sync",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:31:50Z",
+      "subject": "pipeline",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:38:30Z",
+      "subject": "pipeline",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:38:31Z",
+      "subject": "pipeline",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:42:11Z",
+      "subject": "rework-card-end",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:45:31Z",
+      "subject": "rework-card-end",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:45:32Z",
+      "subject": "rework-card-end",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:46:33Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:54:40Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:55:02Z",
+      "subject": "rework-sprint-review",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:03:54Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:03:55Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:04:23Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:04:24Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:04:39Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:08:44Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:08:44Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:09:05Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:16:19Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:16:32Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "redesign",
+      "by": "task-manager",
+      "reason": "005 redesign: derived-field exceptions (kind/weight) normalised over all locations after every commit; all other exceptions untouched (plan rework-sprint-review item 1, architect ruling after sprint-review2 + card review 2)"
+    },
+    {
+      "at": "2026-12-02T17:16:33Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:16:33Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:18:08Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "redesign",
+      "by": "task-manager",
+      "reason": "005 redesign: no automatic exceptions; corrected target revises its own kind/weight exception; inheriting dependents follow parent kind/weight (plan rework-sprint-review REDESIGN, d002da8)"
+    },
+    {
+      "at": "2026-12-02T17:18:23Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:23:21Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:23:21Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:23:33Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:30:53Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:31:00Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:31:00Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:31:01Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:34:42Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:34:43Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:34:55Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:41:08Z",
+      "subject": "seams",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:08Z",
+      "subject": "planner",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:08Z",
+      "subject": "estimate",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:09Z",
+      "subject": "c1-sync",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:09Z",
+      "subject": "pipeline",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:09Z",
+      "subject": "rework-card-end",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:10Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:41:20Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:43:37Z",
+      "subject": "seams",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:38Z",
+      "subject": "planner",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:38Z",
+      "subject": "estimate",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:38Z",
+      "subject": "c1-sync",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:39Z",
+      "subject": "pipeline",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:39Z",
+      "subject": "rework-card-end",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:39Z",
+      "subject": "rework-sprint-review",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T17:43:52Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:44:18Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:44:19Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
+      "by": "leo"
+    }
+  ],
+  "show": {
+    "value": "no",
+    "at": "2026-12-02T15:44:48Z",
+    "reason": "leo-architect: no visible output; stub content seen only through C3a/C4"
+  },
+  "rework_wps": [
+    "rework-sprint-review"
+  ]
+}
