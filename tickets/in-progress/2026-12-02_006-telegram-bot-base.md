@@ -76,3 +76,12 @@ PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialog
 - 2026-12-02T21:55 UTC — survey-flow assigned→ready
 - 2026-12-02T21:55 UTC — survey-flow ready→merged
 - 2026-12-02T21:55 UTC — sessions planned→assigned
+- 2026-12-02T21:59 UTC — sessions assigned→ready
+- 2026-12-02T21:59 UTC — sessions ready→merged
+- 2026-12-02T21:59 UTC — telegram planned→assigned
+- 2026-12-02T22:06 UTC — telegram assigned→ready
+- 2026-12-02T22:06 UTC — telegram ready→merged
+- 2026-12-02T22:07 UTC — rework-card-end planned→assigned
+- 2026-12-02T22:10 UTC — rework-card-end assigned→ready
+- 2026-12-02T22:10 UTC — rework-card-end ready→merged
+- 2026-12-02T22:13 UTC — card waves→review

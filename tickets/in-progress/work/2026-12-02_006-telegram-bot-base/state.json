@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_006-telegram-bot-base.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:56:11Z",
+  "updated_at": "2026-12-02T22:13:03Z",
   "subagents": 0,
   "wps": {
     "survey-flow": {
@@ -24,16 +24,18 @@
       "repo": "primary"
     },
     "sessions": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "src/dnd_creator/bot/sessions.py",
         "tests/bot/test_sessions.py"
       ],
-      "worker_agent_id": "a84ae9efffcb7b710"
+      "worker_agent_id": "a84ae9efffcb7b710",
+      "integration_sha": "48c1179cc9a07b3c000325e180539db2bfa521d4",
+      "repo": "primary"
     },
     "telegram": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/telegram.py",
@@ -42,7 +44,28 @@
         "pyproject.toml",
         "tests/bot/test_telegram.py",
         "tests/bot/test_config.py"
-      ]
+      ],
+      "worker_agent_id": "a31996e08f3818875",
+      "integration_sha": "3241ac23edd98710fc9624078fc0936473fe2d1d",
+      "repo": "primary"
+    },
+    "rework-card-end": {
+      "state": "merged",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/ports.py",
+        "src/dnd_creator/bot/flow.py",
+        "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/bot/sessions.py",
+        "src/dnd_creator/bot/telegram.py",
+        "src/dnd_creator/bot/__main__.py",
+        "tests/bot/test_flow.py",
+        "tests/bot/test_sessions.py",
+        "tests/bot/test_telegram.py"
+      ],
+      "worker_agent_id": "a31996e08f3818875",
+      "integration_sha": "62d8972ac6edfff3c2455933d863e968602e786c",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -186,6 +209,69 @@
       "from": "planned",
       "to": "assigned",
       "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:59:36Z",
+      "subject": "sessions",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:59:37Z",
+      "subject": "sessions",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:59:50Z",
+      "subject": "telegram",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:06:00Z",
+      "subject": "telegram",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:06:01Z",
+      "subject": "telegram",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:07:57Z",
+      "subject": "rework-card-end",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:10:50Z",
+      "subject": "rework-card-end",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:10:51Z",
+      "subject": "rework-card-end",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T22:13:03Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
     }
   ],
   "show": {
