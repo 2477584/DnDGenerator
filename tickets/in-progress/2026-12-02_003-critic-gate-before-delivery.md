@@ -76,3 +76,4 @@ PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-casc
 - 2026-12-02T21:54 UTC — critic-gate merged→reviewed
 - 2026-12-02T21:54 UTC — rework-review1 merged→reviewed
 - 2026-12-02T21:54 UTC — card review→qa
+- 2026-12-02T21:55 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-003-critic-gate-before-delivery-qa (2026-12-02-003-critic-gate-before-delivery-qa)
