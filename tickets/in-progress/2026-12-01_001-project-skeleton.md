@@ -3,13 +3,13 @@ id: "001"
 title: "Project skeleton: profile, code skeleton, test harness, Dockerfile"
 title_ru: "Каркас проекта: профиль, скелет кода, тесты, Dockerfile"
 type: feature
-status: partly-done
+status: in-progress
 priority: P1
 complexity: medium
 danger: none
 component: core
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 ✨ фича · сложность: средняя · опасность: нет · P1
 
@@ -55,3 +55,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-01T23:20 UTC — owner authorized a one-time bootstrap push of current main/dev to the new private GitHub repo (msg 14852, «Выбрано: 1: Да, один раз»); afterwards only the regular publish path.
 - 2026-12-01T23:30 UTC — owner authorized overwriting the existing history of the GitHub repo DnDGenerator without a backup copy (msg 14865, «Выбрано: 3: Затереть без копии»).
 - 2026-12-01T23:57 UTC — card plan→parked
+- 2026-12-02T06:35 UTC — card parked→plan
