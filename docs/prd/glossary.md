@@ -136,6 +136,8 @@
 - **канон мастера** — proposed; meaning to be given by the owner
 - **перегенерация** — proposed; meaning to be given by the owner
 - **документ-страница** — proposed; meaning to be given by the owner
+- **диалог уточнения** — proposed; meaning to be given by the owner
+- **режим соавторства** — proposed; meaning to be given by the owner
 
 **Своих слов сюда не носим.** Термины свода берутся из речи владельца; придумать слово самому и понести
 его на подтверждение — значит переложить свою работу на него. Если нужного слова нет, место
