@@ -83,3 +83,6 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-02T07:08 UTC — card qa→deploy-dev
 - 2026-12-02T07:08 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-02T07:08 UTC — card post-deploy-qa→done
+- 2026-12-02T07:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton
+- 2026-12-02T07:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton-rev
+- 2026-12-02T07:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton-qa
