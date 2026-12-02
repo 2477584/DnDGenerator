@@ -17,7 +17,7 @@ updated: 2026-12-02
 
 ## Summary
 
-The critic stands before delivery and before truth. Every generated part (candidate truth) is checked by the critic with its full context before the master sees it and before it is recorded as truth. Objections → automatic repeat naming the places to fix → the critic checks again. This loop is truth forming during generation, separate from the master's own correction attempts (critic.md, 14626). Owner words: 15394, 15420, 15429, 15436. Code goes into C2.
+The critic stands before delivery and before truth. Every generated part (candidate truth) is checked by the critic with its full context before the master sees it and before it is recorded as truth. Objections → automatic repeat naming the places to fix → the critic checks again. This loop is truth forming during generation, separate from the master's own correction attempts (critic.md, 14626). Owner words: 15394, 15420, 15429, 15436, 15444. This card also builds the critic gate in code.
 
 ## Context / Motivation
 
@@ -37,7 +37,7 @@ Store-writer drafts the PRD change on coherence-laws/critic.md and coherence-law
 
 ## Requirements
 
-Acceptance: the PRD states these four rules as owner-confirmed (msgs 15394, 15420), with no contradiction left in coherence-laws/critic.md or coherence-laws/truth-cascade.md. Code is in C2, not this card.
+Acceptance: the PRD states these four rules as owner-confirmed (msgs 15394, 15420), with no contradiction left in coherence-laws/critic.md or coherence-laws/truth-cascade.md (done: store 9907d51, 14375c7). The critic gate is built on card 005's CheckGate: every generated part passes the critic before it becomes truth; on objections the part is redone automatically up to max_repeats times (a setting, default 2, owner msg 15444); the pipeline honours ExecutionPolicy.critic_enabled and max_repeats.
 
 ## Open Questions
 
@@ -45,11 +45,11 @@ Closed: the critic checks generated content only, not the bot's service phrases 
 
 ## Priority Rationale
 
-C2 builds the critic against this rule.
+The critic gate is built in this card, on card 005's CheckGate.
 
 ## Related
 
-PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-cascade.md. Code: C2.
+PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-cascade.md. Code: this card (plan a4c8d32, WP critic-gate).
 
 ## Activity Log
 - 2026-12-02T15:35 UTC — PRD written (store 9907d51, review PLAN_REVIEW-1796225547-2176117); summary, rule 2 and open questions updated to leo-architect's wording.
@@ -60,3 +60,4 @@ PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-casc
 - 2026-12-02T21:32 UTC — card prd-written→todo
 - 2026-12-02T21:32 UTC — card todo→plan
 - 2026-12-02T21:35 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-003-critic-gate-before-delivery (2026-12-02-003-critic-gate-before-delivery)
+- 2026-12-02T21:40 UTC — scope text updated on leo-architect's word: the code part moved from C2 into this card (plan a4c8d32, one WP critic-gate on card 005's CheckGate); owner answer 15444 (up to two redos) recorded.
