@@ -3,7 +3,7 @@ id: "011"
 title: "Validation accepts duplicate DocumentMark.finding_id, so one critic finding renders twice in the document"
 title_ru: "Проверка пропускает повторный номер замечания критика — замечание показывается в документе дважды"
 type: bug
-status: in-progress
+status: done
 priority: P3
 complexity: simple
 danger: none
@@ -83,3 +83,5 @@ P3: no active card depends on it; grouped with similar reports by the architect.
 - 2026-12-02T23:07 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-qa (2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-qa)
 - 2026-12-02T23:08 UTC — unique-mark reviewed→qa-passed
 - 2026-12-02T23:08 UTC — card qa→deploy-dev
+- 2026-12-02T23:08 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-02T23:08 UTC — card post-deploy-qa→done

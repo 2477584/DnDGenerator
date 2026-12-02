@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_011-validation-accepts-duplicate-documentmark-finding-id.md",
-  "state": "deploy-dev",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-02T23:08:16Z",
+  "updated_at": "2026-12-02T23:08:34Z",
   "subagents": 0,
   "wps": {
     "unique-mark": {
@@ -100,6 +100,20 @@
       "subject": "card",
       "from": "qa",
       "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:08:33Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:08:34Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],
