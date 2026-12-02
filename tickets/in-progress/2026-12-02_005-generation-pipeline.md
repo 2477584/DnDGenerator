@@ -1,0 +1,61 @@
+---
+id: "005"
+title: "Generation pipeline"
+title_ru: "Конвейер генерации"
+type: feature
+status: in-progress
+priority: P1
+complexity: complex
+danger: none
+component: core
+created: 2026-12-02
+updated: 2026-12-02
+---
+✨ фича · сложность: сложная · опасность: нет · P1
+
+# Generation pipeline
+
+## Summary
+
+Build the adventure part by part through a model seam with stub models, recording each part as truth through a check seam, and estimate cost before the run.
+
+## Context / Motivation
+
+The owner started development: «Начинай разработку» (msg 14840). Owner words on models and stubs: msgs 14743, 14783; cost decisions dated in costs.md.
+
+Retelling: card of leo-architect's start plan (brief by leo-architect, 2026-12-02); classified edit by leo-architect: every PRD node it touches is confirmed, no open questions.
+
+## Proposed Solution
+
+Per the architect's work packages.
+
+## Requirements
+
+- Functional: per Acceptance below.
+- Non-functional: all tests offline; no model calls, no spending.
+- Dependencies: card 2026-12-02_004-adventure-model-truth-cascade.
+
+Acceptance:
+1. Generator implementation of the contract's generate/regenerate: parts are produced top-down (world map → regions → locations → sub-locations → quests → characters, combats, items, events), each from its spec input and the nearest level's truth.
+2. Text and image generation go through a model seam; only stub models in this card (no network, no spend).
+3. Every part passes a check seam before it is recorded as truth; the default check accepts as is (card 003 plugs the critic in here).
+4. Images: location image by default, others only on the master's request.
+5. Cost estimate before the run, per costs.md (advance estimate, rounding up, markup; a ceiling per generation, not a hard runtime cut). Prices are configuration; no invented price values.
+6. Narrow offline tests green.
+
+## Open Questions
+
+None yet.
+
+## Priority Rationale
+
+Critical path to the first working version (leo-architect).
+
+## Related
+
+PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/truth-cascade.md, docs/prd/boundaries/costs.md, docs/prd/user-and-value/money.md, docs/prd/coherence-laws/critic.md. Depends on: card 2026-12-02_004-adventure-model-truth-cascade.
+
+## Activity Log
+- 2026-12-02T15:40 UTC — filed in `todo` from leo-architect's intake brief; classified edit by leo-architect.
+- 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
+- 2026-12-02T15:39 UTC — card todo→plan
