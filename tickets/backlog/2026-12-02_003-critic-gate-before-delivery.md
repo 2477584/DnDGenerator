@@ -17,7 +17,7 @@ updated: 2026-12-02
 
 ## Summary
 
-PRD change: every generated text passes the critic before delivery and before it becomes truth; at most one automatic repeat. Code goes into C2.
+The critic stands before delivery and before truth. Every generated part (candidate truth) is checked by the critic with its full context before the master sees it and before it is recorded as truth. Objections → automatic repeat naming the places to fix → the critic checks again. This loop is truth forming during generation, separate from the master's own correction attempts (critic.md, 14626). Owner words: 15394, 15420, 15429, 15436. Code goes into C2.
 
 ## Context / Motivation
 
@@ -31,7 +31,7 @@ Retelling: the first part of msg 15394 (model choice) is not in this card. «т�
 
 Store-writer drafts the PRD change on coherence-laws/critic.md and coherence-laws/truth-cascade.md, per leo-architect's brief:
 1. Every generated text is checked with its context by the critic before it reaches the user; at least one critic check.
-2. Critic accepts → delivered as is; critic objects → one repeat request naming the places to fix → critic checks once more → no further automatic repeats (limit 1 for now; automatic repeat only, the master's own attempts unchanged).
+2. Automatic repeats per part: at most N, then the critic checks the result; N pending owner answer 15444 (A: 2, B: 1). N is a setting. What still fails after N goes the existing road: shown to the master before delivery, then marks in the document.
 3. A text becomes truth only after the critic's pass; nothing is recorded as truth straight from the model.
 4. Whatever is still contradictory goes the existing road in critic.md (shown to the master before delivery, then marked in the document).
 
@@ -41,7 +41,7 @@ Acceptance: the PRD states these four rules as owner-confirmed (msgs 15394, 1542
 
 ## Open Questions
 
-Scope of «every message to the user»: only generated adventure content, or also the bot's own dialogue (asked of the owner).
+Closed: the critic checks generated content only, not the bot's service phrases (15429, ruling by leo-architect). Open: repeat count N (15444).
 
 ## Priority Rationale
 
@@ -52,5 +52,7 @@ C2 builds the critic against this rule.
 PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-cascade.md. Code: C2.
 
 ## Activity Log
+- 2026-12-02T15:35 UTC — PRD written (store 9907d51, review PLAN_REVIEW-1796225547-2176117); summary, rule 2 and open questions updated to leo-architect's wording.
 - 2026-12-02T15:25 UTC — filed in `backlog` on the owner's words (msgs 15394, 15420); classified product/compact by leo-architect.
 - 2026-12-02T15:23 UTC — card classified:product by leo-architect: Adds the owner's critic-before-delivery and one-repeat rules to the PRD
+- 2026-12-02T15:34 UTC — card prd-draft→prd-written

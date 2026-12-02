@@ -1,11 +1,43 @@
 {
   "v": 1,
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:25:49Z",
+  "updated_at": "2026-12-02T15:33:03Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "contract": {
+      "state": "assigned",
+      "admitted": true,
+      "files": [
+        "src/dnd_creator/domain/__init__.py",
+        "src/dnd_creator/domain/result.py",
+        "src/dnd_creator/domain/model.py",
+        "src/dnd_creator/domain/truth.py",
+        "src/dnd_creator/domain/generator.py",
+        "src/dnd_creator/domain/fixtures.py",
+        "tests/domain/__init__.py",
+        "tests/domain/test_contract.py",
+        "src/dnd_creator/domain/validate.py"
+      ]
+    },
+    "cascade": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/truth.py",
+        "tests/domain/test_cascade.py"
+      ]
+    },
+    "validate": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/validate.py",
+        "tests/domain/test_validate.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
@@ -28,6 +60,20 @@
       "from": "todo",
       "to": "plan",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:31:26Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:31:38Z",
+      "subject": "contract",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
     }
   ],
   "show": {

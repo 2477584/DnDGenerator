@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
-  "state": "prd-draft",
+  "state": "prd-written",
   "prd_flow": true,
-  "updated_at": "2026-12-02T15:24:04Z",
+  "updated_at": "2026-12-02T15:34:05Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -16,7 +16,13 @@
         "docs/prd/coherence-laws/truth-cascade.md"
       ],
       "at": "2026-12-02T15:23:55Z"
-    }
+    },
+    "review": {
+      "invocation_id": "PLAN_REVIEW-1796225547-2176117",
+      "artifact_sha256": "e44fedc675a2cc487f1dbb206bc95d5499ca09f73769de8329578683734a455a",
+      "at": "2026-12-02T15:33:56Z"
+    },
+    "store_commit": "9907d51"
   },
   "show": {
     "value": "no",
@@ -24,7 +30,16 @@
     "reason": "PRD text only; code in C2"
   },
   "question": {
-    "message_id": 15423,
+    "message_id": 15444,
     "urgent": true
-  }
+  },
+  "history": [
+    {
+      "at": "2026-12-02T15:34:05Z",
+      "subject": "card",
+      "from": "prd-draft",
+      "to": "prd-written",
+      "by": "leo"
+    }
+  ]
 }
