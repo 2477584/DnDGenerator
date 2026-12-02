@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-01_001-project-skeleton.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-02T06:58:51Z",
+  "updated_at": "2026-12-02T07:01:42Z",
   "subagents": 0,
   "wps": {
     "skeleton": {
@@ -23,14 +23,16 @@
       "repo": "primary"
     },
     "rework-identity-dockerignore": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "README.md",
         "pyproject.toml",
         "src/dnd_creator/__init__.py",
         ".dockerignore"
-      ]
+      ],
+      "integration_sha": "69784505fb9b4ee486396b5a94d700ea6b2fd6fb",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -138,6 +140,34 @@
       "subject": "card",
       "from": "review",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T06:59:10Z",
+      "subject": "rework-identity-dockerignore",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T07:00:12Z",
+      "subject": "rework-identity-dockerignore",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T07:00:13Z",
+      "subject": "rework-identity-dockerignore",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T07:01:42Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],
