@@ -3,7 +3,7 @@ id: "005"
 title: "Generation pipeline"
 title_ru: "Конвейер генерации"
 type: feature
-status: in-progress
+status: done
 priority: P1
 complexity: complex
 danger: none
@@ -129,3 +129,5 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/trut
 - 2026-12-02T17:43 UTC — rework-card-end reviewed→qa-passed
 - 2026-12-02T17:43 UTC — rework-sprint-review reviewed→qa-passed
 - 2026-12-02T17:43 UTC — card qa→deploy-dev
+- 2026-12-02T17:44 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-02T17:44 UTC — card post-deploy-qa→done

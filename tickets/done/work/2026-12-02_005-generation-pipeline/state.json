@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_005-generation-pipeline.md",
-  "state": "deploy-dev",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-02T17:43:52Z",
+  "updated_at": "2026-12-02T17:44:19Z",
   "subagents": 0,
   "wps": {
     "seams": {
@@ -560,6 +560,20 @@
       "subject": "card",
       "from": "qa",
       "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:44:18Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T17:44:19Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],
