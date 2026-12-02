@@ -1,0 +1,58 @@
+---
+id: "006"
+title: "Telegram bot: transport, sessions, primary survey, document delivery"
+title_ru: "Телеграм-бот: связь, сессии, первичный опрос, выдача документа"
+type: feature
+status: todo
+priority: P1
+complexity: complex
+danger: sensitive
+component: core
+created: 2026-12-02
+updated: 2026-12-02
+---
+✨ фича · сложность: сложная · опасность: чувствительно · P1
+
+# Telegram bot: transport, sessions, primary survey, document delivery
+
+## Summary
+
+The master talks to the bot, answers the primary survey, and receives the adventure document as a file.
+
+## Context / Motivation
+
+The owner started development: «Начинай разработку» (msg 14840). Owner words on the channel: msgs 14788, 14791 (Telegram bot).
+
+Retelling: card of leo-architect's start plan (brief by leo-architect, 2026-12-02); classified edit by leo-architect: every PRD node it touches is confirmed, no open questions.
+
+## Proposed Solution
+
+Per the architect's work packages.
+
+## Requirements
+
+- Functional: per Acceptance below.
+- Non-functional: all tests offline; no model calls, no spending.
+- Dependencies: card 2026-12-02_004-adventure-model-truth-cascade.
+
+Acceptance:
+1. Bot over the Telegram Bot API (dev token in creds/.env.telegram-dev-bot via cred.sh; never in the repo).
+2. Per-user session with save of an abandoned survey (input.md) and bounded retention. Reuse the legacy session/dedup/cancel ideas only (materials/legacy/serj-dnd-creator/repo/bot).
+3. The primary survey collects the volume parameters derived from the adventure's composition (no reward-level question) into the contract's AdventureSpec.
+4. Calls generate (C2 or the stub) and sends the rendered document as a file through a render seam (stub until C4).
+5. Offline tests with the Telegram API stubbed.
+
+## Open Questions
+
+None yet.
+
+## Priority Rationale
+
+Critical path to the first working version (leo-architect).
+
+## Related
+
+PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialogue/input.md, docs/prd/what-is-generated/document.md. Depends on: card 2026-12-02_004-adventure-model-truth-cascade.
+
+## Activity Log
+- 2026-12-02T15:40 UTC — filed in `todo` from leo-architect's intake brief; classified edit by leo-architect.
