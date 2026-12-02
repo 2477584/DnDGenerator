@@ -73,3 +73,7 @@ P3: no active card depends on it; grouped with similar reports by the architect.
 - 2026-12-02T22:53 UTC — card todo→plan
 - 2026-12-02T22:58 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id (2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id)
 - 2026-12-02T22:58 UTC — card plan→waves
+- 2026-12-02T22:59 UTC — unique-mark planned→assigned
+- 2026-12-02T23:02 UTC — unique-mark assigned→ready
+- 2026-12-02T23:02 UTC — unique-mark ready→merged
+- 2026-12-02T23:05 UTC — card waves→review
