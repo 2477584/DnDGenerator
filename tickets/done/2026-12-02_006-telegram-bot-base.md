@@ -116,3 +116,6 @@ PRD nodes: docs/prd/control-and-dialogue/channel.md, docs/prd/control-and-dialog
 - 2026-12-02T22:50 UTC — card qa→deploy-dev
 - 2026-12-02T22:50 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-02T22:50 UTC — card post-deploy-qa→done
+- 2026-12-02T22:50 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-006-telegram-bot-base
+- 2026-12-02T22:50 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-006-telegram-bot-base-rev
+- 2026-12-02T22:50 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-006-telegram-bot-base-qa
