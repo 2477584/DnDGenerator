@@ -63,3 +63,9 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T15:26 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade (2026-12-02-004-adventure-model-truth-cascade)
 - 2026-12-02T15:31 UTC — card plan→waves
 - 2026-12-02T15:31 UTC — contract planned→assigned
+- 2026-12-02T15:37 UTC — contract assigned→ready
+- 2026-12-02T15:37 UTC — contract ready→merged
+- 2026-12-02T15:37 UTC — cascade planned→assigned
+- 2026-12-02T15:42 UTC — cascade assigned→ready
+- 2026-12-02T15:42 UTC — cascade ready→merged
+- 2026-12-02T15:42 UTC — validate planned→assigned
