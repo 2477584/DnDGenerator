@@ -251,7 +251,7 @@ class StubCritic:
         match candidate.part:
             case WorldMap() | BestiaryEntry():
                 return Ok(())
-            case part if self.marker in part.description.functional_master.text:
+            case part if (piece := part.description.functional_master) is not None and self.marker in piece.text:
                 return Ok((Finding(
                     id=f"critic:{part.id}",
                     target=MarkTarget(part.id, None),
