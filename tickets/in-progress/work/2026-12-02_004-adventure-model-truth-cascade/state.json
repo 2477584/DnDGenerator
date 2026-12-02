@@ -3,7 +3,7 @@
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:44:27Z",
+  "updated_at": "2026-12-02T15:48:53Z",
   "subagents": 0,
   "wps": {
     "contract": {
@@ -42,15 +42,21 @@
       "repo": "primary"
     },
     "validate": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "src/dnd_creator/domain/validate.py",
         "tests/domain/test_validate.py",
         "tests/domain/test_contract.py",
         "src/dnd_creator/domain/generator.py",
-        "src/dnd_creator/domain/__init__.py"
-      ]
+        "src/dnd_creator/domain/__init__.py",
+        "src/dnd_creator/domain/model.py"
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-02_004-adventure-model-truth-cascade/validate-tests.txt",
+      "sha": "1e206775ab1fb2397fcf060a68d6257f91dbf7c2",
+      "integration_sha": "1e206775ab1fb2397fcf060a68d6257f91dbf7c2",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -130,6 +136,20 @@
       "subject": "validate",
       "from": "planned",
       "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:47:32Z",
+      "subject": "validate",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T15:47:33Z",
+      "subject": "validate",
+      "from": "ready",
+      "to": "merged",
       "by": "task-manager"
     }
   ],

@@ -14,6 +14,7 @@ from dnd_creator.domain.model import (
     AdventureSpec,
     Audience,
     BestiaryEntry,
+    Canon,
     Character,
     CharacterScope,
     Combat,
@@ -59,20 +60,21 @@ from dnd_creator.domain.truth import (
     TruthCluster,
     TruthException,
     TruthItem,
+    TruthResolver,
     effective_truth,
     quest_truth,
 )
 from dnd_creator.domain.validate import Violation, ViolationCode, validate
 
 __all__ = [
-    "Adventure", "AdventureId", "AdventureSpec", "Audience", "BestiaryEntry", "CascadeError",
+    "Adventure", "AdventureId", "AdventureSpec", "Audience", "BestiaryEntry", "Canon", "CascadeError",
     "CascadeErrorCode", "Character", "CharacterScope", "Combat", "ContentPiece", "CriticReview",
     "Description", "DocumentMark", "Err", "Event", "ExceptionSource", "Finding", "FindingAxis",
     "GenerationError", "Generator", "ImageSlot", "Item", "LevelId", "Location", "LocationCharacteristic", "LocationKind",
     "MarkTarget", "NodeInput", "NodeMode", "Ok", "OrderType", "Origin", "Part", "PartId", "PartOrder",
     "Quest", "QuestRole", "QuestTruth", "RefinementDepth", "Region", "Register", "ResolvedItem",
     "ResolvedTruth", "Result", "Road", "Slot", "StubGenerator", "TruthCluster", "TruthException",
-    "TruthItem", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
+    "TruthItem", "TruthResolver", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
     "contradiction_adventure", "divergent_quest_locations_adventure", "effective_truth",
     "explicit_zero_order_adventure", "quality_finding_adventure", "quest_truth", "validate",
     "wish_canon_conflict_adventure",

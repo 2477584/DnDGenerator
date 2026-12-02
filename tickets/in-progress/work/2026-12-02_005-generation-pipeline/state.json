@@ -3,12 +3,12 @@
   "card": "2026-12-02_005-generation-pipeline.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T15:44:49Z",
+  "updated_at": "2026-12-02T15:46:46Z",
   "subagents": 0,
   "wps": {
     "seams": {
-      "state": "planned",
-      "admitted": false,
+      "state": "assigned",
+      "admitted": true,
       "files": [
         "src/dnd_creator/generation/__init__.py",
         "src/dnd_creator/generation/ports.py",
@@ -72,6 +72,13 @@
       "from": "plan",
       "to": "waves",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T15:45:22Z",
+      "subject": "seams",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
     }
   ],
   "show": {

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Превью: документ приключения</title>
+<style>
+body{font-family:Georgia,serif;max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#222}
+nav{border:1px solid #ccc;padding:.5rem 1rem;background:#fafafa}
+nav ul{list-style:none;padding-left:1rem;margin:.2rem 0}
+section.part{border-top:1px solid #ddd;margin-top:1.5rem;padding-top:.5rem}
+dl{display:grid;grid-template-columns:12rem 1fr;gap:.2rem .8rem}dt{color:#666}
+.piece{padding:.4rem .7rem;margin:.4rem 0;border-left:4px solid #6a9}
+.piece.master{border-left-color:#a55;background:#fbf3f3}
+.piece h4{margin:0;font-size:.8rem;text-transform:uppercase;color:#666}
+.mark{background:#fff3cd;border:1px solid #e0b000;padding:.3rem .6rem;margin:.4rem 0}
+.truth{background:#f1f5fb;padding:.4rem .7rem}
+.img{border:1px dashed #999;padding:1.5rem;text-align:center;color:#888}
+</style></head><body>
+<p><em>Превью для владельца: так будет выглядеть документ. Содержание — условный пример, не настоящая генерация.</em></p>
+<h1>Приключение: Звёздный культ Эльдариона</h1>
+<nav><strong>Оглавление</strong>
+<ul><li><a href="#p-world-1">Карта мира</a>
+ <details open><summary><a href="#p-region-1">Регион: Лунные леса</a></summary>
+  <ul><li><details open><summary><a href="#p-location-1">Город Эльдарион</a></summary>
+     <ul><li><a href="#p-sub_location-1">Таверна «Серебряный лист»</a></li></ul></details></li>
+   <li><a href="#p-location-2">Руины обсерватории</a></li></ul></details></li>
+ <li>Квесты: <a href="#p-quest-1">Погасшая звезда</a></li>
+ <li>Персонажи: <a href="#p-character-1">Верховная жрица Аэлин</a></li>
+ <li>Бои · Бестиарий · Предметы · События</li></ul></nav>
+
+<section class="part" id="p-location-1"><h2>Город Эльдарион</h2>
+<div class="img">[Изображение локации — появится, когда будут подключены модели]</div>
+<dl><dt>Вид</dt><dd>Поселение</dd><dt>Вес</dt><dd>3</dd><dt>Регион</dt><dd><a href="#p-region-1">Лунные леса</a></dd>
+<dt>Персонажи</dt><dd><a href="#p-character-1">Верховная жрица Аэлин</a></dd><dt>Квесты</dt><dd><a href="#p-quest-1">Погасшая звезда</a></dd></dl>
+<div class="truth"><strong>Истина этого уровня:</strong> живут только эльфы; правят маги; культ звёзд.</div>
+<div class="piece"><h4>Для игроков · образ</h4>Белые башни среди вековых дубов, ночью улицы светятся серебром.</div>
+<div class="piece"><h4>Для игроков · устройство</h4>Рынок у главной площади, храм на холме.</div>
+<div class="piece master"><h4>Только для мастера · образ</h4>Город держится на страхе перед угасанием звёзд.</div>
+<div class="piece master"><h4>Только для мастера · устройство</h4>Под храмом скрытый вход в катакомбы культа.</div>
+<div class="mark"><strong>Противоречие:</strong> в описании для игроков сказано «другого входа в храм нет», а запись мастера знает скрытый вход.</div>
+</section>
+
+<section class="part" id="p-sub_location-1"><h2>Таверна «Серебряный лист»</h2>
+<dl><dt>Находится в</dt><dd><a href="#p-location-1">Город Эльдарион</a></dd><dt>Вес</dt><dd>1</dd></dl>
+<div class="truth"><strong>Исключение, заявленное мастером:</strong> здесь работает НПС-гном.</div>
+<div class="piece"><h4>Для игроков · образ</h4>Низкие потолки, запах мёда и смолы.</div>
+<div class="piece master"><h4>Только для мастера · устройство</h4>Хозяин-гном — осведомитель культа.</div>
+</section>
+</body></html>

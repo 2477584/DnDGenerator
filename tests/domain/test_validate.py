@@ -6,6 +6,7 @@ import pytest
 from dnd_creator import domain
 from dnd_creator.domain import (
     Adventure,
+    Canon,
     ContentPiece,
     CriticReview,
     Description,
@@ -141,6 +142,10 @@ CASES: dict[str, tuple[Callable[[], Adventure], str]] = {
         lambda: replace(_base(), spec=replace(_base().spec, wishes=(Wish("w", PartId("ghost"), "t"),))),
         "dangling_ref",
     ),
+    "canon target missing": (
+        lambda: replace(_base(), spec=replace(_base().spec, canon=(Canon("c", PartId("ghost"), "t"),))),
+        "dangling_ref",
+    ),
     "node input missing": (
         lambda: replace(
             _base(), spec=replace(_base().spec, node_inputs=(NodeInput(PartId("ghost"), NodeMode.AUTO, None, None),))
@@ -260,3 +265,8 @@ def test_region_cluster_parent_is_world() -> None:
 
 def test_region_type_is_exported() -> None:
     assert Region is domain.Region
+
+
+def test_resolving_and_world_wide_canon_is_valid() -> None:
+    canon = (Canon("c-town", TOWN, "The town never sleeps."), Canon("c-world", None, "Magic is rare."))
+    assert validate(replace(_base(), spec=replace(_base().spec, canon=canon))) == ()

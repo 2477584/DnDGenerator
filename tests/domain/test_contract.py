@@ -134,3 +134,10 @@ def test_everything_public_is_exported() -> None:
     assert sorted(domain.__all__) == sorted(set(domain.__all__))
     for name in domain.__all__:
         assert hasattr(domain, name)
+
+
+def test_canon_is_kept_apart_from_wishes() -> None:
+    spec = domain.base_spec()
+    assert spec.canon == ()
+    canon = domain.Canon("c", None, "Magic is rare.")
+    assert domain.AdventureSpec(spec.language, spec.order, canon=(canon,)).canon == (canon,)
