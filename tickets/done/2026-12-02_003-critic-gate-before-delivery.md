@@ -82,3 +82,6 @@ PRD nodes: docs/prd/coherence-laws/critic.md, docs/prd/coherence-laws/truth-casc
 - 2026-12-02T21:57 UTC — card qa→deploy-dev
 - 2026-12-02T21:57 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-02T21:57 UTC — card post-deploy-qa→done
+- 2026-12-02T21:57 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-003-critic-gate-before-delivery
+- 2026-12-02T21:57 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-003-critic-gate-before-delivery-rev
+- 2026-12-02T21:57 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-003-critic-gate-before-delivery-qa
