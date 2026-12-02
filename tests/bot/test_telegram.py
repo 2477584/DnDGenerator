@@ -296,7 +296,7 @@ def test_failed_reply_is_logged_once_with_chat_ref_and_not_acked(caplog: pytest.
     assert flow.delivered_to == []
 
 
-def test_rejected_delivery_ack_is_a_warning(caplog: pytest.LogCaptureFixture) -> None:
+def test_rejected_delivery_ack_is_logged_by_flow_not_adapter(caplog: pytest.LogCaptureFixture) -> None:
     adapter, _, flow = _adapter((Document("adventure.html", "<html/>", "doc-1"),))
 
     async def stale(chat_key: str, doc_id: str) -> Result[None, str]:
@@ -305,7 +305,7 @@ def test_rejected_delivery_ack_is_a_warning(caplog: pytest.LogCaptureFixture) ->
     flow.delivered = stale  # type: ignore[method-assign]
     with caplog.at_level(logging.DEBUG):
         asyncio.run(adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1)))  # type: ignore[arg-type]
-    assert [r.levelno for r in caplog.records if r.levelno >= logging.WARNING] == [logging.WARNING]
+    assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
 
 
 def test_filter_never_raises_and_drops_unformattable_content() -> None:
@@ -341,7 +341,7 @@ def test_start_generation_sends_notice_then_runs_generation_in_background() -> N
         await adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1))  # type: ignore[arg-type]
         assert [kind for kind, _ in bot.sent] == ["message"]
         gate.set()
-        await adapter.drain()
+        await adapter.drain(5)
         assert [kind for kind, _ in bot.sent] == ["message", "document"]
         assert flow.delivered_to == [("42", "doc-9")]
 
@@ -361,7 +361,52 @@ def test_failed_start_notice_still_runs_generation() -> None:
 
         flow.generate = generate  # type: ignore[attr-defined]
         await adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1))  # type: ignore[arg-type]
-        await adapter.drain()
+        await adapter.drain(5)
         assert started == ["42"]
 
     asyncio.run(go())
+
+
+def test_drain_is_bounded_and_cancels_stalled_generation() -> None:
+    from dnd_creator.bot.flow import StartGeneration
+
+    async def go() -> None:
+        adapter, _, flow = _adapter((StartGeneration("42"),))
+        cancelled = asyncio.Event()
+
+        async def stalled(chat_key: str) -> tuple[Outgoing, ...]:
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+            return ()
+
+        flow.generate = stalled  # type: ignore[attr-defined]
+        await adapter.on_message(FakeMessage(FakeChat(42), "go"), FakeUpdate(1))  # type: ignore[arg-type]
+        await asyncio.wait_for(adapter.drain(0.05), timeout=2)
+        assert cancelled.is_set()
+
+    asyncio.run(go())
+
+
+def test_generation_task_crash_logged_as_class_and_chat_ref(caplog: pytest.LogCaptureFixture) -> None:
+    from dnd_creator.bot.flow import StartGeneration, chat_ref
+
+    raw_chat = 555000222
+
+    async def go() -> None:
+        adapter, _, flow = _adapter((StartGeneration(str(raw_chat)),))
+
+        async def crashing(chat_key: str) -> tuple[Outgoing, ...]:
+            raise RuntimeError(f"port blew up for chat {raw_chat}")
+
+        flow.generate = crashing  # type: ignore[attr-defined]
+        await adapter.on_message(FakeMessage(FakeChat(raw_chat), "go"), FakeUpdate(1))  # type: ignore[arg-type]
+        await adapter.drain(5)
+
+    with caplog.at_level(logging.DEBUG):
+        asyncio.run(go())
+    errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert len(errors) == 1
+    assert "RuntimeError" in errors[0] and chat_ref(str(raw_chat)) in errors[0]
+    assert str(raw_chat) not in caplog.text and "blew up" not in caplog.text

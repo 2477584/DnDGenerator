@@ -24,7 +24,7 @@ class Clock:
 
 
 def _session(stage: Stage = Stage.SURVEY) -> Session:
-    return Session(stage, SurveyState())
+    return Session(stage, SurveyState("s1"))
 
 
 def _open(path: Path, clock: Clock, days: int = 90) -> SqliteSessionStore:

@@ -666,3 +666,26 @@ def test_go_claims_generation_and_returns_start_marker_without_generating() -> N
         assert len(h.generator.specs) == 1
 
     run(go())
+
+
+def test_delivery_ack_store_failure_is_error_and_stale_ack_is_warning(caplog) -> None:  # type: ignore[no-untyped-def]
+    import logging
+
+    async def go() -> None:
+        h = make()
+        quote = await to_quote(h)
+        doc = (await h.send(button=buttons(quote)[texts.BTN_GO]))[-1]
+        assert isinstance(doc, Document)
+        with caplog.at_level(logging.WARNING, logger="dnd_creator.bot.flow"):
+            assert isinstance(await h.flow.delivered(CHAT, "other-doc"), Err)
+            assert [r.levelno for r in caplog.records] == [logging.WARNING]
+            caplog.clear()
+
+            async def failing_save(chat_key: str, session: Session) -> Result[None, str]:
+                return Err("disk full")
+
+            h.store.save = failing_save  # type: ignore[method-assign]
+            assert isinstance(await h.flow.delivered(CHAT, doc.doc_id), Err)
+            assert [r.levelno for r in caplog.records] == [logging.ERROR]
+
+    run(go())

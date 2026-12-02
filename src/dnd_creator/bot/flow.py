@@ -132,7 +132,7 @@ class Session:
 
 
 def _new_session() -> Session:
-    return Session(Stage.SURVEY, SurveyState(survey_id=uuid.uuid4().hex[:12]))
+    return Session(Stage.SURVEY, SurveyState(uuid.uuid4().hex[:12]))
 
 
 def _question(survey: SurveyState) -> Text:
@@ -231,9 +231,12 @@ class Flow:
         async with self._store.locked(chat_key):
             match await self._load(chat_key):
                 case Ok(Session(stage=Stage.READY) as session) if session.doc_id == doc_id:
-                    return await self._store.save(
+                    saved = await self._store.save(
                         chat_key, replace(session, stage=Stage.DELIVERED, html=None, doc_id=None),
                     )
+                    if isinstance(saved, Err):
+                        log.error("delivery save failed for %s: %s", chat_ref(chat_key), saved.error)
+                    return saved
                 case Ok(_):
                     log.warning("stale delivery ack ignored for %s", chat_ref(chat_key))
                     return Err("no ready document with this id")
