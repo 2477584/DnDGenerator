@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_004-adventure-model-truth-cascade.md",
-  "state": "review",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-02T16:22:59Z",
+  "updated_at": "2026-12-02T16:30:36Z",
   "subagents": 0,
   "wps": {
     "contract": {
-      "state": "merged",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/__init__.py",
@@ -27,7 +27,7 @@
       "repo": "primary"
     },
     "cascade": {
-      "state": "merged",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/truth.py",
@@ -42,7 +42,7 @@
       "repo": "primary"
     },
     "validate": {
-      "state": "merged",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/validate.py",
@@ -59,7 +59,7 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "merged",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/model.py",
@@ -281,6 +281,90 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:27:56Z",
+      "subject": "contract",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:27:56Z",
+      "subject": "cascade",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:27:57Z",
+      "subject": "validate",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:27:57Z",
+      "subject": "rework-review1",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:28:07Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:29:45Z",
+      "subject": "contract",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:29:46Z",
+      "subject": "cascade",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:29:46Z",
+      "subject": "validate",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:29:46Z",
+      "subject": "rework-review1",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T16:30:35Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:30:35Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T16:30:36Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],

@@ -56,3 +56,4 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 
 ## Activity Log
 - 2026-12-02T15:40 UTC — filed in `backlog` from leo-architect's intake brief; classified edit by leo-architect.
+- 2026-12-02T16:55 UTC — Note from card 005 review: the FROZEN node mode is not honoured by regenerate and re-check; this card must honour it.
