@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 from dataclasses import dataclass, replace
@@ -144,6 +145,10 @@ def _document(session: Session) -> Document:
     return Document(texts.DOCUMENT_FILENAME, session.html)
 
 
+def _chat_ref(chat_key: str) -> str:
+    return hashlib.sha256(chat_key.encode()).hexdigest()[:12]
+
+
 class Flow:
     def __init__(
         self,
@@ -188,7 +193,7 @@ class Flow:
                 updated, out = await self._step(session, incoming)
             saved = await (self._store.delete(chat_key) if updated is None else self._store.save(chat_key, updated))
             if isinstance(saved, Err):
-                log.error("session save failed for %s: %s", chat_key, saved.error)
+                log.error("session save failed for %s: %s", _chat_ref(chat_key), saved.error)
                 return (Text(texts.STORE_FAILED),)
         if launch:
             assert updated is not None
@@ -219,9 +224,11 @@ class Flow:
                     case Ok(Session(stage=Stage.GENERATING, quote=PriceQuote() as quote) as session):
                         saved = await self._store.save(chat_key, replace(session, stage=Stage.QUOTE))
                         if isinstance(saved, Err):
-                            log.error("session recovery save failed for %s: %s", chat_key, saved.error)
+                            log.error("session recovery save failed for %s: %s", _chat_ref(chat_key), saved.error)
                             continue
                         notices.append((chat_key, (_quote_message(quote, texts.RECOVERED),)))
+                    case Err(error):
+                        log.error("session recovery skipped chat %s: %s", _chat_ref(chat_key), error)
                     case _:
                         pass
         return tuple(notices)
@@ -229,7 +236,7 @@ class Flow:
     async def _load(self, chat_key: str) -> Result[Session | None, str]:
         loaded = await self._store.get(chat_key)
         if isinstance(loaded, Err):
-            log.error("session load failed for %s: %s", chat_key, loaded.error)
+            log.error("session load failed for %s: %s", _chat_ref(chat_key), loaded.error)
         return loaded
 
     async def _step(self, session: Session, incoming: Incoming) -> tuple[Session | None, tuple[Outgoing, ...]]:
@@ -332,10 +339,10 @@ class Flow:
                 case Ok(Session(stage=Stage.GENERATING) as current):
                     saved = await self._store.save(chat_key, replace(current, stage=stage, html=html))
                 case other:
-                    log.error("session for %s left generating before completion: %s", chat_key, other)
+                    log.error("session for %s left generating before completion: %s", _chat_ref(chat_key), other)
                     return (Text(texts.STORE_FAILED),)
         if isinstance(saved, Err):
-            log.error("session save after generation failed for %s: %s", chat_key, saved.error)
+            log.error("session save after generation failed for %s: %s", _chat_ref(chat_key), saved.error)
             return (Text(texts.STORE_FAILED),)
         return out
 

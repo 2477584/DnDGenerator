@@ -401,3 +401,32 @@ def test_paid_price_change_requires_new_consent() -> None:
         assert h.generator.specs == []
 
     run(go())
+
+
+def test_recover_logs_unreadable_session_hashed_and_recovers_others(caplog) -> None:  # type: ignore[no-untyped-def]
+    import hashlib
+    import logging
+
+    async def go() -> None:
+        h = make()
+        snapshot: dict[str, str] = {}
+        real_generate = h.generator.generate
+
+        async def dying_generate(spec: AdventureSpec) -> Result[Adventure, GenerationError]:
+            snapshot.update(h.store.data)
+            return await real_generate(spec)
+
+        h.generator.generate = dying_generate  # type: ignore[method-assign]
+        quote = await to_quote(h)
+        await h.send(button=buttons(quote)[texts.BTN_GO])
+        restarted = make()
+        restarted.store.data = {"broken-chat-77": "not json", **snapshot}
+        with caplog.at_level(logging.ERROR, logger="dnd_creator.bot.flow"):
+            notices = await restarted.flow.recover()
+        assert [key for key, _ in notices] == [CHAT]
+        digest = hashlib.sha256(b"broken-chat-77").hexdigest()[:12]
+        recover_lines = [r.getMessage() for r in caplog.records if "recovery" in r.getMessage()]
+        assert any(digest in line for line in recover_lines)
+        assert all("broken-chat-77" not in r.getMessage() for r in caplog.records)
+
+    run(go())
