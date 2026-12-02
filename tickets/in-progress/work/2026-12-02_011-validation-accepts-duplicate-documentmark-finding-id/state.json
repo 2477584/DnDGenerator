@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_011-validation-accepts-duplicate-documentmark-finding-id.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": false,
-  "updated_at": "2026-12-02T23:05:01Z",
+  "updated_at": "2026-12-02T23:06:53Z",
   "subagents": 0,
   "wps": {
     "unique-mark": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/validate.py",
@@ -72,6 +72,20 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:06:30Z",
+      "subject": "unique-mark",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T23:06:53Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],
