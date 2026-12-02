@@ -123,6 +123,7 @@ class _Validator:
         for label, ids in (
             ("part", (part.id for part in self.adventure.parts)),
             ("finding", findings),
+            ("mark finding", (mark.finding_id for mark in self.adventure.marks)),
             ("truth cluster", (cluster.level for cluster in self.adventure.truth)),
         ):
             for value, seen in Counter(ids).items():
