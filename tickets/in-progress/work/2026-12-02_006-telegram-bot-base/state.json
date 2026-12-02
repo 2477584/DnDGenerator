@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "card": "2026-12-02_006-telegram-bot-base.md",
+  "state": "plan",
+  "prd_flow": false,
+  "updated_at": "2026-12-02T15:44:48Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "edit: every PRD node it touches is confirmed, no open questions",
+      "nodes": [
+        "docs/prd/control-and-dialogue/channel.md",
+        "docs/prd/control-and-dialogue/input.md",
+        "docs/prd/what-is-generated/document.md"
+      ],
+      "at": "2026-12-02T15:39:36Z"
+    }
+  },
+  "task_manager": "tm-4",
+  "history": [
+    {
+      "at": "2026-12-02T15:39:36Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    }
+  ],
+  "show": {
+    "value": "yes",
+    "at": "2026-12-02T15:44:48Z",
+    "reason": "leo-architect: bot dialogue screens as a preview"
+  }
+}

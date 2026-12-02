@@ -1,0 +1,61 @@
+---
+id: "008"
+title: "HTML adventure document"
+title_ru: "HTML-документ приключения"
+type: feature
+status: in-progress
+priority: P1
+complexity: medium
+danger: none
+component: core
+created: 2026-12-02
+updated: 2026-12-02
+---
+✨ фича · сложность: средняя · опасность: нет · P1
+
+# HTML adventure document
+
+## Summary
+
+Render an Adventure into a structured HTML document for the master.
+
+## Context / Motivation
+
+The owner started development: «Начинай разработку» (msg 14840). 
+
+Retelling: card of leo-architect's start plan (brief by leo-architect, 2026-12-02); classified edit by leo-architect: every PRD node it touches is confirmed, no open questions.
+
+## Proposed Solution
+
+Per the architect's work packages.
+
+## Requirements
+
+- Functional: per Acceptance below.
+- Non-functional: all tests offline; no model calls, no spending.
+- Dependencies: card 2026-12-02_004-adventure-model-truth-cascade.
+
+Acceptance:
+1. Table of contents to full nesting depth, with navigation.
+2. All parts of one kind laid out uniformly.
+3. The players and master text pieces shown distinctly.
+4. Contradiction marks shown at their place.
+5. Image slots shown (empty placeholder while stubbed).
+6. Rendering of the contract fixtures tested offline.
+
+## Open Questions
+
+None yet.
+
+## Priority Rationale
+
+Critical path to the first working version (leo-architect).
+
+## Related
+
+PRD nodes: docs/prd/what-is-generated/document.md, docs/prd/what-is-generated/adventure.md, docs/prd/coherence-laws/critic.md. Depends on: card 2026-12-02_004-adventure-model-truth-cascade.
+
+## Activity Log
+- 2026-12-02T15:40 UTC — filed in `todo` from leo-architect's intake brief; classified edit by leo-architect.
+- 2026-12-02T15:39 UTC — card classified:edit by leo-architect: edit: every PRD node it touches is confirmed, no open questions
+- 2026-12-02T15:39 UTC — card todo→plan
