@@ -3,9 +3,24 @@
   "card": "2026-12-01_001-project-skeleton.md",
   "state": "plan",
   "prd_flow": false,
-  "updated_at": "2026-12-02T06:35:06Z",
+  "updated_at": "2026-12-02T06:35:38Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "skeleton": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "pyproject.toml",
+        "src/dnd_creator/__init__.py",
+        "src/dnd_creator/__main__.py",
+        "tests/test_package.py",
+        "Dockerfile",
+        ".dockerignore",
+        ".gitignore",
+        "README.md"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
