@@ -60,6 +60,7 @@ from dnd_creator.domain.truth import (
     TruthCluster,
     TruthException,
     TruthItem,
+    TruthResolver,
     effective_truth,
     quest_truth,
 )
@@ -73,7 +74,7 @@ __all__ = [
     "MarkTarget", "NodeInput", "NodeMode", "Ok", "OrderType", "Origin", "Part", "PartId", "PartOrder",
     "Quest", "QuestRole", "QuestTruth", "RefinementDepth", "Region", "Register", "ResolvedItem",
     "ResolvedTruth", "Result", "Road", "Slot", "StubGenerator", "TruthCluster", "TruthException",
-    "TruthItem", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
+    "TruthItem", "TruthResolver", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
     "contradiction_adventure", "divergent_quest_locations_adventure", "effective_truth",
     "explicit_zero_order_adventure", "quality_finding_adventure", "quest_truth", "validate",
     "wish_canon_conflict_adventure",
