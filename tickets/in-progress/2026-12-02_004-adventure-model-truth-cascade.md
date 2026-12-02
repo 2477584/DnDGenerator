@@ -94,3 +94,4 @@ PRD nodes: docs/prd/what-is-generated/adventure.md, docs/prd/what-is-generated/p
 - 2026-12-02T16:27 UTC — validate merged→reviewed
 - 2026-12-02T16:27 UTC — rework-review1 merged→reviewed
 - 2026-12-02T16:28 UTC — card review→qa
+- 2026-12-02T16:28 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-004-adventure-model-truth-cascade-qa (2026-12-02-004-adventure-model-truth-cascade-qa)
