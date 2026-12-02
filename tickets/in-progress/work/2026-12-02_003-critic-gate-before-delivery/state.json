@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": true,
-  "updated_at": "2026-12-02T21:45:51Z",
+  "updated_at": "2026-12-02T21:49:14Z",
   "subagents": 0,
   "wps": {
     "critic-gate": {
@@ -20,13 +20,16 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/stubs.py",
         "src/dnd_creator/generation/__init__.py",
         "tests/generation/test_critic.py"
-      ]
+      ],
+      "worker_agent_id": "aeb607d57893757c1",
+      "integration_sha": "5d6bf9fc954bad897cc3d90c621482beb1c23cdd",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -114,6 +117,34 @@
       "subject": "card",
       "from": "review",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:46:34Z",
+      "subject": "rework-review1",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:48:14Z",
+      "subject": "rework-review1",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:48:15Z",
+      "subject": "rework-review1",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T21:49:14Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],
