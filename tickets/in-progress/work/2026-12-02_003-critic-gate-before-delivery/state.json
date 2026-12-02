@@ -1,11 +1,23 @@
 {
   "v": 1,
   "card": "2026-12-02_003-critic-gate-before-delivery.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": true,
-  "updated_at": "2026-12-02T21:32:40Z",
+  "updated_at": "2026-12-02T21:35:51Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "critic-gate": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/critic.py",
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "src/dnd_creator/generation/__init__.py",
+        "tests/generation/test_critic.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "product",
@@ -49,6 +61,13 @@
       "subject": "card",
       "from": "todo",
       "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:35:51Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
       "by": "leo"
     }
   ],
