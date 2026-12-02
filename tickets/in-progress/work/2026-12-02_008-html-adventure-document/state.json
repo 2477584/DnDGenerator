@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_008-html-adventure-document.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T21:38:40Z",
+  "updated_at": "2026-12-02T21:39:31Z",
   "subagents": 0,
   "wps": {
     "renderer": {
@@ -53,6 +53,13 @@
       "subject": "card",
       "from": "parked",
       "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T21:39:29Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
       "by": "leo"
     }
   ],
