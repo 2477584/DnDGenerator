@@ -1,11 +1,20 @@
 {
   "v": 1,
   "card": "2026-12-02_011-validation-accepts-duplicate-documentmark-finding-id.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:57:44Z",
+  "updated_at": "2026-12-02T22:58:38Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "unique-mark": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/validate.py",
+        "tests/domain/test_validate.py"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
@@ -24,6 +33,13 @@
       "subject": "card",
       "from": "todo",
       "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:58:38Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
       "by": "leo"
     }
   ],

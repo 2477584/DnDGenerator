@@ -72,3 +72,4 @@ P3: no active card depends on it; grouped with similar reports by the architect.
 - 2026-12-02T22:53 UTC — card classified:edit by leo-architect: critic marks behaviour unchanged; validation rejects an inconsistent model
 - 2026-12-02T22:53 UTC — card todo→plan
 - 2026-12-02T22:58 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id (2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id)
+- 2026-12-02T22:58 UTC — card plan→waves
