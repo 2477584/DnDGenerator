@@ -146,9 +146,17 @@ def test_every_part_has_anchor_and_toc_entry() -> None:
 
 
 def test_anchor_mapping_is_safe_and_deterministic() -> None:
-    assert anchor(PartId("loc-town_1")) == "p-loc-town_1"
-    assert anchor(PartId("a b.c")) == "p-a_20b_2ec"
-    assert anchor(PartId('x"<')) == "p-x_22_3c"
+    assert anchor(PartId("loc-town_1")) == "p-loc-town_5f_1"
+    assert anchor(PartId("a b.c")) == "p-a_20_b_2e_c"
+    assert anchor(PartId('x"<')) == "p-x_22__3c_"
+
+
+def test_anchor_mapping_is_injective() -> None:
+    assert anchor(PartId("a b")) == "p-a_20_b"
+    assert anchor(PartId("a_20b")) == "p-a_5f_20b"
+    assert anchor(PartId("a b")) != anchor(PartId("a_20b"))
+    assert anchor(PartId("a_20_b")) == "p-a_5f_20_5f_b"
+    assert anchor(PartId(" 0")) != anchor(PartId("\u0200"))
 
 
 def test_all_links_resolve() -> None:

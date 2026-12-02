@@ -42,7 +42,7 @@ class RenderError:
     violations: tuple[Violation, ...] = ()
 
 
-_ANCHOR_SAFE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+_ANCHOR_SAFE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-")
 
 _PIECE_ORDER: tuple[Slot, ...] = (
     (Register.LYRICAL, Audience.PLAYERS),
@@ -82,7 +82,7 @@ section.piece.master{border-color:#a43;background:#fbefec}
 
 
 def anchor(part: PartId) -> str:
-    return "p-" + "".join(char if char in _ANCHOR_SAFE else f"_{ord(char):x}" for char in part)
+    return "p-" + "".join(char if char in _ANCHOR_SAFE else f"_{ord(char):x}_" for char in part)
 
 
 def render_html(adventure: Adventure) -> Result[str, RenderError]:
