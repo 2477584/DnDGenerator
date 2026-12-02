@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уточняющий диалог — образец</title>
+<style>
+:root{--bg:#f5f5f7;--fg:#1d1d1f;--bot:#ffffff;--me:#dcf3d4;--btn:#e8eefc;--muted:#6e6e73;--warn:#fff3cd}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--bot:#2c2c2e;--me:#264d2c;--btn:#2f3b55;--muted:#98989d;--warn:#4d4220}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:20px} h2{font-size:16px;margin-top:28px;color:var(--muted)}
+.m{border-radius:12px;padding:10px 12px;margin:8px 0;max-width:85%}
+.bot{background:var(--bot)} .me{background:var(--me);margin-left:auto}
+.warn{background:var(--warn)}
+.b{display:inline-block;background:var(--btn);border-radius:8px;padding:4px 10px;margin:4px 4px 0 0;font-size:14px}
+.note{color:var(--muted);font-size:13px}
+</style></head><body><main>
+<h1>Уточняющий диалог — как это увидит мастер</h1>
+<p class="note">Образец переписки в Telegram. Тексты примерные; модели не подключены, поэтому сам документ здесь не показан.</p>
+
+<h2>1. После первичного опроса — уточнение сверху вниз</h2>
+<div class="m bot">Опрос готов. Теперь пройдём по местам приключения сверху вниз. На каждом месте выберите, насколько глубоко его прорабатывать, — или отдайте его генератору.<br><br><b>Карта мира.</b> Как прорабатываем?<br>
+<span class="b">На откуп</span><span class="b">Всё</span><span class="b">Основные линии</span><span class="b">Ничего</span><br><span class="b">Дальше всё на откуп</span></div>
+<div class="m me">Всё</div>
+<div class="m bot">Есть пожелания к карте мира? Напишите их одним сообщением.<br><span class="b">Без пожеланий</span></div>
+<div class="m me">Хочу, чтобы мир был разделён горным хребтом на две части</div>
+<div class="m bot"><b>Регион 1.</b> Как прорабатываем?<br><span class="b">На откуп</span><span class="b">Всё</span><span class="b">Основные линии</span><span class="b">Ничего</span><br><span class="b">Дальше всё на откуп</span></div>
+<div class="m me">Основные линии</div>
+<div class="m bot">Пожелания к региону 1?<br><span class="b">Без пожеланий</span></div>
+<div class="m me">Без пожеланий</div>
+<p class="note">«Основные линии» и «Ничего» не открывают вложенные места — их проработает генератор. «Всё» открывает следующий уровень: локации региона, затем под-локации и квесты.</p>
+
+<h2>2. Пожелание противоречит правилам мира</h2>
+<div class="m me">В этой деревне живут драконы</div>
+<div class="m bot warn">Внимание: пожелание противоречит вашим правилам мира — «драконы вымерли тысячу лет назад». Оставить его как сознательное исключение или изменить?<br><span class="b">Оставить пожелание</span><span class="b">Изменить</span></div>
+<div class="m me">Оставить пожелание</div>
+
+<h2>3. Оценка и запуск — как сейчас</h2>
+<div class="m bot">Оценка: тестовый запуск без моделей, бесплатно.<br><span class="b">Да, запускать</span><span class="b">Изменить</span></div>
+<div class="m me">Да, запускать</div>
+<div class="m bot">Генерация началась. Пришлю документ, когда будет готов.</div>
+
+<h2>4. До выдачи — противоречия и попытки на поправку</h2>
+<div class="m bot">Приключение готово, но критик нашёл противоречия, которые не снялись автоматически:<br><br>1. <b>Таверна «Звезда»</b>: в описании для игроков сказано «вход один», а у мастера указан потайной второй вход и сказано, что его нет.<br>2. <b>Квест «Пропавший караван»</b>: награда противоречит правилам мира о деньгах.<br><br>Осталось попыток на поправку: 2.<br><span class="b">Исправить 1</span><span class="b">Исправить 2</span><span class="b">Выдать как есть</span></div>
+<div class="m me">Исправить 1</div>
+<div class="m bot">Исправляю…</div>
+<div class="m bot">Противоречие 1 снято. Осталось:<br>1. <b>Квест «Пропавший караван»</b>: награда противоречит правилам мира о деньгах.<br><br>Осталось попыток на поправку: 1.<br><span class="b">Исправить 1</span><span class="b">Выдать как есть</span></div>
+<div class="m me">Выдать как есть</div>
+<div class="m bot">📄 adventure.html<br><span class="note">Оставшееся противоречие помечено в документе рядом с квестом, чтобы вы были в курсе.</span></div>
+</main></body></html>
