@@ -172,7 +172,7 @@ def _committed_slots(adventure: Adventure) -> Slots:
 
 
 def _dependents(target: PartId, slots: Slots) -> tuple[PartId, ...]:
-    """Parts below target: sub-levels, parts placed in it, quests crossing it; transitive, in committed order."""
+    """Parts below target: sub-levels, parts placed in it, quests crossing it; transitive, each after its parents."""
     children: dict[PartId, list[PartId]] = {pid: [] for pid in slots}
     world = _world(slots)
     for pid, slot in slots.items():
@@ -194,7 +194,29 @@ def _dependents(target: PartId, slots: Slots) -> tuple[PartId, ...]:
             if child not in found:
                 found.add(child)
                 frontier.append(child)
-    return tuple(pid for pid in slots if pid in found)
+    return _parents_first(found, children, slots)
+
+
+def _parents_first(found: set[PartId], children: dict[PartId, list[PartId]], slots: Slots) -> tuple[PartId, ...]:
+    parents: dict[PartId, list[PartId]] = {pid: [] for pid in found}
+    for upper, kids in children.items():
+        for kid in kids:
+            if kid in found and upper in found:
+                parents[kid].append(upper)
+    ordered: list[PartId] = []
+    visited: set[PartId] = set()
+
+    def visit(pid: PartId) -> None:
+        visited.add(pid)
+        for parent in parents[pid]:
+            if parent not in visited:
+                visit(parent)
+        ordered.append(pid)
+
+    for pid in slots:
+        if pid in found and pid not in visited:
+            visit(pid)
+    return tuple(ordered)
 
 
 def _wishes(spec: AdventureSpec, pid: PartId) -> tuple[Wish, ...]:
@@ -298,7 +320,7 @@ def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure
     removed = {f.id for r in adventure.reviews if r.part == pid for f in r.findings} - kept
     revised = {e.item_key for e in candidate.exceptions}
     exceptions = tuple(e for e in adventure.exceptions if e.level != pid or e.item_key not in revised)
-    committed = replace(
+    return replace(
         adventure,
         parts=parts,
         truth=truth,
@@ -306,7 +328,6 @@ def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure
         reviews=reviews,
         marks=tuple(m for m in adventure.marks if m.finding_id not in removed),
     )
-    return committed
 
 
 def _inheriting(existing: Candidate, request: PartRequest) -> Result[Candidate, GenerationError]:

@@ -86,6 +86,12 @@ def _child_map(slots: tuple[PartSlot, ...]) -> dict[PartId, tuple[PartId, ...]]:
                 parents = (s.region,)
             case OrderType.QUEST:
                 parents = s.locations
+            case OrderType.CHARACTER if s.location is None:
+                parents = world_maps
+            case OrderType.ITEM if s.holder is None:
+                parents = world_maps
+            case OrderType.BESTIARY if not s.encountered_in:
+                parents = world_maps
             case _:
                 parents = (s.parent_location, s.location, s.holder, *s.encountered_in)
         for parent in parents:
@@ -127,10 +133,14 @@ def estimate(
     calls = generation
     if policy.master_attempts > 0:
         children = _child_map(slots)
+        locations = (OrderType.LOCATION, OrderType.SUB_LOCATION)
+        sub_locations = frozenset(s.part_id for s in slots if s.part_type is OrderType.SUB_LOCATION)
+        types = {s.part_id: s.part_type for s in slots}
 
         def correction(target: PartId) -> Calls:
             dependents = _dependents(target, children)
-            redrawn = (dependents if repeats else frozenset()) | {target}
+            inheriting = dependents & sub_locations if types[target] in locations else frozenset()
+            redrawn = (dependents if repeats else inheriting) | {target}
             return Calls(
                 part=1 + repeats + len(dependents) * repeats,
                 check=(1 + len(dependents)) * checks,

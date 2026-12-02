@@ -16,6 +16,7 @@ from dnd_creator.domain import (
     Finding,
     FindingAxis,
     Generator,
+    LevelId,
     Location,
     MarkTarget,
     NodeInput,
@@ -28,8 +29,6 @@ from dnd_creator.domain import (
     Region,
     TruthException,
     TruthItem,
-    TruthResolver,
-    LevelId,
     Wish,
     base_adventure,
     validate,
@@ -101,6 +100,29 @@ class TruthProbeModel:
         self.seen[request.slot.part_id] = tuple(level for level, _ in request.nearest_truth)
         self.values[request.slot.part_id] = {item.value for _, truth in request.nearest_truth for item in truth}
         return await StubPartModel().produce(request)
+
+
+class Unchanged:
+    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+        assert request.existing is not None
+        return Ok(request.existing)
+
+
+class RetryingGate:
+    async def check(self, candidate: Candidate, request: PartRequest, model):  # type: ignore[no-untyped-def]
+        match await model.produce(request):
+            case Ok(retried):
+                return Ok(Checked(candidate=retried, findings=()))
+            case Err() as err:
+                return err
+
+
+class NestingGate(AcceptAll):
+    async def check(self, candidate: Candidate, request: PartRequest, model: object) -> Ok[Checked]:
+        part = candidate.part
+        if part.id == SUB_LOCATION:
+            part = dataclasses.replace(part, parent_location=PartId("sub_location-2"))
+        return Ok(Checked(candidate=dataclasses.replace(candidate, part=part), findings=()))
 
 
 def _generate(gen: PipelineGenerator, spec: AdventureSpec | None = None) -> Adventure:
@@ -471,11 +493,6 @@ def test_replaced_review_drops_only_its_own_marks() -> None:
 
 
 def test_unchanged_target_is_not_redrawn() -> None:
-    class Unchanged:
-        async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
-            assert request.existing is not None
-            return Ok(request.existing)
-
     adventure = _generate(_pipeline())
     images = RecordingImages()
     corrected = _regenerate(_pipeline(model=Unchanged(), images=images), adventure, LOCATION, Wish("w", None, "x"))
@@ -565,12 +582,6 @@ def test_explicit_target_weight_revises_its_exception_even_to_the_inherited_valu
     assert validate(corrected) == ()
 
 
-class Unchanged:
-    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
-        assert request.existing is not None
-        return Ok(request.existing)
-
-
 def test_no_op_regenerate_keeps_a_wish_exception_restoring_the_inherited_value() -> None:
     adventure = base_adventure()
     town, region = PartId("loc-town"), PartId("region-vale")
@@ -656,15 +667,6 @@ def test_explicit_top_location_weight_revises_its_existing_exception() -> None:
     assert validate(corrected) == ()
 
 
-class RetryingGate:
-    async def check(self, candidate: Candidate, request: PartRequest, model):  # type: ignore[no-untyped-def]
-        match await model.produce(request):
-            case Ok(retried):
-                return Ok(Checked(candidate=retried, findings=()))
-            case Err() as err:
-                return err
-
-
 def test_explicit_sub_location_weight_equal_to_inherited_declares_nothing_and_a_retry_keeps_inheritance() -> None:
     adventure = _generate(_pipeline())
     inputs = (NodeInput(SUB_LOCATION, NodeMode.AUTO, None, 1),)
@@ -676,4 +678,15 @@ def test_explicit_sub_location_weight_equal_to_inherited_declares_nothing_and_a_
     corrected = _regenerate(_pipeline(gate=RetryingGate()), corrected, LOCATION, Wish("w", LOCATION, "Bigger"))
     assert next(p for p in corrected.parts if p.id == SUB_LOCATION).weight == 3  # type: ignore[union-attr]
     assert not any(e.level == SUB_LOCATION for e in corrected.exceptions)
+    assert validate(corrected) == ()
+
+
+def test_nested_sub_location_stored_before_its_parent_is_rechecked_after_it() -> None:
+    order = (PartOrder(OrderType.LOCATION, 1), PartOrder(OrderType.SUB_LOCATION, 2), PartOrder(OrderType.QUEST, 1))
+    adventure = _generate(_pipeline(gate=NestingGate()), generation_spec(order=order))
+    ids = [p.id for p in adventure.parts]
+    assert ids.index(SUB_LOCATION) < ids.index(PartId("sub_location-2"))
+    corrected = _regenerate(_pipeline(), _with_weight(adventure, LOCATION, 3), LOCATION, Wish("w", LOCATION, "Bigger"))
+    weights = {p.id: p.weight for p in corrected.parts if p.id.startswith("sub_location")}  # type: ignore[union-attr]
+    assert weights == {SUB_LOCATION: 3, PartId("sub_location-2"): 3}
     assert validate(corrected) == ()
