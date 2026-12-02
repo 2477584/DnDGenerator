@@ -1,6 +1,6 @@
 # dnd-creator
 
-A Telegram bot that helps create Dungeons & Dragons characters. This repository currently holds the Python package skeleton, its test harness and the container image.
+A Telegram bot that generates Dungeons & Dragons adventures for the game master. This repository currently holds the Python package skeleton, its test harness and the container image.
 
 ## Development
 
