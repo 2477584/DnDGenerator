@@ -56,3 +56,4 @@ PRD nodes: docs/prd/boundaries/costs.md, docs/prd/control-and-dialogue/channel.m
 - 2026-12-01T23:30 UTC — owner authorized overwriting the existing history of the GitHub repo DnDGenerator without a backup copy (msg 14865, «Выбрано: 3: Затереть без копии»).
 - 2026-12-01T23:57 UTC — card plan→parked
 - 2026-12-02T06:35 UTC — card parked→plan
+- 2026-12-02T06:35 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-01-001-project-skeleton (2026-12-01-001-project-skeleton)
