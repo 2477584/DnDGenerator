@@ -3,11 +3,11 @@
   "card": "2026-12-03_015-world-map-skeleton-by-program-content-by-model.md",
   "state": "waves",
   "prd_flow": true,
-  "updated_at": "2026-12-03T13:01:10Z",
+  "updated_at": "2026-12-03T13:35:52Z",
   "subagents": 0,
   "wps": {
     "skeleton-domain": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/skeleton.py",
@@ -17,27 +17,53 @@
         "src/dnd_creator/domain/truth.py",
         "src/dnd_creator/domain/fixtures.py",
         "src/dnd_creator/domain/__init__.py",
-        "tests/domain/"
-      ]
+        "tests/domain/",
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/generation/test_seams.py"
+      ],
+      "integration_sha": "1932625",
+      "repo": "primary"
     },
     "skeleton-pipeline": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
         "src/dnd_creator/generation/ports.py",
         "src/dnd_creator/generation/stubs.py",
-        "tests/generation/"
-      ]
+        "tests/generation/",
+        "src/dnd_creator/domain/skeleton.py"
+      ],
+      "integration_sha": "4250471",
+      "repo": "primary"
     },
     "skeleton-render": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/render/html.py",
         "src/dnd_creator/render/labels.py",
         "tests/render/"
-      ]
+      ],
+      "integration_sha": "4066f75",
+      "repo": "primary"
+    },
+    "rework-card-review": {
+      "state": "merged",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/skeleton.py",
+        "src/dnd_creator/domain/truth.py",
+        "src/dnd_creator/domain/validate.py",
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/domain/",
+        "tests/generation/",
+        "src/dnd_creator/render/html.py",
+        "tests/render/test_html.py",
+        "tests/render/"
+      ],
+      "integration_sha": "feb23b9",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -86,6 +112,90 @@
       "from": "plan",
       "to": "waves",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T13:01:34Z",
+      "subject": "skeleton-domain",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:16:42Z",
+      "subject": "skeleton-domain",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:16:53Z",
+      "subject": "skeleton-pipeline",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:16:54Z",
+      "subject": "skeleton-render",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:16:57Z",
+      "subject": "skeleton-domain",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:20:27Z",
+      "subject": "skeleton-render",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:20:27Z",
+      "subject": "skeleton-render",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:26:04Z",
+      "subject": "skeleton-pipeline",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:26:04Z",
+      "subject": "skeleton-pipeline",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:28:29Z",
+      "subject": "rework-card-review",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:35:51Z",
+      "subject": "rework-card-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:35:52Z",
+      "subject": "rework-card-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
     }
   ],
   "task_manager": "tm-7",

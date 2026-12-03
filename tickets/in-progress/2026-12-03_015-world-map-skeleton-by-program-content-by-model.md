@@ -56,3 +56,15 @@ P2: planned product work, queued behind the active card 013.
 - 2026-12-03T12:55 UTC — card todo→plan
 - 2026-12-03T12:59 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-015-world-map-skeleton-by-program-content-by-model (2026-12-03-015-world-map-skeleton-by-program-content-by-model)
 - 2026-12-03T13:01 UTC — card plan→waves
+- 2026-12-03T13:01 UTC — skeleton-domain planned→assigned
+- 2026-12-03T13:16 UTC — skeleton-domain assigned→ready
+- 2026-12-03T13:16 UTC — skeleton-pipeline planned→assigned
+- 2026-12-03T13:16 UTC — skeleton-render planned→assigned
+- 2026-12-03T13:16 UTC — skeleton-domain ready→merged
+- 2026-12-03T13:20 UTC — skeleton-render assigned→ready
+- 2026-12-03T13:20 UTC — skeleton-render ready→merged
+- 2026-12-03T13:26 UTC — skeleton-pipeline assigned→ready
+- 2026-12-03T13:26 UTC — skeleton-pipeline ready→merged
+- 2026-12-03T13:28 UTC — rework-card-review planned→assigned
+- 2026-12-03T13:35 UTC — rework-card-review assigned→ready
+- 2026-12-03T13:35 UTC — rework-card-review ready→merged
