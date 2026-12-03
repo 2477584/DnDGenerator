@@ -49,6 +49,7 @@ from dnd_creator.generation import (
     ExecutionPolicy,
     PartRequest,
     PartSlot,
+    StubCritic,
     StubImageModel,
     StubPartModel,
 )
@@ -160,6 +161,24 @@ def test_stub_reflects_instructions() -> None:
     assert plain != again
     assert any("[regenerated: f-1,w-1]" in t for t in _texts(again.part))
     assert not any("regenerated" in t for t in _texts(plain.part))
+
+
+def test_stub_copies_the_place_wish_into_the_master_piece_until_a_finding_on_it_returns() -> None:
+    place = PartId(f"new-{OrderType.LOCATION}")
+    own = Wish("w-own", place, "Город !противоречие")
+    other = Wish("w-other", None, "Общий туман")
+    request = dataclasses.replace(_request(OrderType.LOCATION), wishes=(own, other))
+    master = _produce(request).part.description.functional_master
+    assert master is not None and master.text.endswith(" Город !противоречие")
+    assert "Общий туман" not in master.text
+    critic = StubCritic("!противоречие")
+    [finding] = asyncio.run(critic.review(_produce(request), request)).value
+    elsewhere = dataclasses.replace(finding, target=MarkTarget(PartId("loc-a"), None))
+    kept = _produce(dataclasses.replace(request, instructions=(elsewhere,)))
+    assert "!противоречие" in kept.part.description.functional_master.text
+    fixed = _produce(dataclasses.replace(request, instructions=(finding,)))
+    assert asyncio.run(critic.review(fixed, request)) == Ok(())
+    assert "!противоречие" not in "".join(_texts(fixed.part))
 
 
 def test_stub_reflects_canon_deterministically() -> None:

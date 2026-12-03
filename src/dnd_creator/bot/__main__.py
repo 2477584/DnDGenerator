@@ -1,38 +1,35 @@
 import asyncio
-import html
 import logging
 import os
 import sys
 import time
-import uuid
 
 from aiogram import Bot, Dispatcher
 
-from dnd_creator.bot import texts
+from dnd_creator.bot.adapters import HtmlRenderer, PipelineEstimator
 from dnd_creator.bot.config import BotConfig, load_config
 from dnd_creator.bot.flow import Flow, chat_ref
-from dnd_creator.bot.ports import MarkerWishCanonCheck, PriceQuote
+from dnd_creator.bot.ports import MarkerWishCanonCheck
 from dnd_creator.bot.sessions import SqliteSessionStore
 from dnd_creator.bot.telegram import TelegramAdapter, TokenRedactingFilter
-from dnd_creator.domain.generator import StubGenerator
-from dnd_creator.domain.model import Adventure, AdventureSpec
-from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.domain.result import Err, Ok
+from dnd_creator.generation import PipelineGenerator, StubCritic, StubImageModel, StubPartModel, gate_for
 
 log = logging.getLogger("dnd_creator.bot")
 
 PURGE_INTERVAL_SECONDS = 86400
 SESSIONS_FILE = "sessions.sqlite3"
 HANDLER_SHUTDOWN_SECONDS = 30
+CONTRADICTION_MARKER = "!противоречие"
 
 
-class StubEstimator:
-    def estimate(self, spec: AdventureSpec) -> Result[PriceQuote, str]:
-        return Ok(PriceQuote(uuid.uuid4().hex, texts.STUB_AMOUNT, demo=True))
-
-
-class StubRenderer:
-    def render(self, adventure: Adventure) -> Result[str, str]:
-        return Ok(f"<!doctype html><meta charset=\"utf-8\"><p>{html.escape(str(adventure.id))}</p>")
+def build_flow(config: BotConfig, store: SqliteSessionStore) -> Flow:
+    policy = config.policy
+    generator = PipelineGenerator(
+        StubPartModel(), StubImageModel(), gate_for(policy, StubCritic(CONTRADICTION_MARKER)), policy,
+    )
+    estimator = PipelineEstimator(config.prices, policy, demo=True)
+    return Flow(generator, estimator, HtmlRenderer(), MarkerWishCanonCheck(), store)
 
 
 async def _purge(store: SqliteSessionStore) -> None:
@@ -49,7 +46,7 @@ async def _purge_daily(store: SqliteSessionStore) -> None:
 
 async def _run(config: BotConfig, store: SqliteSessionStore) -> None:
     await _purge(store)
-    flow = Flow(StubGenerator(), StubEstimator(), StubRenderer(), MarkerWishCanonCheck(), store)
+    flow = build_flow(config, store)
     bot = Bot(config.token)
     adapter = TelegramAdapter(bot, flow)
     dispatcher = Dispatcher(disable_fsm=True)
@@ -60,6 +57,7 @@ async def _run(config: BotConfig, store: SqliteSessionStore) -> None:
             sent = await adapter.send(chat_key, notices)
             if isinstance(sent, Err):
                 log.error("recovery notice to %s not sent: %s", chat_ref(chat_key), sent.error)
+        log.info("bot started")
         await dispatcher.start_polling(
             bot,
             allowed_updates=dispatcher.resolve_used_update_types(),

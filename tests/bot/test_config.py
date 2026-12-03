@@ -1,7 +1,9 @@
+from decimal import Decimal
 from pathlib import Path
 
 from dnd_creator.bot.config import BotConfig, load_config
 from dnd_creator.domain.result import Err, Ok
+from dnd_creator.generation import DEFAULT_MAX_REPEATS, ExecutionPolicy, PriceTable
 
 SENTINEL = "123456:SENTINEL-config-token"
 
@@ -49,3 +51,48 @@ def test_token_excluded_from_repr_and_str() -> None:
             assert config.token == SENTINEL
         case other:
             raise AssertionError(other)
+
+
+def test_untouched_configuration_gives_default_policy_and_free_prices() -> None:
+    match load_config(_env()):
+        case Ok(config):
+            assert config.policy == ExecutionPolicy(critic_enabled=True, max_repeats=DEFAULT_MAX_REPEATS, master_attempts=3)
+            assert config.prices == PriceTable(Decimal(0), Decimal(0), Decimal(0), Decimal(1), Decimal(0))
+        case other:
+            raise AssertionError(other)
+
+
+def test_policy_and_prices_overridable_by_environment() -> None:
+    env = _env(
+        DND_CRITIC_ENABLED="false", DND_MAX_REPEATS="0", DND_MASTER_ATTEMPTS="1",
+        DND_PRICE_PART_CALL="0.5", DND_PRICE_IMAGE_CALL="2", DND_PRICE_CHECK_CALL="0.1",
+        DND_PRICE_ROUNDING_STEP="10", DND_PRICE_MARKUP="0.3",
+    )
+    match load_config(env):
+        case Ok(config):
+            assert config.policy == ExecutionPolicy(critic_enabled=False, max_repeats=0, master_attempts=1)
+            assert config.prices == PriceTable(
+                Decimal("0.5"), Decimal("2"), Decimal("0.1"), Decimal("10"), Decimal("0.3"),
+            )
+        case other:
+            raise AssertionError(other)
+
+
+def test_invalid_policy_and_price_values_are_named() -> None:
+    cases = {
+        "DND_CRITIC_ENABLED": ("yes", "1", "", "True"),
+        "DND_MAX_REPEATS": ("-1", "two", "1.5", ""),
+        "DND_MASTER_ATTEMPTS": ("-1", "x", ""),
+        "DND_PRICE_PART_CALL": ("-0.1", "NaN", "Infinity", "abc", ""),
+        "DND_PRICE_IMAGE_CALL": ("-1", "sNaN"),
+        "DND_PRICE_CHECK_CALL": ("-1",),
+        "DND_PRICE_MARKUP": ("-0.5", "inf"),
+        "DND_PRICE_ROUNDING_STEP": ("0", "-1", "NaN", ""),
+    }
+    for name, values in cases.items():
+        for value in values:
+            match load_config(_env(**{name: value})):
+                case Err(error):
+                    assert name in error, (name, value, error)
+                case other:
+                    raise AssertionError((name, value, other))

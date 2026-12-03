@@ -46,7 +46,6 @@ CANCEL_KEPT = "Хорошо, всё сохранено."
 NO_SESSION = "Напишите /start, чтобы начать."
 GENERATION_STARTED = "Генерация началась — пришлю документ, как только он будет готов."
 UNKNOWN_COMMAND = "Такой команды нет. Доступны /start и /cancel."
-STUB_AMOUNT = "оценка недоступна: модели не подключены"
 KEEP_LABEL_LIMIT = 40
 SAVED_PREVIEW_LIMIT = 1000
 DOCUMENT_FILENAME = "adventure.html"
