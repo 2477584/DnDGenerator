@@ -1,11 +1,17 @@
 {
   "v": 1,
   "card": "2026-12-02_012-telegram-user-mcp-not-available-to-qa-sessions-on.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:46:16Z",
+  "updated_at": "2026-12-03T07:47:16Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "telegram-user-reachable": {
+      "state": "planned",
+      "admitted": false,
+      "files": []
+    }
+  },
   "prd": {
     "classification": {
       "kind": "action",
@@ -24,6 +30,13 @@
       "subject": "card",
       "from": "todo",
       "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:47:16Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
       "by": "leo"
     }
   ],

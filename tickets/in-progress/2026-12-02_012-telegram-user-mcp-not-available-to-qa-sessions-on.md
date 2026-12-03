@@ -73,3 +73,4 @@ P1: blocks C6 end-to-end testing.
 - 2026-12-03T07:46 UTC — `backlog` → `todo`: leo-architect classified it as a compact action card (makes telegram-user MCP reachable from QA sessions on MW32; blocks live E2E of card 2026-12-03_013); started now in parallel with 013.
 - 2026-12-03T07:46 UTC — card classified:action by leo-architect: changes no product code; makes telegram-user MCP reachable from QA sessions on MW32 (devops config)
 - 2026-12-03T07:46 UTC — card todo→plan
+- 2026-12-03T07:47 UTC — card plan→waves
