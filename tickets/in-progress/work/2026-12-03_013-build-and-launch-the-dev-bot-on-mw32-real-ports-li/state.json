@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": false,
-  "updated_at": "2026-12-03T08:51:01Z",
+  "updated_at": "2026-12-03T08:54:50Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/__main__.py",
@@ -28,7 +28,7 @@
       "repo": "primary"
     },
     "run-procedures": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "docs/dev.md",
@@ -43,7 +43,7 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "docs/dev.md",
@@ -61,7 +61,7 @@
       "repo": "primary"
     },
     "rework-e2e1": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/stubs.py",
@@ -75,7 +75,7 @@
       "repo": "primary"
     },
     "rework-e2e2": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/stubs.py",
@@ -347,6 +347,48 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T08:54:36Z",
+      "subject": "wire-real-pipeline",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:54:36Z",
+      "subject": "run-procedures",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:54:37Z",
+      "subject": "rework-review1",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:54:37Z",
+      "subject": "rework-e2e1",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:54:37Z",
+      "subject": "rework-e2e2",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:54:50Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],

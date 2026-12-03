@@ -95,3 +95,9 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-03T08:40 UTC — rework-e2e2 ready→merged
 - 2026-12-03T08:51 UTC — card waves→review
 - 2026-12-03T08:51 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-rev (d017838 → b1ea4ac)
+- 2026-12-03T08:54 UTC — wire-real-pipeline merged→reviewed
+- 2026-12-03T08:54 UTC — run-procedures merged→reviewed
+- 2026-12-03T08:54 UTC — rework-review1 merged→reviewed
+- 2026-12-03T08:54 UTC — rework-e2e1 merged→reviewed
+- 2026-12-03T08:54 UTC — rework-e2e2 merged→reviewed
+- 2026-12-03T08:54 UTC — card review→qa
