@@ -43,7 +43,8 @@ from dnd_creator.generation import (
     StubImageModel,
     StubPartModel,
 )
-from dnd_creator.generation.pipeline import REFUSALS, PipelineGenerator
+from dnd_creator.domain.generator import REFUSALS
+from dnd_creator.generation.pipeline import PipelineGenerator
 
 POLICY = ExecutionPolicy(critic_enabled=False, max_repeats=0, master_attempts=2)
 CHARACTER = PartId("character-1")
@@ -727,7 +728,7 @@ def test_correction_changing_a_frozen_descendants_inherited_weight_is_refused_be
     result = _regenerate_result(_pipeline(gate=gate), adventure, LOCATION, (Wish("w", LOCATION, "Bigger"),))
     assert isinstance(result, Err) and (result.error.code, result.error.part) == ("frozen_conflict", SUB_LOCATION)
     assert [pid for pid, _ in gate.calls] == [LOCATION]
-    assert "frozen_conflict" in REFUSALS
+    assert "frozen_conflict" not in REFUSALS
 
 
 def test_refusals_before_any_model_call_are_listed_as_refusals() -> None:

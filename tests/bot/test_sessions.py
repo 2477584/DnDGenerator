@@ -11,7 +11,7 @@ from dnd_creator.bot.flow import Session, Stage
 from dnd_creator.bot.sessions import SqliteSessionStore
 from dnd_creator.bot.ports import PriceQuote
 from dnd_creator.bot.refine import RefineState
-from dnd_creator.bot.survey import SurveyState
+from dnd_creator.bot.survey import STEPS, SurveyState
 from dnd_creator.domain.codec import adventure_to_json
 from dnd_creator.domain.fixtures import base_adventure, contradiction_adventure
 from dnd_creator.domain.result import Err, Ok
@@ -29,7 +29,8 @@ class Clock:
 
 
 def _session(stage: Stage = Stage.SURVEY) -> Session:
-    session = Session(stage, SurveyState("s1"))
+    survey = SurveyState("s1") if stage is Stage.SURVEY else SurveyState("s1", step=STEPS)
+    session = Session(stage, survey)
     match stage:
         case Stage.GENERATING:
             return replace(session, quote=PriceQuote("q1", "100", demo=True))
@@ -190,7 +191,7 @@ def test_fresh_store_has_plain_expiring_index_covering_refine(tmp_path: Path) ->
 
 
 def _stored(**changes: object) -> str:
-    data = json.loads(_session().to_json())
+    data = json.loads(_session(Stage(str(changes.get("stage", Stage.SURVEY)))).to_json())
     data.update(changes)
     return json.dumps(data)
 
@@ -208,16 +209,25 @@ def _adventure_json(attempts: int = 2) -> str:
     _stored(stage="correcting", adventure=_adventure_json(), review_id="r1"),
     _stored(stage="correcting", adventure=_adventure_json(), review_id="r1", correcting=99, attempts_after=1),
     _stored(stage="correcting", adventure=_adventure_json(), review_id="r1", correcting=0, attempts_after=5),
-    _stored(stage="generating"),
-    _stored(stage="ready"),
+    _stored(stage="generating", quote=None),
+    _stored(stage="ready", html=None, doc_id=None),
     _stored(stage="survey", adventure=_adventure_json()),
     _stored(refine={**RefineState().to_data(), "phase": "canon"}),
     _stored(stage="refine", refine={
         **RefineState().to_data(), "phase": "wish", "place": "missing", "answers": [["missing", "all"]],
     }),
+    _stored(stage="refine", survey=SurveyState("s1", step=STEPS - 1).to_data()),
+    _stored(stage="quote", survey=SurveyState("s1").to_data()),
+    _stored(stage="delivered", survey=SurveyState("s1", step=3).to_data()),
+    _stored(survey=SurveyState("s1", step=STEPS).to_data()),
 ])
 def test_malformed_or_inconsistent_session_is_err_not_exception(raw: str) -> None:
     assert isinstance(Session.parse(raw), Err)
+
+
+@pytest.mark.parametrize("stage", [s for s in Stage if s not in (Stage.REVIEW, Stage.CORRECTING, Stage.RENDER_FAILED)])
+def test_every_unreviewed_stage_with_its_survey_completion_parses(stage: Stage) -> None:
+    assert isinstance(Session.parse(_session(stage).to_json()), Ok)
 
 
 def test_consistent_review_and_correcting_sessions_parse() -> None:
