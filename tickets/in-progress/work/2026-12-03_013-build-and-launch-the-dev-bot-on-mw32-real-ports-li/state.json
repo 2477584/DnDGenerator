@@ -1,11 +1,36 @@
 {
   "v": 1,
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:42:36Z",
+  "updated_at": "2026-12-03T07:45:36Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "wire-real-pipeline": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/__main__.py",
+        "src/dnd_creator/bot/config.py",
+        "src/dnd_creator/bot/adapters.py",
+        "tests/bot/test_config.py",
+        "tests/bot/test_adapters.py",
+        "tests/bot/test_integration.py",
+        "src/dnd_creator/generation/stubs.py",
+        "tests/generation/test_seams.py"
+      ]
+    },
+    "run-procedures": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "docs/dev.md",
+        "tests/e2e/README.md",
+        "Dockerfile",
+        ".dockerignore"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "edit",
@@ -27,6 +52,18 @@
       "from": "todo",
       "to": "plan",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:45:36Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
     }
-  ]
+  ],
+  "show": {
+    "value": "no",
+    "at": "2026-12-03T07:45:35Z",
+    "reason": "architect: wiring and container, nothing for the owner to preview"
+  }
 }
