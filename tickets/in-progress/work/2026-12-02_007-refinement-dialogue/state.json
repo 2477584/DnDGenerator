@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_007-refinement-dialogue.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T06:55:39Z",
+  "updated_at": "2026-12-03T07:03:55Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
@@ -72,6 +72,24 @@
       "evidence": "tmp/007/review-before-delivery-tests.txt",
       "integration_sha": "6164493",
       "repo": "primary"
+    },
+    "rework-sprint-review": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/flow.py",
+        "src/dnd_creator/bot/refine.py",
+        "src/dnd_creator/bot/sessions.py",
+        "src/dnd_creator/bot/survey.py",
+        "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/domain/codec.py",
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/bot/test_flow.py",
+        "tests/bot/test_refine.py",
+        "tests/bot/test_sessions.py",
+        "tests/domain/test_codec.py",
+        "tests/generation/test_pipeline.py"
+      ]
     }
   },
   "prd": {
@@ -211,6 +229,13 @@
       "from": "waves",
       "to": "review",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:03:55Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
     }
   ],
   "show": {
@@ -225,5 +250,8 @@
       "question_message_id": 15936,
       "option": "Да, так"
     }
-  }
+  },
+  "rework_wps": [
+    "rework-sprint-review"
+  ]
 }
