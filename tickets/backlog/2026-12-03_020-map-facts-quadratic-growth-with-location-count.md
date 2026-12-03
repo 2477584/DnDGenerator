@@ -19,6 +19,8 @@ updated: 2026-12-03
 ## Summary
 `map.*` facts are materialized at every truth level, and each part scans the roads again, so the work grows O(L²) with the number of locations.
 
+Second instance, added on leo-architect's ruling: world-recheck scheduling rebuilds the dependency graph and rescans all parts at every step, so its cost is quadratic in the number of parts. It was accepted for tens of parts (card 015, rework-review1).
+
 ## Trigger to promote
 Adventures with more than about 50 locations, or a measured slowdown or memory growth in generation.
 
@@ -36,3 +38,4 @@ P3: no impact at the current sizes.
 
 ## Activity Log
 - 2026-12-03T13:45 UTC — created in `backlog` (filed via /setup-report)
+- 2026-12-03T14:00 UTC — added the recheck-scheduling cost as a second instance (leo-architect: same class, same trigger)
