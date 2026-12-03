@@ -62,3 +62,24 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-03T07:45 UTC — card plan→waves
 - 2026-12-03T07:46 UTC — wire-real-pipeline planned→assigned
 - 2026-12-03T07:46 UTC — run-procedures planned→assigned
+- 2026-12-03T07:49 UTC — run-procedures assigned→ready
+- 2026-12-03T07:49 UTC — run-procedures ready→merged
+- 2026-12-03T07:49 UTC — run-procedures merged→ready
+- 2026-12-03T07:49 UTC — run-procedures ready→assigned
+- 2026-12-03T07:50 UTC — run-procedures re-admitted
+- 2026-12-03T07:50 UTC — run-procedures assigned→ready
+- 2026-12-03T07:50 UTC — run-procedures ready→merged
+- 2026-12-03T07:53 UTC — run-procedures merged→ready
+- 2026-12-03T07:53 UTC — run-procedures ready→assigned
+- 2026-12-03T07:53 UTC — run-procedures re-admitted
+- 2026-12-03T07:55 UTC — run-procedures assigned→ready
+- 2026-12-03T07:55 UTC — run-procedures ready→merged
+- 2026-12-03T07:56 UTC — wire-real-pipeline assigned→ready
+- 2026-12-03T07:56 UTC — wire-real-pipeline ready→merged
+- 2026-12-03T07:58 UTC — run-procedures merged→ready
+- 2026-12-03T07:58 UTC — run-procedures ready→assigned
+- 2026-12-03T07:58 UTC — run-procedures re-admitted
+- 2026-12-03T07:58 UTC — run-procedures assigned→ready
+- 2026-12-03T07:58 UTC — run-procedures ready→merged
+- 2026-12-03T07:59 UTC — card waves→review
+- 2026-12-03T08:01 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-rev (2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-rev)

@@ -1,34 +1,46 @@
 {
   "v": 1,
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:46:02Z",
+  "updated_at": "2026-12-03T08:04:49Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "src/dnd_creator/bot/__main__.py",
-        "src/dnd_creator/bot/config.py",
         "src/dnd_creator/bot/adapters.py",
-        "tests/bot/test_config.py",
-        "tests/bot/test_adapters.py",
-        "tests/bot/test_integration.py",
+        "src/dnd_creator/bot/config.py",
+        "src/dnd_creator/bot/texts.py",
         "src/dnd_creator/generation/stubs.py",
+        "tests/bot/test_adapters.py",
+        "tests/bot/test_config.py",
+        "tests/bot/test_integration.py",
+        "tests/bot/test_telegram.py",
         "tests/generation/test_seams.py"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-03_013/wire-real-pipeline-tests.log",
+      "sha": "b77f8d99c965efac7eb556534ea7225e0c780fd9",
+      "integration_sha": "b77f8d99c965efac7eb556534ea7225e0c780fd9",
+      "repo": "primary"
     },
     "run-procedures": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "docs/dev.md",
         "tests/e2e/README.md",
         "Dockerfile",
         ".dockerignore"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-03_013/run-procedures-evidence.log",
+      "sha": "846b7e6e0598b9732d363200e9c9ad09b6fc13de",
+      "integration_sha": "846b7e6e0598b9732d363200e9c9ad09b6fc13de",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -73,6 +85,146 @@
       "from": "planned",
       "to": "assigned",
       "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:23Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:32Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:57Z",
+      "subject": "run-procedures",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:57Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:50:41Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:50:48Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:50:48Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:53:34Z",
+      "subject": "run-procedures",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:53:35Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:53:35Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:55:37Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:55:38Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:56:42Z",
+      "subject": "wire-real-pipeline",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:56:43Z",
+      "subject": "wire-real-pipeline",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:58:03Z",
+      "subject": "run-procedures",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:58:04Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:58:05Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:58:42Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:58:43Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:59:03Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
     }
   ],
   "show": {

@@ -1,0 +1,43 @@
+{
+  "v": 1,
+  "card": "2026-12-03_015-world-map-skeleton-by-program-content-by-model.md",
+  "state": "todo",
+  "prd_flow": true,
+  "updated_at": "2026-12-03T08:06:05Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "product",
+      "by": "leo-architect",
+      "reason": "owner map choice A changes world generation; big",
+      "nodes": [
+        "docs/prd/what-is-generated/parts/world.md",
+        "docs/prd/coherence-laws/truth-cascade.md"
+      ],
+      "at": "2026-12-03T08:03:31Z"
+    },
+    "review": {
+      "invocation_id": "PLAN_REVIEW-1796285038-3722960",
+      "artifact_sha256": "f9ecc0c03f9a04d41faef36b74809d8c3113197b53f3c119c704f0e8c3d2f3e7",
+      "at": "2026-12-03T08:05:19Z"
+    },
+    "store_commit": "63f240d"
+  },
+  "history": [
+    {
+      "at": "2026-12-03T08:06:05Z",
+      "subject": "card",
+      "from": "prd-draft",
+      "to": "prd-written",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T08:06:05Z",
+      "subject": "card",
+      "from": "prd-written",
+      "to": "todo",
+      "by": "leo"
+    }
+  ]
+}
