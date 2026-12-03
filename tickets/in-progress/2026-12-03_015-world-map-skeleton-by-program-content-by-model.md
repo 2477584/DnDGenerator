@@ -3,7 +3,7 @@ id: "015"
 title: "World map skeleton by program, content by model"
 title_ru: "Скелет карты мира программой, содержание — нейронкой"
 type: feature
-status: todo
+status: in-progress
 priority: P2
 complexity: complex
 danger: none
@@ -53,3 +53,4 @@ P2: planned product work, queued behind the active card 013.
 - 2026-12-03T08:06 UTC — card prd-draft→prd-written
 - 2026-12-03T08:06 UTC — card prd-written→todo
 - 2026-12-03T08:06 UTC — `backlog` → `todo`: PRD reviewed (PLAN_REVIEW-1796285038-3722960) and written (store commit 63f240d); type idea → feature on promotion. Waits for card 013 done (architect's schedule).
+- 2026-12-03T12:55 UTC — card todo→plan

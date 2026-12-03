@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-03_015-world-map-skeleton-by-program-content-by-model.md",
-  "state": "todo",
+  "state": "plan",
   "prd_flow": true,
-  "updated_at": "2026-12-03T08:06:05Z",
+  "updated_at": "2026-12-03T12:59:17Z",
   "subagents": 0,
   "wps": {},
   "prd": {
@@ -38,6 +38,19 @@
       "from": "prd-written",
       "to": "todo",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T12:55:05Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
     }
-  ]
+  ],
+  "task_manager": "tm-7",
+  "show": {
+    "value": "no",
+    "at": "2026-12-03T12:59:17Z",
+    "reason": "visible change only roads list gains direction and travel days; core is internal topology"
+  }
 }
