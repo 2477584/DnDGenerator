@@ -87,3 +87,10 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-03T08:07 UTC — rework-review1 planned→assigned
 - 2026-12-03T08:11 UTC — rework-review1 assigned→ready
 - 2026-12-03T08:11 UTC — rework-review1 ready→merged
+- 2026-12-03T08:23 UTC — rework-e2e1 planned→assigned
+- 2026-12-03T08:26 UTC — rework-e2e1 assigned→ready
+- 2026-12-03T08:26 UTC — rework-e2e1 ready→merged
+- 2026-12-03T08:36 UTC — rework-e2e2 planned→assigned
+- 2026-12-03T08:40 UTC — rework-e2e2 assigned→ready
+- 2026-12-03T08:40 UTC — rework-e2e2 ready→merged
+- 2026-12-03T08:51 UTC — card waves→review

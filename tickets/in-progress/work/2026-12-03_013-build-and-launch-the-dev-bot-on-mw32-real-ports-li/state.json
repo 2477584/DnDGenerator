@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-03T08:23:44Z",
+  "updated_at": "2026-12-03T08:51:01Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
@@ -61,13 +61,32 @@
       "repo": "primary"
     },
     "rework-e2e1": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/stubs.py",
         "tests/bot/test_integration.py",
         "tests/generation/test_seams.py"
-      ]
+      ],
+      "worker_agent_id": "a89771bd299a7c74c",
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-03_013/rework-e2e1-tests.log",
+      "integration_sha": "2d96747e052d7541f80101894f33f40337400863",
+      "repo": "primary"
+    },
+    "rework-e2e2": {
+      "state": "merged",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/stubs.py",
+        "tests/bot/test_integration.py",
+        "tests/generation/test_seams.py"
+      ],
+      "worker_agent_id": "a62b29a74069e1b4f",
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-03_013/rework-e2e2-tests.log",
+      "integration_sha": "e4397e30b0c282ede42e94191bf2ca0a8fcb21e4",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -280,6 +299,55 @@
       "from": "ready",
       "to": "merged",
       "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:23:57Z",
+      "subject": "rework-e2e1",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:26:29Z",
+      "subject": "rework-e2e1",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:26:29Z",
+      "subject": "rework-e2e1",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:36:40Z",
+      "subject": "rework-e2e2",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:40:10Z",
+      "subject": "rework-e2e2",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:40:11Z",
+      "subject": "rework-e2e2",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:51:01Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
     }
   ],
   "show": {
@@ -289,6 +357,7 @@
   },
   "rework_wps": [
     "rework-review1",
-    "rework-e2e1"
+    "rework-e2e1",
+    "rework-e2e2"
   ]
 }
