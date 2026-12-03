@@ -123,7 +123,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
         case OrderType.WORLD_MAP:
             return Ok(WorldMap(
                 id=pid,
-                layout=f"Layout of {pid}.{mark}",
+                layout=f"Layout of {pid}.{mark}{wish}",
                 places=slot.places,
                 roads=tuple(Road(a, b, f"Road {a}-{b}") for a, b in zip(slot.locations, slot.locations[1:])),
                 geography=f"Geography of {pid}.{mark}",
@@ -196,7 +196,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 id=pid,
                 name=f"Beast {pid}",
                 appearance=f"Appearance of {pid}.{mark}",
-                behaviour=f"Behaviour of {pid}.{mark}",
+                behaviour=f"Behaviour of {pid}.{mark}{wish}",
                 encountered_in=slot.encountered_in,
             ))
         case OrderType.ITEM:
