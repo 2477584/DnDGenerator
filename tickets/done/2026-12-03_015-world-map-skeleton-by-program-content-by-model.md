@@ -92,3 +92,7 @@ P2: planned product work, queued behind the active card 013.
 - 2026-12-03T14:03 UTC — card qa→deploy-dev
 - 2026-12-03T14:03 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-03T14:03 UTC — card post-deploy-qa→done
+- 2026-12-03T14:03 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-015-world-map-skeleton-by-program-content-by-model
+- 2026-12-03T14:03 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-015-world-map-skeleton-by-program-content-by-model-rev
+- 2026-12-03T14:03 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-015-world-map-skeleton-by-program-content-by-model-qa
+- 2026-12-03T14:03 UTC — copies saved: 2 item(s), manifest tmp/2026-12-03_015-world-map-skeleton-by-program-content-by-model/manifest.json
