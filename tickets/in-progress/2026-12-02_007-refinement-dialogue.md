@@ -3,13 +3,13 @@ id: "007"
 title: "Refinement dialogue: top-down depth, co-authorship, node modes, wishes, contradiction review"
 title_ru: "Уточняющий диалог: сверху вниз, соавторство, режимы узлов, пожелания, разбор противоречий"
 type: feature
-status: partly-done
+status: in-progress
 priority: P1
 complexity: complex
 danger: none
 component: core
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 ✨ фича · сложность: сложная · опасность: нет · P1
 
@@ -63,3 +63,5 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-02T22:57 UTC — acceptance 3 narrowed by the architect (plan ebd7106): pointwise application of wishes as exceptions moves to C5
 - 2026-12-02T22:58 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue (2026-12-02-007-refinement-dialogue)
 - 2026-12-02T23:24 UTC — card plan→parked
+- 2026-12-03T06:33 UTC — card parked→plan
+- 2026-12-03T06:33 UTC — card plan→waves
