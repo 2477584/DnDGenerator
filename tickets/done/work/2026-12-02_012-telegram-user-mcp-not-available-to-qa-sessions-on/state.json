@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_012-telegram-user-mcp-not-available-to-qa-sessions-on.md",
-  "state": "waves",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:51:43Z",
+  "updated_at": "2026-12-03T07:52:18Z",
   "subagents": 0,
   "wps": {
     "telegram-user-reachable": {
@@ -61,11 +61,23 @@
       "to": "merged",
       "by": "task-manager",
       "reason": "local-scope MCP entry in runtime config (CLAUDE_CONFIG_DIR claude.json, topic key only); no repo files; evidence tmp/2026-12-03_012/verify.md"
+    },
+    {
+      "at": "2026-12-03T07:52:18Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "done",
+      "by": "leo"
     }
   ],
   "show": {
     "value": "no",
     "at": "2026-12-03T07:46:16Z",
     "reason": "architect: environment fix, nothing to preview"
+  },
+  "report": {
+    "evidence": "tmp/2026-12-03_012/verify.md",
+    "message_id": 16071,
+    "at": "2026-12-03T07:52:18Z"
   }
 }
