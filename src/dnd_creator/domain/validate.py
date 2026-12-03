@@ -434,7 +434,11 @@ class _Validator:
                 pass
         for part in adventure.parts:
             if isinstance(part, WorldMap):
-                drawn = {canonical(road.start, road.end) for road in part.roads}
+                pairs = [canonical(road.start, road.end) for road in part.roads]
+                for pair, seen in Counter(pairs).items():
+                    if seen > 1:
+                        yield Violation(ViolationCode.ROADS_MISMATCH, part.id, f"road {pair} is drawn {seen} times")
+                drawn = set(pairs)
                 if drawn != topology.roads.keys():
                     yield Violation(
                         ViolationCode.ROADS_MISMATCH,

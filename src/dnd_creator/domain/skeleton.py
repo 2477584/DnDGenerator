@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 import random
 from collections import Counter
 from collections.abc import Collection, Iterable, Iterator, Mapping
@@ -18,6 +19,8 @@ if TYPE_CHECKING:
 MIN_BLOCK_SIDE = 3
 MAX_ROAD_DEGREE = 4
 EXTRA_EDGE_PROPOSALS = 8
+CANONICAL_INT = re.compile(r"0|-?[1-9][0-9]*")
+POSITIVE_INT = re.compile(r"[1-9][0-9]*")
 MAP_PREFIX = "map."
 ROAD_PREFIX = "map.road."
 CELL_PREFIX = "map.cell."
@@ -290,6 +293,8 @@ def skeleton_errors(
         f"point of {location!r}, which is not a top-level location" for location in sorted(points.keys() - location_set)
     ]
     errors += [f"region {region!r} has {seen} cells" for region, seen in cells.items() if seen > 1]
+    cell_at = Counter((cell.x, cell.y) for cell in skeleton.cells)
+    errors += [f"{seen} regions share cell {at}" for at, seen in cell_at.items() if seen > 1]
     errors += [
         f"location {location!r} has {seen} points"
         for location, seen in points.items()
@@ -383,16 +388,13 @@ def _parse_road_value(value: str) -> RoadGeometry | None:
     if len(fields) != 2 or not fields[0].startswith("dir=") or not fields[1].startswith("days="):
         return None
     direction, days = fields[0][len("dir=") :], fields[1][len("days=") :]
-    if direction not in Compass.__members__ or not days.isascii() or not days.isdigit() or int(days) < 1:
+    if direction not in Compass.__members__ or POSITIVE_INT.fullmatch(days) is None:
         return None
     return RoadGeometry(Compass(direction), int(days))
 
 
 def _parse_cell(value: str) -> Point | None:
     parts = value.split(",")
-    if len(parts) != 2:
+    if len(parts) != 2 or not all(CANONICAL_INT.fullmatch(part) for part in parts):
         return None
-    try:
-        return int(parts[0]), int(parts[1])
-    except ValueError:
-        return None
+    return int(parts[0]), int(parts[1])

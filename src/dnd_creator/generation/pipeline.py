@@ -227,6 +227,16 @@ def _plain_truth(
             return Ok(frozenset((i.key, i.value) for i in resolved if not i.key.startswith(MAP_PREFIX)))
 
 
+def _own_truth(adventure: Adventure, pid: PartId) -> tuple[object, ...]:
+    """What a part hands down to its dependents: its own facts, its exceptions, and a location's kind and weight."""
+    part = next(p for p in adventure.parts if p.id == pid)
+    return (
+        next((c.items for c in adventure.truth if c.level == pid), ()),
+        tuple(e for e in adventure.exceptions if e.level == pid),
+        (part.kind, part.weight) if isinstance(part, Location) else (),
+    )
+
+
 def _world_rechecks(
     before: Adventure, after: Adventure, world: PartId, below: tuple[PartId, ...], baseline: Topology
 ) -> Result[tuple[PartId, ...], GenerationError]:
@@ -304,8 +314,8 @@ def _committed_slots(adventure: Adventure) -> Slots:
     return {part.id: _committed_slot(part, top_parent, inputs, top_locations) for part in adventure.parts}
 
 
-def _dependents(target: PartId, slots: Slots) -> tuple[PartId, ...]:
-    """Parts below target: sub-levels, parts placed in it, quests crossing it; transitive, each after its parents."""
+def _children(slots: Slots) -> dict[PartId, list[PartId]]:
+    """Parts directly below each part: sub-levels, parts placed in it, quests crossing it."""
     children: dict[PartId, list[PartId]] = {pid: [] for pid in slots}
     world = _world(slots)
     for pid, slot in slots.items():
@@ -320,6 +330,12 @@ def _dependents(target: PartId, slots: Slots) -> tuple[PartId, ...]:
             uppers += (world,)
         for upper in dict.fromkeys(u for u in uppers if u in children):
             children[upper].append(pid)
+    return children
+
+
+def _dependents(target: PartId, slots: Slots) -> tuple[PartId, ...]:
+    """Parts below target, transitive, each after its parents."""
+    children = _children(slots)
     found: set[PartId] = set()
     frontier = [target]
     while frontier:
@@ -715,15 +731,25 @@ class PipelineGenerator:
                     return err
                 case Ok(value=reached):
                     below = reached
-        dependents = tuple(pid for pid in below if slots[pid].mode is not NodeMode.FROZEN)
-        for pid in dependents:
+        scheduled = {pid for pid in below if slots[pid].mode is not NodeMode.FROZEN}
+        rechecked: list[PartId] = []
+        children = _children(slots)
+        order = _parents_first(set(slots), children, slots)
+        while pending := scheduled.difference(rechecked):
+            pid = next(p for p in order if p in pending)
+            handed_down = _own_truth(current, pid)
             match await self._recheck(current, slots[pid], slots, baseline):
                 case Err() as err:
                     return err
                 case Ok(current):
                     slots = _committed_slots(current)
+            rechecked.append(pid)
+            if _own_truth(current, pid) != handed_down:
+                scheduled.update(p for p in _dependents(pid, slots) if slots[p].mode is not NodeMode.FROZEN)
+            if (moved := _children(slots)) != children:
+                children, order = moved, _parents_first(set(slots), moved, slots)
         after = {p.id: p for p in current.parts}
-        redraw = {pid for pid in (target, *dependents) if after[pid] != before[pid]}
+        redraw = {pid for pid in (target, *rechecked) if after[pid] != before[pid]}
         images = tuple(ImageSlot(i.part, None) if i.part in redraw else i for i in current.images)
         corrected = replace(current, images=images, master_attempts_left=adventure.master_attempts_left - 1)
         return await self._finish(corrected)

@@ -417,6 +417,12 @@ def _world_map(**changes: object) -> Adventure:
     return _edit_base(WORLD, **changes)
 
 
+def _world() -> domain.WorldMap:
+    world = next(part for part in _base().parts if part.id == WORLD)
+    assert isinstance(world, domain.WorldMap)
+    return world
+
+
 def _skeleton(**changes: object) -> Adventure:
     return replace(_base(), skeleton=replace(_base().skeleton, **changes))
 
@@ -459,6 +465,10 @@ MAP_CASES: dict[str, tuple[Callable[[], Adventure], set[str]]] = {
         {"map_key_in_own_facts"},
     ),
     "world map road not on the skeleton": (lambda: _world_map(roads=()), {"roads_mismatch"}),
+    "world map road drawn twice": (
+        lambda: _world_map(roads=(*_world().roads, *_world().roads)),
+        {"roads_mismatch"},
+    ),
 }
 
 

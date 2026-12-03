@@ -55,7 +55,7 @@ from dnd_creator.generation import (
 from dnd_creator.domain.generator import REFUSALS
 from dnd_creator.domain.truth import committed_locations
 from dnd_creator.domain.skeleton import RoadKey, Topology, effective_topology, parse_map_key, topology_facts
-from dnd_creator.generation.pipeline import PipelineGenerator
+from dnd_creator.generation.pipeline import PipelineGenerator, _committed_slots, _dependents
 
 POLICY = ExecutionPolicy(critic_enabled=False, max_repeats=0, master_attempts=2)
 CHARACTER = PartId("character-1")
@@ -994,3 +994,67 @@ def test_world_exception_naming_an_unknown_id_stops_generation_at_the_next_reque
     assert isinstance(result, Err) and result.error.code == "truth", result
     assert "'ghost'" in result.error.detail
     assert [r.slot.part_id for r in model.requests] == [WORLD]
+
+
+class RegionRevisingGate(RecordingGate):
+    """The recheck of region-1 comes back revised, as a critic-driven repeat would: its non-map truth changes."""
+
+    async def check(self, candidate: Candidate, request: PartRequest, model: object) -> Ok[Checked]:
+        await super().check(candidate, request, model)
+        if candidate.part.id == "region-1" and request.existing is not None:
+            candidate = dataclasses.replace(candidate, own_facts=(TruthItem("climate", "volcanic now"),))
+        return Ok(Checked(candidate=candidate, findings=()))
+
+
+def test_truth_revised_during_a_world_recheck_reaches_the_revised_parts_dependents() -> None:
+    probe = _generate(_pipeline(), MAP_SPEC)
+    model = MapRecordingModel()
+    gate = RegionRevisingGate()
+    gen = _pipeline(gate=gate, model=model)
+    adventure = _generate(gen, MAP_SPEC)
+    gate.calls.clear()
+    model.overrides = {"w-move": _overrides(probe)["w-move"]}
+    corrected = _regenerate(gen, adventure, WORLD, Wish("w-move", WORLD, "Move the region"))
+    assert validate(corrected) == ()
+    region = PartId("region-1")
+    below = set(_dependents(region, _committed_slots(corrected)))
+    assert any(isinstance(p, Quest) and p.id in below for p in corrected.parts)
+    rechecked = [pid for pid, _ in gate.calls]
+    assert below <= set(rechecked)
+    assert len(rechecked) == len(set(rechecked))
+    assert all(rechecked.index(region) < rechecked.index(pid) for pid in below)
+
+
+class TwoLevelRevisingGate(RecordingGate):
+    """Rechecks of region-1 and of every location come back with a revised non-map fact."""
+
+    async def check(self, candidate: Candidate, request: PartRequest, model: object) -> Ok[Checked]:
+        await super().check(candidate, request, model)
+        part = candidate.part
+        if request.existing is not None and (part.id == "region-1" or isinstance(part, Location)):
+            candidate = dataclasses.replace(candidate, own_facts=(TruthItem(f"{part.id}.mood", "changed"),))
+        return Ok(Checked(candidate=candidate, findings=()))
+
+
+@pytest.mark.parametrize("quests_first", [False, True])
+def test_parts_reached_by_a_revision_are_rechecked_before_their_already_queued_children(quests_first: bool) -> None:
+    probe = _generate(_pipeline(), MAP_SPEC)
+    model = MapRecordingModel()
+    gate = TwoLevelRevisingGate()
+    gen = _pipeline(gate=gate, model=model)
+    adventure = _generate(gen, MAP_SPEC)
+    if quests_first:
+        parts = sorted(adventure.parts, key=lambda p: not isinstance(p, Quest))
+        adventure = dataclasses.replace(adventure, parts=tuple(parts))
+    gate.calls.clear()
+    region_2_road = _exception("map.road.location-2~location-4", "dir=S;days=9", ExceptionSource.WISH)
+    model.overrides = {"w-both": (*_overrides(probe)["w-move"], region_2_road)}
+    corrected = _regenerate(gen, adventure, WORLD, Wish("w-both", WORLD, "Move the region and lengthen a road"))
+    assert validate(corrected) == ()
+    rechecked = [pid for pid, _ in gate.calls][1:]
+    assert len(rechecked) == len(set(rechecked))
+    slots = _committed_slots(corrected)
+    for pid in rechecked:
+        for below in _dependents(pid, slots):
+            if below in rechecked:
+                assert rechecked.index(pid) < rechecked.index(below), (pid, below, rechecked)
