@@ -119,7 +119,9 @@ def test_two_locations_in_one_region_get_direction_and_days() -> None:
     topology = baseline_topology(skeleton)
     assert list(topology.roads) == [("r0-l00", "r0-l01")]
     road = topology.roads[(PartId("r0-l00"), PartId("r0-l01"))]
-    assert road.direction in Compass
+    at = {point.location: (point.x, point.y) for point in skeleton.points}
+    assert at["r0-l00"][1] == at["r0-l01"][1] and at["r0-l00"][0] < at["r0-l01"][0]
+    assert road.direction is Compass.E
     assert road.days == 1
 
 
@@ -187,6 +189,13 @@ def test_cell_move_is_pointwise_and_rederives_neighbours() -> None:
         ("map.road.r0-l00~r0-l02", "dir=N;days=0"),
         ("map.road.ghost~r0-l00", "none"),
         ("map.cell.r1", "five"),
+        ("map.cell.r1", " 7, 7"),
+        ("map.cell.r1", "+1,2"),
+        ("map.cell.r1", "1_0,2"),
+        ("map.cell.r1", "01,2"),
+        ("map.cell.r1", "-0,2"),
+        ("map.road.r0-l00~r0-l02", "dir=N;days=01"),
+        ("map.road.r0-l00~r0-l02", "dir=N;days=+1"),
         ("map.cell.ghost", "1,1"),
         ("map.neighbour.r0~r1", "no"),
         ("map.legend", "x"),
@@ -203,6 +212,17 @@ def test_added_road_may_reach_an_allowed_sub_location_but_not_an_unknown_id() ->
         _build("s", _membership(3, 0)), (_exception("map.road.ghost~r0-l00", "dir=E;days=1"),), ALLOWED
     )
     assert ghost == Err(["'map.road.ghost~r0-l00' names 'ghost', which is not a planned location"])
+
+
+def test_canonical_negative_cell_is_accepted() -> None:
+    assert _effective(_exception("map.cell.r1", "-7,0")).cells["r1"] == (-7, 0)
+
+
+def test_two_regions_on_one_cell_is_a_skeleton_error() -> None:
+    skeleton = _build("s", _membership(3, 0))
+    shared = replace(skeleton, cells=tuple(replace(cell, x=0, y=0) for cell in skeleton.cells))
+    top = [p.location for p in skeleton.points]
+    assert "2 regions share cell (0, 0)" in skeleton_errors(shared, ["r0", "r1"], top, ())
 
 
 def test_skipped_location_is_not_reported_again_for_its_point() -> None:
