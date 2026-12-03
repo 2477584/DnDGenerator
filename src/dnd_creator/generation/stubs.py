@@ -249,22 +249,25 @@ class StubImageModel:
 
 
 class StubCritic:
-    """Flags, on the consistency axis, a candidate whose functional master piece contains the marker."""
+    """Flags, on the consistency axis, a candidate whose wish-carrying text contains the marker."""
 
     def __init__(self, marker: str) -> None:
         self.marker = marker
 
     async def review(self, candidate: Candidate, request: PartRequest) -> Result[tuple[Finding, ...], ModelError]:
         match candidate.part:
-            case WorldMap() | BestiaryEntry():
-                return Ok(())
-            case part if (piece := part.description.functional_master) is not None and self.marker in piece.text:
-                return Ok((Finding(
-                    id=f"critic:{part.id}",
-                    target=MarkTarget(part.id, None),
-                    axis=FindingAxis.CONSISTENCY,
-                    code="contradiction",
-                    text=f"The master piece of {part.id} contains {self.marker}.",
-                ),))
-            case _:
-                return Ok(())
+            case WorldMap(layout=text) | BestiaryEntry(behaviour=text):
+                pass
+            case other:
+                piece = other.description.functional_master
+                text = piece.text if piece is not None else ""
+        part = candidate.part
+        if self.marker not in text:
+            return Ok(())
+        return Ok((Finding(
+            id=f"critic:{part.id}",
+            target=MarkTarget(part.id, None),
+            axis=FindingAxis.CONSISTENCY,
+            code="contradiction",
+            text=f"The master piece of {part.id} contains {self.marker}.",
+        ),))
