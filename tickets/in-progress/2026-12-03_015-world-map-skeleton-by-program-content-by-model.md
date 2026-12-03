@@ -78,3 +78,9 @@ P2: planned product work, queued behind the active card 013.
 - 2026-12-03T13:56 UTC — card waves→review
 - 2026-12-03T13:56 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-015-world-map-skeleton-by-program-content-by-model-rev (0403360 → 6586b9a)
 - 2026-12-03T13:57 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-015-world-map-skeleton-by-program-content-by-model-qa (60ae6c1 → 9b222b8)
+- 2026-12-03T13:59 UTC — skeleton-domain merged→reviewed
+- 2026-12-03T13:59 UTC — skeleton-pipeline merged→reviewed
+- 2026-12-03T13:59 UTC — skeleton-render merged→reviewed
+- 2026-12-03T13:59 UTC — rework-card-review merged→reviewed
+- 2026-12-03T13:59 UTC — rework-review1 merged→reviewed
+- 2026-12-03T13:59 UTC — card review→qa

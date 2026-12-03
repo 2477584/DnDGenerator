@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-03_015-world-map-skeleton-by-program-content-by-model.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": true,
-  "updated_at": "2026-12-03T13:56:48Z",
+  "updated_at": "2026-12-03T13:59:59Z",
   "subagents": 0,
   "wps": {
     "skeleton-domain": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/skeleton.py",
@@ -25,7 +25,7 @@
       "repo": "primary"
     },
     "skeleton-pipeline": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -38,7 +38,7 @@
       "repo": "primary"
     },
     "skeleton-render": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/render/html.py",
@@ -49,7 +49,7 @@
       "repo": "primary"
     },
     "rework-card-review": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/skeleton.py",
@@ -66,7 +66,7 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -251,6 +251,48 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T13:59:46Z",
+      "subject": "skeleton-domain",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:59:47Z",
+      "subject": "skeleton-pipeline",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:59:47Z",
+      "subject": "skeleton-render",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:59:47Z",
+      "subject": "rework-card-review",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:59:48Z",
+      "subject": "rework-review1",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:59:59Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],
