@@ -2,20 +2,26 @@ import asyncio
 import dataclasses
 from collections.abc import Callable
 
+import pytest
+
 from dnd_creator.domain import (
     Adventure,
     AdventureSpec,
     BestiaryEntry,
     Canon,
+    Character,
     CharacterScope,
+    Combat,
     CriticReview,
     Description,
     DocumentMark,
     Err,
+    Event,
     ExceptionSource,
     Finding,
     FindingAxis,
     Generator,
+    Item,
     LevelId,
     Location,
     MarkTarget,
@@ -26,10 +32,13 @@ from dnd_creator.domain import (
     Ok,
     Part,
     PartId,
+    Quest,
     Region,
+    Road,
     TruthException,
     TruthItem,
     Wish,
+    WorldMap,
     base_adventure,
     validate,
 )
@@ -44,6 +53,7 @@ from dnd_creator.generation import (
     StubPartModel,
 )
 from dnd_creator.domain.generator import REFUSALS
+from dnd_creator.domain.skeleton import RoadKey, Topology, effective_topology, parse_map_key, topology_facts
 from dnd_creator.generation.pipeline import PipelineGenerator
 
 POLICY = ExecutionPolicy(critic_enabled=False, max_repeats=0, master_attempts=2)
@@ -61,10 +71,12 @@ def generation_spec(**changes: object) -> AdventureSpec:
 class RecordingGate:
     def __init__(self, findings_for: PartId | None = None) -> None:
         self.calls: list[tuple[PartId, tuple[str, ...]]] = []
+        self.requests: dict[PartId, PartRequest] = {}
         self.findings_for = findings_for
 
     async def check(self, candidate: Candidate, request: PartRequest, model: object) -> Ok[Checked]:
         self.calls.append((candidate.part.id, tuple(level for level, _ in request.nearest_truth)))
+        self.requests[candidate.part.id] = request
         findings = ()
         if candidate.part.id == self.findings_for:
             findings = (Finding("f-1", MarkTarget(candidate.part.id, None), FindingAxis.QUALITY, "flat", "Flat"),)
@@ -101,6 +113,16 @@ class TruthProbeModel:
         self.seen[request.slot.part_id] = tuple(level for level, _ in request.nearest_truth)
         self.values[request.slot.part_id] = {item.value for _, truth in request.nearest_truth for item in truth}
         return await StubPartModel().produce(request)
+
+
+class WorldFactChanging:
+    """A regenerated world map comes back with a changed non-map fact."""
+
+    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+        result = await StubPartModel().produce(request)
+        if request.slot.part_type is not OrderType.WORLD_MAP or request.existing is None or not isinstance(result, Ok):
+            return result
+        return Ok(dataclasses.replace(result.value, own_facts=(TruthItem("world_map-1.fact", "Changed"),)))
 
 
 class Unchanged:
@@ -169,7 +191,8 @@ def test_gate_sees_each_candidate_before_its_truth_and_parents_before_children()
     checked = [pid for pid, _ in gate.calls]
     assert checked == list(model.seen)
     for pid, parents in model.seen.items():
-        assert all(checked.index(parent) < checked.index(pid) for parent in parents), pid
+        assert all(checked.index(parent) < checked.index(pid) for parent in parents if parent != pid), pid
+    assert model.seen[PartId("world_map-1")] == ("world_map-1",)
     assert model.seen[SUB_LOCATION] == (LOCATION,)
     assert {"Fact of world_map-1", "Fact of region-1", "Fact of location-1"} <= model.values[SUB_LOCATION]
     assert model.seen[PartId("quest-1")] == (LOCATION, PartId("location-2"))
@@ -568,6 +591,9 @@ def test_key_characters_and_holderless_items_take_the_world_truth() -> None:
         assert dict(gate.calls)[pid] == ("world_map-1",)
     gate.calls.clear()
     _regenerate(_pipeline(gate=gate), adventure, PartId("world_map-1"), Wish("w", None, "x"))
+    assert {CHARACTER, PartId("item-1")}.isdisjoint(pid for pid, _ in gate.calls)
+    gate.calls.clear()
+    _regenerate(_pipeline(gate=gate, model=WorldFactChanging()), adventure, PartId("world_map-1"), Wish("w", None, "x"))
     assert {CHARACTER, PartId("item-1")} <= {pid for pid, _ in gate.calls}
 
 
@@ -645,7 +671,7 @@ def test_hostless_bestiary_takes_the_world_truth() -> None:
     _regenerate(_pipeline(gate=gate), adventure, beast, Wish("w", None, "x"))
     assert dict(gate.calls)[beast] == ("world_map-1",)
     gate.calls.clear()
-    _regenerate(_pipeline(gate=gate), adventure, PartId("world_map-1"), Wish("w", None, "x"))
+    _regenerate(_pipeline(gate=gate, model=WorldFactChanging()), adventure, PartId("world_map-1"), Wish("w", None, "x"))
     assert beast in {pid for pid, _ in gate.calls}
 
 
@@ -762,3 +788,198 @@ def test_frozen_conflict_is_found_through_an_unfrozen_intermediate_sub_location(
     result = _regenerate_result(_pipeline(gate=gate), adventure, LOCATION, (Wish("w", LOCATION, "Bigger"),))
     assert isinstance(result, Err) and (result.error.code, result.error.part) == ("frozen_conflict", SUB_LOCATION)
     assert [pid for pid, _ in gate.calls] == [LOCATION]
+
+
+WORLD = PartId("world_map-1")
+MAP_SPEC = generation_spec(
+    order=(
+        PartOrder(OrderType.REGION, 2),
+        PartOrder(OrderType.LOCATION, 5),
+        PartOrder(OrderType.SUB_LOCATION, 1),
+        PartOrder(OrderType.QUEST, 2),
+    ),
+)
+
+
+class MapRecordingModel:
+    """Stub model that records every request and, on the world map, answers chosen wishes/canon with map exceptions,
+    drawing its roads from the effective topology after them."""
+
+    def __init__(self, overrides: dict[str, tuple[TruthException, ...]] | None = None) -> None:
+        self.requests: list[PartRequest] = []
+        self.overrides = overrides or {}
+
+    async def produce(self, request: PartRequest):  # type: ignore[no-untyped-def]
+        self.requests.append(request)
+        result = await StubPartModel().produce(request)
+        if request.slot.part_type is not OrderType.WORLD_MAP or not isinstance(result, Ok):
+            return result
+        asked = {w.id for w in (*request.wishes, *request.instructions)} | {c.id for c in request.canon}
+        exceptions = tuple(e for key, found in self.overrides.items() if key in asked for e in found)
+        if not exceptions:
+            return result
+        roads = {item.key: item.value for _, truth in request.nearest_truth for item in truth}
+        roads.update({e.item_key: e.value for e in exceptions})
+        parsed = ((parse_map_key(key), value) for key, value in roads.items())
+        ends = sorted((key.a, key.b) for key, value in parsed if isinstance(key, RoadKey) and value != "none")
+        part = dataclasses.replace(result.value.part, roads=tuple(Road(a, b, f"Road {a}-{b}") for a, b in ends))
+        return Ok(dataclasses.replace(result.value, part=part, exceptions=exceptions))
+
+    def last(self) -> dict[PartId, PartRequest]:
+        return {r.slot.part_id: r for r in self.requests}
+
+
+def _map_items(request: PartRequest) -> list[tuple[str, str]]:
+    return [(i.key, i.value) for _, truth in request.nearest_truth for i in truth if i.key.startswith("map.")]
+
+
+def _topology(adventure: Adventure) -> Topology:
+    world_exceptions = [e for e in adventure.exceptions if e.level == WORLD]
+    result = effective_topology(adventure.skeleton, world_exceptions)
+    assert isinstance(result, Ok), result
+    return result.value
+
+
+def _hosts(adventure: Adventure, pid: PartId) -> set[PartId]:
+    """Oracle: top locations whose roads a part is told about."""
+    parts = {p.id: p for p in adventure.parts}
+
+    def top(host: PartId | None) -> set[PartId]:
+        match parts.get(host) if host is not None else None:
+            case Location(parent_location=None) as location:
+                return {location.id}
+            case Location(parent_location=parent):
+                return top(parent)
+            case Character(location=location) | Combat(location=location):
+                return top(location)
+            case _:
+                return set()
+
+    match parts[pid]:
+        case Location(parent_location=None):
+            return {pid}
+        case Location(parent_location=parent):
+            return top(parent)
+        case Quest(locations=locations):
+            return {t for loc in locations for t in top(loc)}
+        case Character(location=host) | Combat(location=host) | Event(location=host) | Item(holder=host):
+            return top(host)
+        case BestiaryEntry(encountered_in=hosts):
+            return {t for host in hosts for t in top(host)}
+        case _:
+            return set()
+
+
+def _expected_map(adventure: Adventure, pid: PartId) -> list[tuple[str, str]]:
+    topology = _topology(adventure)
+    part = next(p for p in adventure.parts if p.id == pid)
+    if isinstance(part, WorldMap):
+        relevant = topology
+    elif isinstance(part, Region):
+        relevant = Topology(
+            {pid: topology.cells[pid]},
+            {pair: r for pair, r in topology.roads.items() if set(pair) & set(part.locations)},
+            frozenset(pair for pair in topology.neighbours if pid in pair),
+        )
+    else:
+        anchors = _hosts(adventure, pid)
+        relevant = Topology({}, {pair: r for pair, r in topology.roads.items() if set(pair) & anchors}, frozenset())
+    return sorted((f.key, f.value) for f in topology_facts(relevant))
+
+
+def test_world_map_gets_all_map_facts_and_every_other_part_only_its_own() -> None:
+    model = MapRecordingModel()
+    adventure = _generate(_pipeline(model=model), MAP_SPEC)
+    assert validate(adventure) == ()
+    requests = model.last()
+    assert sorted(_map_items(requests[WORLD])) == sorted((f.key, f.value) for f in topology_facts(_topology(adventure)))
+    assert len({r for r in adventure.parts if isinstance(r, Region)}) == 2
+    assert _topology(adventure).neighbours, "the probe needs neighbouring regions"
+    for part in adventure.parts:
+        items = _map_items(requests[part.id])
+        assert len(items) == len(set(items)), part.id
+        assert sorted(items) == _expected_map(adventure, part.id), part.id
+        if isinstance(part, Region):
+            x, y = _topology(adventure).cells[part.id]
+            assert part.map_position == f"{x},{y}"
+    world = next(p for p in adventure.parts if isinstance(p, WorldMap))
+    assert {(r.start, r.end) for r in world.roads} == set(_topology(adventure).roads)
+
+
+def _road_touching_a_quest(adventure: Adventure) -> tuple[PartId, PartId]:
+    quest_locations = {loc for p in adventure.parts if isinstance(p, Quest) for loc in p.locations}
+    return next(pair for pair in _topology(adventure).roads if set(pair) & quest_locations)
+
+
+def _missing_road(adventure: Adventure) -> tuple[PartId, PartId]:
+    tops = sorted(p.id for p in adventure.parts if isinstance(p, Location) and p.parent_location is None)
+    roads = _topology(adventure).roads
+    return next((a, b) for a in tops for b in tops if a < b and (a, b) not in roads)
+
+
+def _exception(key: str, value: str, source: ExceptionSource) -> TruthException:
+    return TruthException(LevelId(WORLD), key, value, source, False)
+
+
+def _overrides(adventure: Adventure) -> dict[str, tuple[TruthException, ...]]:
+    cut_a, cut_b = _road_touching_a_quest(adventure)
+    add_a, add_b = _missing_road(adventure)
+    return {
+        "w-cut": (_exception(f"map.road.{cut_a}~{cut_b}", "none", ExceptionSource.WISH),),
+        "c-add": (_exception(f"map.road.{add_a}~{add_b}", "dir=E;days=1", ExceptionSource.MASTER_DECLARED),),
+        "w-move": (_exception("map.cell.region-1", "7,7", ExceptionSource.WISH),),
+    }
+
+
+@pytest.mark.parametrize("override", ["w-cut", "c-add", "w-move"])
+def test_world_map_exception_commits_and_rechecks_exactly_the_parts_whose_map_facts_moved(override: str) -> None:
+    probe = _generate(_pipeline(), MAP_SPEC)
+    spec = dataclasses.replace(MAP_SPEC, canon=(Canon("c-add", WORLD, "A road joins them"),))
+    model = MapRecordingModel()
+    gate = RecordingGate()
+    gen = _pipeline(gate=gate, model=model)
+    adventure = _generate(gen, spec)
+    assert adventure.exceptions == () and adventure.skeleton == probe.skeleton
+    gate.calls.clear()
+    instruction = Wish(override, WORLD, "Change the map") if override.startswith("w-") else Wish("w-any", None, "x")
+    model.overrides = {override: _overrides(probe)[override]}
+    corrected = _regenerate(gen, adventure, WORLD, instruction)
+    assert validate(corrected) == ()
+    assert corrected.skeleton == adventure.skeleton
+    assert {e.item_key for e in corrected.exceptions} == {e.item_key for e in _overrides(probe)[override]}
+    moved = {
+        p.id for p in adventure.parts
+        if p.id != WORLD and _expected_map(adventure, p.id) != _expected_map(corrected, p.id)
+    }
+    rechecked = [pid for pid, _ in gate.calls]
+    assert rechecked[0] == WORLD
+    assert set(rechecked[1:]) == moved and len(rechecked) == len(set(rechecked))
+    assert moved
+    if override != "w-move":
+        assert any(isinstance(p, Quest) and p.id in moved for p in adventure.parts)
+    else:
+        assert moved <= {p.id for p in adventure.parts if isinstance(p, Region)}
+    requests = gate.requests
+    assert sorted(_map_items(requests[WORLD])) == _expected_map(adventure, WORLD)
+    for pid in moved:
+        assert sorted(_map_items(requests[pid])) == _expected_map(corrected, pid), pid
+
+
+def test_regenerating_the_world_keeps_the_skeleton_and_shows_its_existing_overrides() -> None:
+    probe = _generate(_pipeline(), MAP_SPEC)
+    spec = dataclasses.replace(MAP_SPEC, wishes=(Wish("w-cut", WORLD, "No road there"),))
+    model = MapRecordingModel({"w-cut": _overrides(probe)["w-cut"]})
+    gen = _pipeline(model=model)
+    adventure = _generate(gen, spec)
+    assert validate(adventure) == ()
+    assert [e.item_key for e in adventure.exceptions] == [e.item_key for e in _overrides(probe)["w-cut"]]
+    model.overrides = {}
+    corrected = _regenerate(gen, adventure, WORLD, Wish("w-fog", WORLD, "More fog"))
+    assert validate(corrected) == ()
+    assert corrected.skeleton == probe.skeleton
+    assert corrected.exceptions == adventure.exceptions
+    world_request = model.last()[WORLD]
+    assert world_request.existing is not None
+    assert sorted(_map_items(world_request)) == _expected_map(corrected, WORLD)
+    cut = _overrides(probe)["w-cut"][0].item_key
+    assert cut not in {key for key, _ in _map_items(world_request)}

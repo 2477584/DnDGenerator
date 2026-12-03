@@ -21,7 +21,7 @@ from dnd_creator.domain import (
     skeleton_seed,
     topology_facts,
 )
-from dnd_creator.domain.skeleton import skeleton_errors
+from dnd_creator.domain.skeleton import CellKey, RoadKey, parse_map_key, skeleton_errors
 
 WORLD = LevelId("world")
 
@@ -199,3 +199,21 @@ def test_degree_never_exceeds_four_on_dense_blocks() -> None:
         degree = Counter(end for road in skeleton.roads for end in (road.a, road.b))
         assert max(degree.values()) <= 4, seed
 
+
+
+@pytest.mark.parametrize(
+    ("key", "parsed"),
+    [
+        ("map.road.a~b", RoadKey(PartId("a"), PartId("b"))),
+        ("map.cell.region-1", CellKey(PartId("region-1"))),
+        ("map.road.b~a", None),
+        ("map.road.a~b~c", None),
+        ("map.road.a~", None),
+        ("map.road.", None),
+        ("map.cell.", None),
+        ("map.neighbour.a~b", None),
+        ("weight", None),
+    ],
+)
+def test_map_key_parser_gives_typed_road_pair_or_region_cell(key: str, parsed: object) -> None:
+    assert parse_map_key(key) == parsed

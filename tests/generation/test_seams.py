@@ -3,7 +3,7 @@ import dataclasses
 
 import pytest
 
-from dnd_creator.domain.skeleton import build_skeleton, skeleton_seed
+from dnd_creator.domain.skeleton import baseline_topology, build_skeleton, skeleton_seed, topology_facts
 from dnd_creator.domain import (
     Adventure,
     AdventureId,
@@ -82,6 +82,15 @@ def _parent_items(kind: str | None, weight: str | None) -> tuple[ResolvedItem, .
     return tuple(ResolvedItem(key, value, LevelId(LOC_A), None) for key, value in pairs if value is not None)
 
 
+def _map_truth(part_type: OrderType) -> tuple[tuple[LevelId, tuple[ResolvedItem, ...]], ...]:
+    world = LevelId("world")
+    items = (
+        ResolvedItem(f"map.road.{LOC_A}~{LOC_B}", "dir=E;days=1", world, None),
+        ResolvedItem(f"map.cell.new-{part_type}", "0,0", world, None),
+    )
+    return ((world, items),) if part_type in (OrderType.WORLD_MAP, OrderType.REGION) else ()
+
+
 def _request(part_type: OrderType, instructions: tuple[Finding | Wish, ...] = ()) -> PartRequest:
     slot = PartSlot(
         part_type=part_type,
@@ -96,7 +105,7 @@ def _request(part_type: OrderType, instructions: tuple[Finding | Wish, ...] = ()
         adventure_id=AdventureId("adv-1"),
         language="ru",
         slot=slot,
-        nearest_truth=parent_truth if part_type is OrderType.SUB_LOCATION else (),
+        nearest_truth=parent_truth if part_type is OrderType.SUB_LOCATION else _map_truth(part_type),
         wishes=(),
         instructions=instructions,
     )
@@ -330,8 +339,11 @@ def _stub_adventure(spec: AdventureSpec) -> Adventure:
     )
     assert isinstance(built, Ok), built
     skeleton = built.value
+    map_items = tuple(
+        ResolvedItem(f.key, f.value, LevelId(world), None) for f in topology_facts(baseline_topology(skeleton))
+    )
     for slot in slots:
-        nearest = ()
+        nearest = ((LevelId(world), map_items),) if slot.part_type in (OrderType.WORLD_MAP, OrderType.REGION) else ()
         if slot.part_type is OrderType.SUB_LOCATION:
             adventure = Adventure(
                 AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, (), skeleton

@@ -29,8 +29,23 @@ from dnd_creator.domain.model import (
     Wish,
 )
 from dnd_creator.domain.result import Err, Ok, Result
-from dnd_creator.domain.skeleton import build_skeleton, skeleton_seed
-from dnd_creator.domain.truth import CascadeErrorCode, LevelId, ResolvedTruth, TruthCluster, TruthResolver
+from dnd_creator.domain.skeleton import (
+    MAP_PREFIX,
+    Topology,
+    build_skeleton,
+    effective_topology,
+    skeleton_seed,
+    topology_facts,
+)
+from dnd_creator.domain.truth import (
+    CascadeErrorCode,
+    LevelId,
+    ResolvedItem,
+    ResolvedTruth,
+    TruthCluster,
+    TruthItem,
+    TruthResolver,
+)
 from dnd_creator.domain.validate import top_location_parents, validate
 from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation.ports import (
@@ -109,9 +124,77 @@ def _level_of(host: PartId | None, slots: Slots) -> PartId | None:
     return slot.location if slot.location is not None else _world(slots)
 
 
+def _top_location(pid: PartId, slots: Slots) -> PartId | None:
+    seen: set[PartId] = set()
+    current: PartId | None = pid
+    while current is not None and current not in seen:
+        seen.add(current)
+        slot = slots.get(current)
+        if slot is None or slot.part_type not in (OrderType.LOCATION, OrderType.SUB_LOCATION):
+            return None
+        if slot.part_type is OrderType.LOCATION:
+            return current
+        current = slot.parent_location
+    return None
+
+
+def _relevant_topology(topology: Topology, slot: PartSlot, slots: Slots) -> Topology:
+    """World map: the whole map. Region: its cell, its neighbour pairs, roads touching its locations. Location: its
+    own roads. Every other part: the roads of the top locations it is hosted in."""
+    cells: dict[PartId, tuple[int, int]] = {}
+    neighbours: frozenset[tuple[PartId, PartId]] = frozenset()
+    match slot.part_type:
+        case OrderType.WORLD_MAP:
+            return topology
+        case OrderType.REGION:
+            anchors = set(slot.locations)
+            cells = {region: cell for region, cell in topology.cells.items() if region == slot.part_id}
+            neighbours = frozenset(pair for pair in topology.neighbours if slot.part_id in pair)
+        case OrderType.LOCATION:
+            anchors = {slot.part_id}
+        case _:
+            anchors = {top for p in _truth_parents(slot, slots) if (top := _top_location(p, slots)) is not None}
+    roads = {pair: road for pair, road in topology.roads.items() if anchors.intersection(pair)}
+    return Topology(cells, roads, neighbours)
+
+
+def _world_topology(adventure: Adventure, slots: Slots) -> Result[Topology, GenerationError]:
+    world = _world(slots)
+    exceptions = tuple(e for e in adventure.exceptions if e.level == world)
+    match effective_topology(adventure.skeleton, exceptions):
+        case Err(error=errors):
+            return Err(GenerationError("truth", world, f"{CascadeErrorCode.MAP_TOPOLOGY_INVALID}: {'; '.join(errors)}"))
+        case Ok(value=topology):
+            return Ok(topology)
+
+
+def _map_facts(adventure: Adventure, slot: PartSlot, slots: Slots) -> Result[tuple[TruthItem, ...], GenerationError]:
+    match _world_topology(adventure, slots):
+        case Err() as err:
+            return err
+        case Ok(value=topology):
+            return Ok(topology_facts(_relevant_topology(topology, slot, slots)))
+
+
+def _world_truth(adventure: Adventure, world: PartId, facts: tuple[TruthItem, ...]) -> ResolvedTruth:
+    level = LevelId(world)
+    declared = {e.item_key: e for e in adventure.exceptions if e.level == level}
+    return tuple(ResolvedItem(f.key, f.value, level, declared.get(f.key)) for f in facts)
+
+
 def _nearest_truth(
     adventure: Adventure, slot: PartSlot, slots: Slots
 ) -> Result[tuple[tuple[LevelId, ResolvedTruth], ...], GenerationError]:
+    """Non-map truth of every truth parent as resolved; map facts filtered to the slot and given once. The world map
+    has no truth parent: its map facts come straight from the skeleton under its overrides."""
+    match _map_facts(adventure, slot, slots):
+        case Err() as err:
+            return err
+        case Ok(value=facts):
+            pass
+    if slot.part_type is OrderType.WORLD_MAP:
+        return Ok(((LevelId(slot.part_id), _world_truth(adventure, slot.part_id, facts)),))
+    pending = {f.key for f in facts}
     resolver = TruthResolver(adventure)
     labelled: list[tuple[LevelId, ResolvedTruth]] = []
     for parent in _truth_parents(slot, slots):
@@ -121,8 +204,49 @@ def _nearest_truth(
             case Err(error):
                 return Err(GenerationError("truth", PartId(error.level), f"{error.code}: {error.detail}"))
             case Ok(resolved):
-                labelled.append((LevelId(parent), resolved))
+                kept = tuple(i for i in resolved if not i.key.startswith(MAP_PREFIX) or i.key in pending)
+                pending -= {i.key for i in kept}
+                labelled.append((LevelId(parent), kept))
     return Ok(tuple(labelled))
+
+
+def _plain_truth(adventure: Adventure, level: PartId) -> Result[frozenset[tuple[str, str]], GenerationError]:
+    match TruthResolver(adventure).effective_truth(LevelId(level)):
+        case Err(error):
+            return Err(GenerationError("truth", PartId(error.level), f"{error.code}: {error.detail}"))
+        case Ok(resolved):
+            return Ok(frozenset((i.key, i.value) for i in resolved if not i.key.startswith(MAP_PREFIX)))
+
+
+def _world_rechecks(
+    before: Adventure, after: Adventure, world: PartId, below: tuple[PartId, ...]
+) -> Result[tuple[PartId, ...], GenerationError]:
+    """A world-map correction that leaves its non-map truth as it was reaches only the parts whose map facts moved."""
+    match _plain_truth(before, world), _plain_truth(after, world):
+        case Err() as err, _:
+            return err
+        case _, Err() as err:
+            return err
+        case Ok(value=old), Ok(value=new) if old != new:
+            return Ok(below)
+        case _:
+            pass
+    before_slots, after_slots = _committed_slots(before), _committed_slots(after)
+    match _world_topology(before, before_slots), _world_topology(after, after_slots):
+        case Err() as err, _:
+            return err
+        case _, Err() as err:
+            return err
+        case Ok(value=old_map), Ok(value=new_map):
+            pass
+    affected = [
+        pid
+        for pid in below
+        if pid not in before_slots
+        or _relevant_topology(old_map, before_slots[pid], before_slots)
+        != _relevant_topology(new_map, after_slots[pid], after_slots)
+    ]
+    return Ok(tuple(affected))
 
 
 def _committed_slot(
@@ -563,6 +687,12 @@ class PipelineGenerator:
         below = _dependents(target, slots)
         if (error := _frozen_conflict(current, target, slots, below)) is not None:
             return Err(error)
+        if slots[target].part_type is OrderType.WORLD_MAP:
+            match _world_rechecks(adventure, current, target, below):
+                case Err() as err:
+                    return err
+                case Ok(value=reached):
+                    below = reached
         dependents = tuple(pid for pid in below if slots[pid].mode is not NodeMode.FROZEN)
         for pid in dependents:
             match await self._recheck(current, slots[pid], slots):

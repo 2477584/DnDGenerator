@@ -70,6 +70,17 @@ class MapSkeleton:
 
 
 @dataclass(frozen=True, slots=True)
+class RoadKey:
+    a: PartId
+    b: PartId
+
+
+@dataclass(frozen=True, slots=True)
+class CellKey:
+    region: PartId
+
+
+@dataclass(frozen=True, slots=True)
 class RoadGeometry:
     direction: Compass
     days: int
@@ -163,6 +174,16 @@ def topology_facts(topology: Topology) -> tuple[TruthItem, ...]:
     return tuple(sorted(facts, key=lambda item: item.key))
 
 
+def parse_map_key(key: str) -> RoadKey | CellKey | None:
+    """The one reader of map fact keys: a canonical road pair or a region cell; anything else is None."""
+    if key.startswith(ROAD_PREFIX):
+        pair = _parse_pair(key[len(ROAD_PREFIX) :])
+        return RoadKey(*pair) if pair is not None else None
+    if key.startswith(CELL_PREFIX) and len(key) > len(CELL_PREFIX):
+        return CellKey(_part_id(key[len(CELL_PREFIX) :]))
+    return None
+
+
 def map_facts(skeleton: MapSkeleton, world_exceptions: Iterable[TruthException]) -> Result[tuple[TruthItem, ...], list[str]]:
     """Baseline road and cell facts (exceptions override them in the cascade) with neighbours of the effective cells."""
     match effective_topology(skeleton, world_exceptions):
@@ -184,30 +205,30 @@ def effective_topology(skeleton: MapSkeleton, exceptions: Iterable[TruthExceptio
     errors: list[str] = []
     for exception in exceptions:
         key, value = exception.item_key, exception.value
-        if key.startswith(ROAD_PREFIX):
-            pair = _parse_pair(key[len(ROAD_PREFIX) :])
-            if pair is None:
-                errors.append(f"malformed road key {key!r}")
-            elif value == ROAD_REMOVED:
-                if roads.pop(pair, None) is None:
+        match parse_map_key(key):
+            case RoadKey(a=a, b=b) if value == ROAD_REMOVED:
+                if roads.pop((a, b), None) is None:
                     errors.append(f"{key!r} removes a road the map does not have")
-            else:
+            case RoadKey(a=a, b=b):
                 geometry = _parse_road_value(value)
                 if geometry is None:
                     errors.append(f"{key!r}: malformed road value {value!r}")
                 else:
-                    roads[pair] = geometry
-        elif key.startswith(CELL_PREFIX):
-            region = key[len(CELL_PREFIX) :]
-            cell = _parse_cell(value)
-            if region not in cells:
-                errors.append(f"{key!r}: unknown region {region!r}")
-            elif cell is None:
-                errors.append(f"{key!r}: malformed cell value {value!r}")
-            else:
-                cells[_part_id(region)] = cell
-        elif key.startswith(MAP_PREFIX):
-            errors.append(f"{key!r} is not an overridable map key")
+                    roads[(a, b)] = geometry
+            case CellKey(region=region):
+                cell = _parse_cell(value)
+                if region not in cells:
+                    errors.append(f"{key!r}: unknown region {region!r}")
+                elif cell is None:
+                    errors.append(f"{key!r}: malformed cell value {value!r}")
+                else:
+                    cells[region] = cell
+            case None if key.startswith(ROAD_PREFIX):
+                errors.append(f"malformed road key {key!r}")
+            case None if key.startswith(MAP_PREFIX):
+                errors.append(f"{key!r} is not an overridable map key")
+            case None:
+                pass
     if errors:
         return Err(errors)
     return Ok(Topology(cells, roads, _neighbours(cells)))

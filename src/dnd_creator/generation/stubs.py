@@ -18,12 +18,14 @@ from dnd_creator.domain.model import (
     OrderType,
     Origin,
     Part,
+    PartId,
     Quest,
     Region,
     Road,
     WorldMap,
 )
 from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.domain.skeleton import CellKey, RoadKey, parse_map_key
 from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthException, TruthItem
 from dnd_creator.generation.ports import LEVEL_TYPES, Candidate, ModelError, PartRequest, PartSlot
 
@@ -62,6 +64,19 @@ def _parent_item[T](request: PartRequest, key: str, parse: Callable[[str], T]) -
         return Ok(parse(values[0]))
     except ValueError:
         return missing
+
+
+def _road_ends(request: PartRequest) -> tuple[tuple[PartId, PartId], ...]:
+    keys = (parse_map_key(item.key) for _, truth in request.nearest_truth for item in truth)
+    return tuple(sorted((key.a, key.b) for key in keys if isinstance(key, RoadKey)))
+
+
+def _cell(request: PartRequest) -> Result[str, ModelError]:
+    own = CellKey(request.slot.part_id)
+    values = {item.value for _, truth in request.nearest_truth for item in truth if parse_map_key(item.key) == own}
+    if len(values) != 1:
+        return Err(ModelError("missing_map_cell", f"no single cell of {own.region} in the nearest truth"))
+    return Ok(values.pop())
 
 
 type Traits = tuple[LocationKind, int, tuple[TruthException, ...]]
@@ -125,14 +140,19 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 id=pid,
                 layout=f"Layout of {pid}.{mark}{wish}",
                 places=slot.places,
-                roads=tuple(Road(a, b, f"Road {a}-{b}") for a, b in zip(slot.locations, slot.locations[1:])),
+                roads=tuple(Road(a, b, f"Road {a}-{b}") for a, b in _road_ends(request)),
                 geography=f"Geography of {pid}.{mark}",
             ))
         case OrderType.REGION:
+            match _cell(request):
+                case Err() as err:
+                    return err
+                case Ok(cell):
+                    pass
             return Ok(Region(
                 id=pid,
                 name=f"Region {pid}",
-                map_position="center",
+                map_position=cell,
                 locations=slot.locations,
                 description=_description(pid, mark, wish),
             ))
