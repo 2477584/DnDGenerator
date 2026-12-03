@@ -58,3 +58,7 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-03T06:32 UTC — created in `todo` (filed via /setup-report)
 - 2026-12-03T07:42 UTC — card classified:edit by leo-architect: changes code; deploy steps are devops work inside the card
 - 2026-12-03T07:42 UTC — card todo→plan
+- 2026-12-03T07:45 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li (2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li)
+- 2026-12-03T07:45 UTC — card plan→waves
+- 2026-12-03T07:46 UTC — wire-real-pipeline planned→assigned
+- 2026-12-03T07:46 UTC — run-procedures planned→assigned
