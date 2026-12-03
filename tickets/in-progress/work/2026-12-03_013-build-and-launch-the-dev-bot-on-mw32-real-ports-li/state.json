@@ -3,7 +3,7 @@
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T08:07:52Z",
+  "updated_at": "2026-12-03T08:23:44Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
@@ -43,8 +43,8 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "docs/dev.md",
         "README.md",
@@ -53,6 +53,20 @@
         "src/dnd_creator/domain/generator.py",
         "src/dnd_creator/domain/__init__.py",
         "tests/domain/test_contract.py"
+      ],
+      "worker_agent_id": "a924875b5c4690e06",
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-03_013/rework-review1-tests.log",
+      "integration_sha": "25448d0860e46db4625554b8a988b658b1baebac",
+      "repo": "primary"
+    },
+    "rework-e2e1": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/stubs.py",
+        "tests/bot/test_integration.py",
+        "tests/generation/test_seams.py"
       ]
     }
   },
@@ -252,6 +266,20 @@
       "from": "planned",
       "to": "assigned",
       "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:11:11Z",
+      "subject": "rework-review1",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T08:11:11Z",
+      "subject": "rework-review1",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
     }
   ],
   "show": {
@@ -260,6 +288,7 @@
     "reason": "architect: wiring and container, nothing for the owner to preview"
   },
   "rework_wps": [
-    "rework-review1"
+    "rework-review1",
+    "rework-e2e1"
   ]
 }
