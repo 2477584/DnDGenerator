@@ -65,3 +65,16 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-02T23:24 UTC — card plan→parked
 - 2026-12-03T06:33 UTC — card parked→plan
 - 2026-12-03T06:33 UTC — card plan→waves
+- 2026-12-03T06:35 UTC — frozen-and-marks planned→assigned
+- 2026-12-03T06:35 UTC — adventure-codec planned→assigned
+- 2026-12-03T06:35 UTC — refine-dialogue planned→assigned
+- 2026-12-03T06:38 UTC — frozen-and-marks assigned→ready
+- 2026-12-03T06:38 UTC — frozen-and-marks ready→merged
+- 2026-12-03T06:39 UTC — adventure-codec assigned→ready
+- 2026-12-03T06:39 UTC — adventure-codec ready→merged
+- 2026-12-03T06:43 UTC — refine-dialogue assigned→ready
+- 2026-12-03T06:43 UTC — refine-dialogue ready→merged
+- 2026-12-03T06:44 UTC — review-before-delivery planned→assigned
+- 2026-12-03T06:53 UTC — review-before-delivery assigned→ready
+- 2026-12-03T06:53 UTC — review-before-delivery ready→merged
+- 2026-12-03T06:55 UTC — card waves→review
