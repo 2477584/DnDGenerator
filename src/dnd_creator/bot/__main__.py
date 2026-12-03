@@ -11,7 +11,7 @@ from aiogram import Bot, Dispatcher
 from dnd_creator.bot import texts
 from dnd_creator.bot.config import BotConfig, load_config
 from dnd_creator.bot.flow import Flow, chat_ref
-from dnd_creator.bot.ports import PassthroughRefiner, PassthroughReviewer, PriceQuote
+from dnd_creator.bot.ports import MarkerWishCanonCheck, PassthroughReviewer, PriceQuote
 from dnd_creator.bot.sessions import SqliteSessionStore
 from dnd_creator.bot.telegram import TelegramAdapter, TokenRedactingFilter
 from dnd_creator.domain.generator import StubGenerator
@@ -49,7 +49,7 @@ async def _purge_daily(store: SqliteSessionStore) -> None:
 
 async def _run(config: BotConfig, store: SqliteSessionStore) -> None:
     await _purge(store)
-    flow = Flow(StubGenerator(), StubEstimator(), StubRenderer(), PassthroughRefiner(), PassthroughReviewer(), store)
+    flow = Flow(StubGenerator(), StubEstimator(), StubRenderer(), MarkerWishCanonCheck(), PassthroughReviewer(), store)
     bot = Bot(config.token)
     adapter = TelegramAdapter(bot, flow)
     dispatcher = Dispatcher(disable_fsm=True)

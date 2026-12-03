@@ -6,8 +6,9 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
-from dnd_creator.bot import texts
-from dnd_creator.bot.ports import Estimator, Generator, PriceQuote, Refiner, Renderer, Reviewer, SessionStore
+from dnd_creator.bot import refine, texts
+from dnd_creator.bot.ports import Estimator, Generator, PriceQuote, Renderer, Reviewer, SessionStore, WishCanonCheck
+from dnd_creator.bot.refine import Phase, Press, RefineState
 from dnd_creator.bot.survey import (
     Choice,
     SurveyState,
@@ -20,7 +21,10 @@ from dnd_creator.bot.survey import (
     restart_for_edit,
     saved_answer,
 )
+from dnd_creator.domain.model import AdventureSpec
 from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.generation.planner import plan_parts
+from dnd_creator.generation.ports import PartSlot
 
 log = logging.getLogger(__name__)
 
@@ -69,6 +73,7 @@ class Incoming:
 
 class Stage(StrEnum):
     SURVEY = "survey"
+    REFINE = "refine"
     QUOTE = "quote"
     GENERATING = "generating"
     READY = "ready"
@@ -85,6 +90,7 @@ class Session:
     doc_id: str | None = None
     recent_updates: tuple[int, ...] = ()
     confirming_cancel: bool = False
+    refine: RefineState = RefineState()
 
     def to_json(self) -> str:
         quote = None if self.quote is None else {
@@ -94,6 +100,7 @@ class Session:
             "stage": self.stage.value, "survey": self.survey.to_data(), "quote": quote,
             "quote_revision": self.quote_revision, "html": self.html, "doc_id": self.doc_id,
             "recent_updates": list(self.recent_updates), "confirming_cancel": self.confirming_cancel,
+            "refine": self.refine.to_data(),
         }, ensure_ascii=False)
 
     @staticmethod
@@ -107,7 +114,7 @@ class Session:
                 "stage": str(stage), "survey": survey_data, "quote": quote_data,
                 "quote_revision": int() | None as quote_revision, "html": str() | None as html,
                 "doc_id": str() | None as doc_id,
-                "recent_updates": list(recent), "confirming_cancel": bool(confirming),
+                "recent_updates": list(recent), "confirming_cancel": bool(confirming), "refine": refine_data,
             } if (
                 stage in Stage
                 and (quote_revision is None or type(quote_revision) is int)
@@ -120,12 +127,15 @@ class Session:
                         quote = PriceQuote(qid, amount, demo)
                     case _:
                         return Err("bad session quote")
-                match SurveyState.from_data(survey_data):
-                    case Ok(survey):
+                match SurveyState.from_data(survey_data), RefineState.from_data(refine_data):
+                    case Ok(survey), Ok(refined):
                         return Ok(Session(
                             Stage(stage), survey, quote, quote_revision, html, doc_id, tuple(recent), confirming,
+                            refined,
                         ))
-                    case Err() as error:
+                    case Err() as error, _:
+                        return error
+                    case _, Err() as error:
                         return error
             case _:
                 return Err("bad session shape")
@@ -152,6 +162,31 @@ def _quote_message(quote: PriceQuote, prefix: str | None = None) -> Text:
     )
 
 
+def _spec(session: Session) -> AdventureSpec:
+    return refine.spec(build_spec(session.survey), session.refine)
+
+
+def _refine_question(session: Session, place: PartSlot) -> Text:
+    state = session.refine
+    name = texts.place_name(place.part_type, place.part_id.rsplit("-", 1)[-1])
+    match state.phase:
+        case Phase.DEPTH:
+            labels = {
+                Press.AUTO: texts.BTN_DEPTH_AUTO, Press.ALL: texts.BTN_DEPTH_ALL,
+                Press.MAIN_LINES: texts.BTN_DEPTH_MAIN, Press.NOTHING: texts.BTN_DEPTH_NOTHING,
+                Press.REST_AUTO: texts.BTN_REST_AUTO,
+            }
+            body = texts.depth_question(name)
+        case Phase.WISH:
+            labels = {Press.NO_WISH: texts.BTN_NO_WISH}
+            body = texts.wish_question(name, state.draft)
+        case Phase.CANON:
+            assert state.draft is not None and state.conflict is not None
+            labels = {Press.KEEP_WISH: texts.BTN_KEEP_WISH, Press.CHANGE_WISH: texts.BTN_CHANGE_WISH}
+            body = texts.canon_warning(name, state.draft, state.conflict)
+    return Text(body, tuple(Button(label, refine.button(session.survey, state, p)) for p, label in labels.items()))
+
+
 def _document(session: Session) -> Document:
     assert session.html is not None and session.doc_id is not None
     return Document(texts.DOCUMENT_FILENAME, session.html, session.doc_id)
@@ -174,14 +209,14 @@ class Flow:
         generator: Generator,
         estimator: Estimator,
         renderer: Renderer,
-        refiner: Refiner,
+        canon_check: WishCanonCheck,
         reviewer: Reviewer,
         store: SessionStore,
     ) -> None:
         self._generator = generator
         self._estimator = estimator
         self._renderer = renderer
-        self._refiner = refiner
+        self._canon_check = canon_check
         self._reviewer = reviewer
         self._store = store
 
@@ -286,6 +321,8 @@ class Flow:
         match session.stage:
             case Stage.SURVEY:
                 return await self._survey(session, incoming)
+            case Stage.REFINE:
+                return await self._refine(session, incoming)
             case Stage.QUOTE:
                 return self._quote(session, incoming)
             case Stage.GENERATING:
@@ -316,11 +353,85 @@ class Flow:
                 pass
         if not is_complete(survey):
             return replace(session, survey=survey), (_question(survey),)
-        refined = await self._refiner.refine(survey)
-        return self._estimate(replace(session, stage=Stage.QUOTE, survey=refined))
+        return self._start_refine(replace(session, survey=survey))
+
+    def _start_refine(self, session: Session) -> tuple[Session, tuple[Outgoing, ...]]:
+        walking = replace(session, stage=Stage.REFINE, refine=RefineState())
+        match plan_parts(build_spec(session.survey)):
+            case Err(errors):
+                return self._back_to_survey(walking, errors)
+            case Ok(slots):
+                return self._refine_next(walking, slots, texts.REFINE_INTRO)
+
+    def _back_to_survey(self, session: Session, errors: list[str]) -> tuple[Session, tuple[Outgoing, ...]]:
+        survey = restart_for_edit(session.survey)
+        editing = replace(session, stage=Stage.SURVEY, survey=survey, refine=RefineState())
+        question = _question(survey)
+        return editing, (replace(question, text=f"{texts.plan_conflict(errors)}\n{question.text}"),)
+
+    def _refine_next(
+        self, session: Session, slots: tuple[PartSlot, ...], prefix: str | None = None,
+    ) -> tuple[Session, tuple[Outgoing, ...]]:
+        place = refine.current_place(slots, session.refine)
+        if place is None:
+            return self._estimate(replace(session, stage=Stage.QUOTE))
+        question = _refine_question(session, place)
+        return session, (question if prefix is None else replace(question, text=f"{prefix}\n{question.text}"),)
+
+    async def _refine(self, session: Session, incoming: Incoming) -> tuple[Session, tuple[Outgoing, ...]]:
+        base = build_spec(session.survey)
+        match plan_parts(base):
+            case Err(errors):
+                return self._back_to_survey(session, errors)
+            case Ok(slots):
+                pass
+        state = session.refine
+        if incoming.button is not None:
+            press = refine.pressed(session.survey, state, incoming.button)
+            if press is None:
+                return self._refine_next(session, slots, texts.STALE_BUTTON)
+            return self._refine_next(replace(session, refine=self._apply(slots, state, press)), slots)
+        text = incoming.text
+        if state.phase is not Phase.WISH or text is None or text == START:
+            return self._refine_next(session, slots)
+        if text.startswith("/"):
+            return self._refine_next(session, slots, texts.UNKNOWN_COMMAND)
+        if not text.strip():
+            return self._refine_next(session, slots)
+        return await self._wish(session, slots, base, text.strip())
+
+    @staticmethod
+    def _apply(slots: tuple[PartSlot, ...], state: RefineState, press: Press) -> RefineState:
+        match press:
+            case Press.REST_AUTO:
+                return refine.stop(state)
+            case Press.NO_WISH:
+                return refine.skip_wish(state)
+            case Press.KEEP_WISH:
+                return refine.keep_wish(state)
+            case Press.CHANGE_WISH:
+                return refine.change_wish(state)
+            case _:
+                place = refine.current_place(slots, state)
+                assert place is not None
+                return refine.choose(state, place.part_id, refine.DEPTH_OF_PRESS[press])
+
+    async def _wish(
+        self, session: Session, slots: tuple[PartSlot, ...], base: AdventureSpec, text: str,
+    ) -> tuple[Session, tuple[Outgoing, ...]]:
+        state = session.refine
+        match await self._canon_check.check(refine.wish_for(state, text), base.canon):
+            case Ok(None):
+                return self._refine_next(replace(session, refine=refine.record_wish(state, text)), slots)
+            case Ok(str(conflict)):
+                return self._refine_next(replace(session, refine=refine.hold_conflict(state, text, conflict)), slots)
+            case Err(error):
+                log.error("wish canon check failed: %s", error)
+                recorded = replace(session, refine=refine.record_wish(state, text))
+                return self._refine_next(recorded, slots, texts.CANON_CHECK_FAILED)
 
     def _estimate(self, session: Session) -> tuple[Session, tuple[Outgoing, ...]]:
-        match self._estimator.estimate(build_spec(session.survey)):
+        match self._estimator.estimate(_spec(session)):
             case Err(error):
                 log.error("estimate failed: %s", error)
                 return replace(session, quote=None, quote_revision=None), (Text(texts.ESTIMATE_FAILED),)
@@ -333,7 +444,9 @@ class Flow:
             return self._estimate(session)
         if incoming.button == EDIT_PREFIX + session.quote.quote_id and self._is_current(session):
             survey = restart_for_edit(session.survey)
-            editing = replace(session, stage=Stage.SURVEY, survey=survey, quote=None, quote_revision=None)
+            editing = replace(
+                session, stage=Stage.SURVEY, survey=survey, quote=None, quote_revision=None, refine=RefineState(),
+            )
             return editing, (_question(survey),)
         if incoming.button is not None:
             return session, (Text(texts.STALE_BUTTON),)
@@ -353,7 +466,7 @@ class Flow:
 
     def _requote_if_changed(self, session: Session) -> tuple[Session, tuple[Outgoing, ...]] | None:
         assert session.quote is not None
-        match self._estimator.estimate(build_spec(session.survey)):
+        match self._estimator.estimate(_spec(session)):
             case Err(error):
                 log.error("estimate before launch failed: %s", error)
                 return replace(session, quote=None, quote_revision=None), (Text(texts.ESTIMATE_FAILED),)
@@ -389,7 +502,7 @@ class Flow:
         return out
 
     async def _produce(self, session: Session) -> Result[str, str]:
-        match await self._generator.generate(build_spec(session.survey)):
+        match await self._generator.generate(_spec(session)):
             case Err(error):
                 log.error("generation failed: %s", error)
                 return Err(error.code)

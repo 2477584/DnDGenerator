@@ -4,14 +4,14 @@ from dataclasses import dataclass, field, replace
 from dnd_creator.bot import texts
 from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Session, Stage, StartGeneration, Text
 from dnd_creator.bot.ports import (
-    PassthroughRefiner,
+    MarkerWishCanonCheck,
     PassthroughReviewer,
     PriceQuote,
 )
 from dnd_creator.bot.survey import PART_TYPES
 from dnd_creator.domain.fixtures import base_adventure
 from dnd_creator.domain.generator import GenerationError
-from dnd_creator.domain.model import Adventure, AdventureSpec, OrderType
+from dnd_creator.domain.model import Adventure, AdventureSpec, OrderType, RefinementDepth
 from dnd_creator.domain.result import Err, Ok, Result
 
 CHAT = "chat-1"
@@ -109,7 +109,7 @@ async def handled(flow: Flow, incoming: Incoming) -> tuple[Outgoing, ...]:
 def make(generator: FakeGenerator | None = None, demo: bool = False) -> Harness:
     store = MemoryStore()
     gen = generator or FakeGenerator()
-    flow = Flow(gen, FakeEstimator(demo=demo), FakeRenderer(), PassthroughRefiner(), PassthroughReviewer(), store)
+    flow = Flow(gen, FakeEstimator(demo=demo), FakeRenderer(), MarkerWishCanonCheck(), PassthroughReviewer(), store)
     return Harness(flow, store, gen)
 
 
@@ -137,7 +137,7 @@ async def to_quote(h: Harness) -> tuple[Outgoing, ...]:
     out = await h.send(text="Низкое фэнтези")
     for _ in PART_TYPES:
         out = await h.press(texts.BTN_AUTO)
-    return out
+    return await h.press(texts.BTN_REST_AUTO)
 
 
 def test_happy_path_to_document_and_delivery() -> None:
@@ -202,6 +202,7 @@ def test_auto_and_not_needed_reach_spec() -> None:
         for _ in PART_TYPES[1:]:
             out = await h.press(texts.BTN_NONE)
         assert out is not None
+        out = await h.press(texts.BTN_REST_AUTO)
         await h.send(button=buttons(out)[texts.BTN_GO])
         counts = {o.part_type: o.count for o in h.generator.specs[0].order}
         assert counts[OrderType.WORLD_MAP] == 1
@@ -249,6 +250,7 @@ def test_stale_quote_button_rejected() -> None:
         edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
         for _ in range(len(PART_TYPES) + 1):
             edit = await h.keep()
+        edit = await h.press(texts.BTN_REST_AUTO)
         out = await h.send(button=old)
         assert texts.STALE_BUTTON in last_text(out).text
         assert h.generator.specs == []
@@ -415,7 +417,8 @@ def test_old_volume_button_at_world_rules_question_is_rejected() -> None:
         first_volume = await h.send(text="Низкое фэнтези")
         old_auto = label_data(first_volume, texts.BTN_AUTO)
         for _ in PART_TYPES:
-            quote = await h.press(texts.BTN_AUTO)
+            await h.press(texts.BTN_AUTO)
+        quote = await h.press(texts.BTN_REST_AUTO)
         await h.send(button=buttons(quote)[texts.BTN_EDIT])
         out = await h.send(button=old_auto)
         assert texts.STALE_BUTTON in last_text(out).text
@@ -508,6 +511,7 @@ def test_edit_prompt_with_huge_answer_fits_telegram_limit() -> None:
         await h.send(text=huge)
         for _ in PART_TYPES:
             out = await h.press(texts.BTN_AUTO)
+        out = await h.press(texts.BTN_REST_AUTO)
         out = await h.send(button=buttons(out)[texts.BTN_EDIT])
         message = last_text(out)
         assert len(message.text) <= 4096
@@ -515,6 +519,7 @@ def test_edit_prompt_with_huge_answer_fits_telegram_limit() -> None:
         out = await h.keep()
         for _ in PART_TYPES:
             out = await h.press(texts.BTN_AUTO)
+        out = await h.press(texts.BTN_REST_AUTO)
         out = await h.send(button=buttons(out)[texts.BTN_GO])
         assert h.generator.specs[-1].canon[0].text == huge
 
@@ -687,5 +692,210 @@ def test_delivery_ack_store_failure_is_error_and_stale_ack_is_warning(caplog) ->
             h.store.save = failing_save  # type: ignore[method-assign]
             assert isinstance(await h.flow.delivered(CHAT, doc.doc_id), Err)
             assert [r.levelno for r in caplog.records] == [logging.ERROR]
+
+    run(go())
+
+
+SMALL = ("1", "2", "1", "1", "0", "0", "0", "0", "0")
+
+
+async def to_walk(h: Harness, volumes: tuple[str, ...] = SMALL, rules: str = "Без драконов") -> tuple[Outgoing, ...]:
+    await h.send(text="/start")
+    out = await h.send(text=rules)
+    for count in volumes:
+        out = await h.send(text=count)
+    return out
+
+
+@dataclass
+class FakeCanonCheck:
+    result: Result[str | None, str] = field(default_factory=lambda: Ok(None))
+    seen: list[str] = field(default_factory=list)
+
+    async def check(self, wish, canon):  # type: ignore[no-untyped-def]
+        self.seen.append(wish.text)
+        return self.result
+
+
+def with_check(check: FakeCanonCheck) -> Harness:
+    h = make()
+    h.flow._canon_check = check  # type: ignore[attr-defined]
+    return h
+
+
+def test_refine_walk_descends_and_reaches_spec() -> None:
+    from dnd_creator.domain.model import NodeInput, NodeMode, PartId, RefinementDepth, Wish
+
+    async def go() -> None:
+        h = make()
+        out = await to_walk(h)
+        assert texts.REFINE_INTRO in last_text(out).text and "Карта мира" in last_text(out).text
+        assert run_sync_get(h).stage is Stage.REFINE
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert "Регион 1" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="  Горы и туман  ")
+        assert "Локация 1" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_MAIN)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert "Локация 2" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert "Квест 1" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_NOTHING)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert texts.BTN_GO in buttons(out)
+        await h.send(button=buttons(out)[texts.BTN_GO])
+        spec = h.generator.specs[0]
+        coauthor = NodeMode.COAUTHOR
+        assert spec.node_inputs == (
+            NodeInput(PartId("world_map-1"), coauthor, RefinementDepth.ALL, None),
+            NodeInput(PartId("region-1"), coauthor, RefinementDepth.ALL, None),
+            NodeInput(PartId("location-1"), coauthor, RefinementDepth.MAIN_LINES, None),
+            NodeInput(PartId("location-2"), coauthor, RefinementDepth.ALL, None),
+            NodeInput(PartId("quest-1"), coauthor, RefinementDepth.NOTHING, None),
+        )
+        assert spec.wishes == (Wish("wish-region-1", PartId("region-1"), "Горы и туман"),)
+
+    run(go())
+
+
+def test_refine_auto_stops_descent_and_rest_auto_ends_walk() -> None:
+    async def go() -> None:
+        h = make()
+        await to_walk(h)
+        out = await h.press(texts.BTN_DEPTH_AUTO)
+        assert texts.BTN_GO in buttons(out)
+        h2 = make()
+        await to_walk(h2)
+        await h2.press(texts.BTN_DEPTH_ALL)
+        await h2.press(texts.BTN_NO_WISH)
+        out = await h2.press(texts.BTN_REST_AUTO)
+        assert texts.BTN_GO in buttons(out)
+        await h2.send(button=buttons(out)[texts.BTN_GO])
+        assert [str(n.node) for n in h2.generator.specs[0].node_inputs] == ["world_map-1"]
+
+    run(go())
+
+
+def test_refine_plan_conflict_returns_to_survey() -> None:
+    async def go() -> None:
+        h = make()
+        out = await to_walk(h, ("0", "2", "0", "0", "0", "0", "0", "0", "0"))
+        text = last_text(out).text
+        assert texts.PLAN_CONFLICT in text and "location needs region" in text
+        assert texts.question(None, "Без драконов") in text
+        session = run_sync_get(h)
+        assert session.stage is Stage.SURVEY and session.survey.volumes[OrderType.REGION] == 0
+
+    run(go())
+
+
+def test_refine_canon_conflict_keep_and_change() -> None:
+    async def go() -> None:
+        h = with_check(FakeCanonCheck(Ok("в мире нет драконов")))
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="Дракон на горе")
+        text = last_text(out).text
+        assert "в мире нет драконов" in text and "Дракон на горе" in text
+        out = await h.press(texts.BTN_CHANGE_WISH)
+        assert "Вы написали: Дракон на горе" in last_text(out).text
+        h.flow._canon_check.result = Ok(None)  # type: ignore[attr-defined]
+        out = await h.send(text="Горы")
+        assert "Регион 1" in last_text(out).text
+        assert [w.text for w in run_sync_get(h).refine.wishes] == ["Горы"]
+        h.flow._canon_check.result = Ok("нельзя")  # type: ignore[attr-defined]
+        await h.press(texts.BTN_DEPTH_ALL)
+        await h.send(text="Вулкан")
+        await h.press(texts.BTN_KEEP_WISH)
+        assert [w.text for w in run_sync_get(h).refine.wishes] == ["Горы", "Вулкан"]
+
+    run(go())
+
+
+def test_refine_canon_checker_error_keeps_wish() -> None:
+    async def go() -> None:
+        h = with_check(FakeCanonCheck(Err("checker down")))
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="Острова")
+        assert texts.CANON_CHECK_FAILED in last_text(out).text and "checker down" not in last_text(out).text
+        assert "Регион 1" in last_text(out).text
+        assert [w.text for w in run_sync_get(h).refine.wishes] == ["Острова"]
+
+    run(go())
+
+
+def test_refine_stale_buttons_rejected() -> None:
+    async def go() -> None:
+        h = make()
+        first = await to_walk(h)
+        old_all = label_data(first, texts.BTN_DEPTH_ALL)
+        await h.press(texts.BTN_DEPTH_NOTHING)
+        wish = await h.send(button=old_all)
+        assert texts.STALE_BUTTON in last_text(wish).text
+        assert dict(run_sync_get(h).refine.answers) == {"world_map-1": RefinementDepth.NOTHING}
+        old_no_wish = label_data(wish, texts.BTN_NO_WISH)
+        quote = await h.press(texts.BTN_NO_WISH)
+        out = await h.send(button=old_no_wish)
+        assert texts.STALE_BUTTON in last_text(out).text
+        edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
+        for _ in range(len(PART_TYPES) + 1):
+            edit = await h.keep()
+        out = await h.send(button=old_all)
+        assert texts.STALE_BUTTON in last_text(out).text and run_sync_get(h).refine.answers == ()
+
+    run(go())
+
+
+def test_refine_messages_fit_telegram_limit() -> None:
+    async def go() -> None:
+        h = with_check(FakeCanonCheck(Ok("к" * 5000)))
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        huge = "ж" * 4096
+        out = await h.send(text=huge)
+        assert len(last_text(out).text) <= 4096
+        out = await h.press(texts.BTN_CHANGE_WISH)
+        assert len(last_text(out).text) <= 4096
+        out = await h.press(texts.BTN_NO_WISH)
+        assert all(len(b.data.encode()) <= 64 for b in last_text(out).buttons)
+
+    run(go())
+
+
+def test_refine_resumes_mid_walk() -> None:
+    async def go() -> None:
+        h = make()
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="/start")
+        assert texts.wish_question("Карта мира", None) in last_text(out).text
+        out = await h.send(text="/help")
+        assert texts.UNKNOWN_COMMAND in last_text(out).text
+        await h.press(texts.BTN_NO_WISH)
+        out = await h.send(text="что-то")
+        assert "Регион 1" in last_text(out).text and run_sync_get(h).refine.wishes == ()
+
+    run(go())
+
+
+def test_edit_at_quote_clears_refinement_and_walks_again() -> None:
+    async def go() -> None:
+        h = make()
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        await h.send(text="Острова")
+        quote = await h.press(texts.BTN_REST_AUTO)
+        edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
+        assert run_sync_get(h).refine.answers == ()
+        for _ in range(len(PART_TYPES) + 1):
+            edit = await h.keep()
+        assert "Карта мира" in last_text(edit).text and run_sync_get(h).stage is Stage.REFINE
+        out = await h.press(texts.BTN_REST_AUTO)
+        await h.send(button=buttons(out)[texts.BTN_GO])
+        assert h.generator.specs[0].wishes == () and h.generator.specs[0].node_inputs == ()
 
     run(go())

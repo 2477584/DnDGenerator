@@ -80,3 +80,61 @@ def volume_text(count: int | None) -> str:
 def quote(amount_text: str, demo: bool) -> str:
     suffix = f" ({DEMO_LABEL})" if demo else ""
     return f"Опрос готов. Стоимость генерации: {amount_text}{suffix}. Запускать?"
+
+
+PLACE_LABELS: dict[OrderType, str] = {
+    OrderType.WORLD_MAP: "Карта мира",
+    OrderType.REGION: "Регион",
+    OrderType.LOCATION: "Локация",
+    OrderType.SUB_LOCATION: "Подлокация",
+    OrderType.QUEST: "Квест",
+}
+
+BTN_DEPTH_AUTO = "На откуп"
+BTN_DEPTH_ALL = "Всё"
+BTN_DEPTH_MAIN = "Основные линии"
+BTN_DEPTH_NOTHING = "Ничего"
+BTN_REST_AUTO = "Дальше на откуп"
+BTN_NO_WISH = "Без пожеланий"
+BTN_KEEP_WISH = "Оставить пожелание"
+BTN_CHANGE_WISH = "Изменить"
+
+REFINE_INTRO = "Объём понятен. Теперь пройдём по местам сверху вниз — решите, что проработать вместе."
+DEPTH_HINT = (
+    "Что спросить у вас по этому месту до генерации? «Всё» — откроет и места внутри него, "
+    "«Основные линии» или «Ничего» — только это место, «На откуп» — решит генератор."
+)
+WISH_QUESTION = "Напишите пожелание к этому месту или нажмите «Без пожеланий»."
+CANON_CHECK_FAILED = "Не удалось сверить пожелание с правилами мира — пожелание сохранено как есть."
+PLAN_CONFLICT = "Ответы об объёме противоречат друг другу, поправьте их:"
+STUB_CANON_MARKER = "!канон"
+STUB_CANON_CONFLICT = "Пожелание помечено как противоречащее правилам мира."
+
+
+def _preview(text: str) -> str:
+    return text if len(text) <= SAVED_PREVIEW_LIMIT else text[: SAVED_PREVIEW_LIMIT - 1] + "…"
+
+
+def place_name(part_type: OrderType, number: str) -> str:
+    label = PLACE_LABELS[part_type]
+    return label if part_type is OrderType.WORLD_MAP else f"{label} {number}"
+
+
+def depth_question(name: str) -> str:
+    return f"{name}.\n{DEPTH_HINT}"
+
+
+def wish_question(name: str, entered: str | None) -> str:
+    base = f"{name}. {WISH_QUESTION}"
+    return base if entered is None else f"{base}\nВы написали: {_preview(entered)}"
+
+
+def canon_warning(name: str, entered: str, conflict: str) -> str:
+    return (
+        f"{name}. Пожелание расходится с правилами мира: {_preview(conflict)}\n"
+        f"Ваше пожелание: {_preview(entered)}\nОставить его или изменить?"
+    )
+
+
+def plan_conflict(errors: list[str]) -> str:
+    return "\n".join((PLAN_CONFLICT, *(f"— {_preview(error)}" for error in errors[:20])))
