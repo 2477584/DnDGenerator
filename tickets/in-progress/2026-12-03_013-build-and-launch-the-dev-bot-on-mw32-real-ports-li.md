@@ -85,3 +85,5 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-03T08:01 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-rev (2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-rev)
 - 2026-12-03T08:07 UTC — card review→waves
 - 2026-12-03T08:07 UTC — rework-review1 planned→assigned
+- 2026-12-03T08:11 UTC — rework-review1 assigned→ready
+- 2026-12-03T08:11 UTC — rework-review1 ready→merged
