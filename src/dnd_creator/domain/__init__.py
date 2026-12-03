@@ -8,7 +8,7 @@ from dnd_creator.domain.fixtures import (
     quality_finding_adventure,
     wish_canon_conflict_adventure,
 )
-from dnd_creator.domain.generator import GenerationError, Generator, StubGenerator
+from dnd_creator.domain.generator import GenerationError, Generator
 from dnd_creator.domain.model import (
     Adventure,
     AdventureId,
@@ -75,7 +75,7 @@ __all__ = [
     "GenerationError", "Generator", "ImageSlot", "Item", "LevelId", "Location", "LocationCharacteristic", "LocationKind",
     "MarkTarget", "NodeInput", "NodeMode", "Ok", "OrderType", "Origin", "Part", "PartId", "PartOrder",
     "Quest", "QuestRole", "QuestTruth", "RefinementDepth", "Region", "Register", "ResolvedItem",
-    "ResolvedTruth", "Result", "Road", "Slot", "StubGenerator", "TruthCluster", "TruthException",
+    "ResolvedTruth", "Result", "Road", "Slot", "TruthCluster", "TruthException",
     "TruthItem", "TruthResolver", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
     "contradiction_adventure", "divergent_quest_locations_adventure", "effective_truth",
     "explicit_zero_order_adventure", "mark_unresolved", "no_location_images_adventure", "quality_finding_adventure", "quest_truth", "top_location_parents", "validate",

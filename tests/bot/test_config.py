@@ -79,15 +79,17 @@ def test_policy_and_prices_overridable_by_environment() -> None:
 
 
 def test_invalid_policy_and_price_values_are_named() -> None:
+    huge_int = "9" * 5000
     cases = {
+        "SESSION_RETENTION_DAYS": (huge_int, "0"),
         "DND_CRITIC_ENABLED": ("yes", "1", "", "True"),
-        "DND_MAX_REPEATS": ("-1", "two", "1.5", ""),
-        "DND_MASTER_ATTEMPTS": ("-1", "x", ""),
+        "DND_MAX_REPEATS": ("-1", "two", "1.5", "", huge_int),
+        "DND_MASTER_ATTEMPTS": ("-1", "x", "", huge_int),
         "DND_PRICE_PART_CALL": ("-0.1", "NaN", "Infinity", "abc", ""),
         "DND_PRICE_IMAGE_CALL": ("-1", "sNaN"),
-        "DND_PRICE_CHECK_CALL": ("-1",),
+        "DND_PRICE_CHECK_CALL": ("-1", "1e999999999", "-1e-999999999"),
         "DND_PRICE_MARKUP": ("-0.5", "inf"),
-        "DND_PRICE_ROUNDING_STEP": ("0", "-1", "NaN", ""),
+        "DND_PRICE_ROUNDING_STEP": ("0", "-1", "NaN", "", "1e-999999999"),
     }
     for name, values in cases.items():
         for value in values:

@@ -1,4 +1,3 @@
-import asyncio
 import dataclasses
 from collections.abc import Callable
 
@@ -18,7 +17,6 @@ from dnd_creator.domain import (
     PartId,
     PartOrder,
     Quest,
-    StubGenerator,
 )
 
 FIXTURES: tuple[Callable[[], Adventure], ...] = (
@@ -117,23 +115,6 @@ def test_variants_carry_their_case() -> None:
         if item.key == "rule"
     }
     assert len(values) == 2
-
-
-def test_stub_generator_is_deterministic() -> None:
-    generator = StubGenerator()
-    spec = AdventureSpec(language="en", order=())
-
-    async def run() -> tuple[object, object, object]:
-        first = await generator.generate(spec)
-        second = await generator.generate(domain.base_spec())
-        assert isinstance(first, domain.Ok)
-        again = await generator.regenerate(first.value, (PartId("loc-town"),), ())
-        return first, second, again
-
-    first, second, again = asyncio.run(run())
-    assert first == second == domain.Ok(domain.base_adventure())
-    assert isinstance(again, domain.Ok) and isinstance(first, domain.Ok)
-    assert again.value is first.value
 
 
 def test_generation_error_is_a_value() -> None:

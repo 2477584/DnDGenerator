@@ -24,7 +24,7 @@ an error that names the variable.
 
 ## Deploy
 
-Run these commands on MW32. `<topic>` is the topic folder (`~/mw32-serh-dnd-creator`).
+Run these commands on MW32. `<topic>` is the topic folder on the host.
 
 **1. Env file (once).** Create `<topic>/creds/.env.dnd-bot-dev` with mode 600:
 
@@ -54,14 +54,14 @@ one before starting the new one:
 docker stop dnd-bot-dev || true; docker rm dnd-bot-dev || true
 docker run -d --name dnd-bot-dev \
   --memory 384m --cpus 0.5 \
-  --restart unless-stopped --stop-timeout 40 \
+  --restart unless-stopped --stop-timeout 70 \
   --log-opt max-size=10m --log-opt max-file=3 \
   --env-file <topic>/creds/.env.dnd-bot-dev \
   -v dnd-bot-dev-data:/data \
   <image-id>
 ```
 
-`--stop-timeout 40` gives the bot time to finish its handlers and drain on shutdown. The named
+`--stop-timeout 70` covers the bot's full shutdown: up to 30 s for running handlers, then up to 30 s to drain, plus a margin. The named
 volume `dnd-bot-dev-data` is mounted at `DND_DATA_DIR`. It inherits ownership of `/data` from the
 image, where the non-root `bot` user owns it.
 
@@ -78,7 +78,7 @@ A `configuration error:` line means the env file is wrong. Fix it and repeat ste
 **Rollback.** Run the previously recorded image `<prev-id>` with the same options:
 
 ```
-docker stop dnd-bot-dev || true; docker rm dnd-bot-dev || true; docker run -d --name dnd-bot-dev --memory 384m --cpus 0.5 --restart unless-stopped --stop-timeout 40 --log-opt max-size=10m --log-opt max-file=3 --env-file <topic>/creds/.env.dnd-bot-dev -v dnd-bot-dev-data:/data <prev-id>
+docker stop dnd-bot-dev || true; docker rm dnd-bot-dev || true; docker run -d --name dnd-bot-dev --memory 384m --cpus 0.5 --restart unless-stopped --stop-timeout 70 --log-opt max-size=10m --log-opt max-file=3 --env-file <topic>/creds/.env.dnd-bot-dev -v dnd-bot-dev-data:/data <prev-id>
 ```
 
 **Old images.** After a healthy deploy keep only the running image and the recorded rollback
