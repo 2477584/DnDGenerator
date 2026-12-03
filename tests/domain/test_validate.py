@@ -446,7 +446,7 @@ MAP_CASES: dict[str, tuple[Callable[[], Adventure], set[str]]] = {
     ),
     "added road to a non-location": (
         lambda: _add_exception(_exception(WORLD, "map.road.loc-town~quest-star-cult", "dir=N;days=1", ExceptionSource.WISH)),
-        {"map_exception_invalid", "roads_mismatch"},
+        {"map_topology_invalid"},
     ),
     "map key in quest own facts": (
         lambda: _edit_base(QUEST, own_facts=(TruthItem("map.road.loc-ruins~loc-town", "none"),)),
@@ -480,6 +480,20 @@ def test_deliberate_map_deviations_are_valid(source: ExceptionSource) -> None:
     tavern_road = Road(TOWN, TAVERN, "Up the stairs")
     world = next(part for part in _base().parts if part.id == WORLD)
     assert validate(_edit(with_tavern, WORLD, roads=(*world.roads, tavern_road))) == ()  # type: ignore[union-attr]
+
+
+def test_connected_sub_location_point_is_a_skeleton_violation() -> None:
+    skeleton = _base().skeleton
+    tavern = replace(
+        skeleton,
+        points=(*skeleton.points, LocationPoint(TAVERN, 9, 9)),
+        roads=(*skeleton.roads, SkeletonRoad(TOWN, TAVERN)),
+    )
+    world = next(part for part in _base().parts if part.id == WORLD)
+    adventure = _edit(replace(_base(), skeleton=tavern), WORLD, roads=(*world.roads, Road(TOWN, TAVERN, "Up")))  # type: ignore[union-attr]
+    violations = validate(adventure)
+    assert {v.code for v in violations} == {domain.ViolationCode.SKELETON_INVALID}
+    assert f"point of {TAVERN!r}, which is not a top-level location" in [v.message for v in violations]
 
 
 def test_duplicate_mark_names_the_finding() -> None:

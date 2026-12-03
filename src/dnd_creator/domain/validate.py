@@ -26,7 +26,14 @@ from dnd_creator.domain.model import (
 )
 from dnd_creator.domain.result import Err, Ok
 from dnd_creator.domain.skeleton import MAP_PREFIX, canonical, effective_topology, skeleton_errors
-from dnd_creator.domain.truth import CascadeErrorCode, ExceptionSource, LevelId, TruthException, TruthResolver
+from dnd_creator.domain.truth import (
+    CascadeErrorCode,
+    ExceptionSource,
+    LevelId,
+    TruthException,
+    TruthResolver,
+    committed_locations,
+)
 
 WEIGHT_RANGE = range(1, 6)
 MIN_PATHS_AT_HEAVY_WEIGHT = 2
@@ -106,8 +113,14 @@ class _Validator:
         worlds = [part.id for part in adventure.parts if isinstance(part, WorldMap)]
         self.world: PartId | None = worlds[0] if len(worlds) == 1 else None
         self.top_location_parent = top_location_parents(adventure.parts)
+        self.reported: set[PartId | None] = set()
 
     def run(self) -> Iterator[Violation]:
+        for violation in self._checks():
+            self.reported.add(violation.part)
+            yield violation
+
+    def _checks(self) -> Iterator[Violation]:
         yield from self._uniqueness()
         yield from self._references()
         yield from self._location_cycles()
@@ -399,7 +412,8 @@ class _Validator:
         regions = [part.id for part in adventure.parts if isinstance(part, Region)]
         locations = [part for part in adventure.parts if isinstance(part, Location)]
         top = [part.id for part in locations if part.parent_location is None]
-        for error in skeleton_errors(adventure.skeleton, regions, top, [part.id for part in locations]):
+        skipped = [part.id for part in locations if part.id in self.reported]
+        for error in skeleton_errors(adventure.skeleton, regions, top, skipped):
             yield Violation(ViolationCode.SKELETON_INVALID, self.world, error)
         world_map: list[TruthException] = []
         for exception in adventure.exceptions:
@@ -413,16 +427,11 @@ class _Validator:
                     PartId(exception.level),
                     f"{exception.item_key!r}: map exceptions belong to the world-map level only",
                 )
-        match effective_topology(adventure.skeleton, world_map):
+        match effective_topology(adventure.skeleton, world_map, committed_locations(adventure)):
             case Err():
                 return
             case Ok(value=topology):
                 pass
-        baseline = {(road.a, road.b) for road in adventure.skeleton.roads}
-        for pair in topology.roads.keys() - baseline:
-            for end in pair:
-                if not isinstance(self.parts.get(end), Location):
-                    yield Violation(ViolationCode.MAP_EXCEPTION_INVALID, self.world, f"road end {end!r} is not a location")
         for part in adventure.parts:
             if isinstance(part, WorldMap):
                 drawn = {canonical(road.start, road.end) for road in part.roads}
@@ -434,7 +443,7 @@ class _Validator:
                     )
 
     def _cascade(self) -> Iterator[Violation]:
-        resolver = TruthResolver(self.adventure)
+        resolver = TruthResolver(self.adventure, committed_locations(self.adventure))
         levels = dict.fromkeys(
             [cluster.level for cluster in self.adventure.truth]
             + [LevelId(part.id) for part in self.adventure.parts if isinstance(part, WorldMap | Region | Location)]

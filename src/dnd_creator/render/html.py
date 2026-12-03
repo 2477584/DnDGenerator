@@ -27,7 +27,7 @@ from dnd_creator.domain.model import (
 )
 from dnd_creator.domain.result import Err, Ok, Result
 from dnd_creator.domain.skeleton import RoadGeometry, Topology, canonical, effective_topology
-from dnd_creator.domain.truth import TruthCluster, TruthException, TruthItem
+from dnd_creator.domain.truth import TruthCluster, TruthException, TruthItem, committed_locations
 from dnd_creator.domain.validate import Violation, top_location_parents, validate
 from dnd_creator.render.labels import Labels, labels_for
 
@@ -98,7 +98,7 @@ def render_html(adventure: Adventure) -> Result[str, RenderError]:
         )
     worlds = [part.id for part in adventure.parts if isinstance(part, WorldMap)]
     world_exceptions = [exception for exception in adventure.exceptions if exception.level in worlds]
-    match effective_topology(adventure.skeleton, world_exceptions):
+    match effective_topology(adventure.skeleton, world_exceptions, committed_locations(adventure)):
         case Err(error=errors):
             return Err(RenderError(RenderErrorCode.INVALID_ADVENTURE, "; ".join(errors)))
         case Ok(value=topology):

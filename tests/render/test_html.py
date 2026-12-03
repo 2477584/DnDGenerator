@@ -368,7 +368,7 @@ def _road_line(document: str, language: str) -> str:
 
 def test_roads_show_direction_and_days_from_effective_topology() -> None:
     base = base_adventure()
-    match effective_topology(base.skeleton, ()):
+    match effective_topology(base.skeleton, (), ()):
         case Ok(value=topology):
             geometry = topology.roads[(RUINS, TOWN)]
         case other:

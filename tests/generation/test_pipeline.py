@@ -53,6 +53,7 @@ from dnd_creator.generation import (
     StubPartModel,
 )
 from dnd_creator.domain.generator import REFUSALS
+from dnd_creator.domain.truth import committed_locations
 from dnd_creator.domain.skeleton import RoadKey, Topology, effective_topology, parse_map_key, topology_facts
 from dnd_creator.generation.pipeline import PipelineGenerator
 
@@ -383,7 +384,7 @@ def test_generate_moved_sub_location_takes_its_final_parent() -> None:
     adventure = _generate(_pipeline(gate=gate))
     cluster = next(c for c in adventure.truth if c.level == SUB_LOCATION)
     assert cluster.parent == "location-2"
-    resolved = TruthResolver(adventure).effective_truth(LevelId(SUB_LOCATION))
+    resolved = TruthResolver(adventure, committed_locations(adventure)).effective_truth(LevelId(SUB_LOCATION))
     assert isinstance(resolved, Ok)
     assert "Fact of location-2" in {item.value for item in resolved.value}
     assert validate(adventure) == ()
@@ -835,7 +836,7 @@ def _map_items(request: PartRequest) -> list[tuple[str, str]]:
 
 def _topology(adventure: Adventure) -> Topology:
     world_exceptions = [e for e in adventure.exceptions if e.level == WORLD]
-    result = effective_topology(adventure.skeleton, world_exceptions)
+    result = effective_topology(adventure.skeleton, world_exceptions, committed_locations(adventure))
     assert isinstance(result, Ok), result
     return result.value
 
@@ -983,3 +984,13 @@ def test_regenerating_the_world_keeps_the_skeleton_and_shows_its_existing_overri
     assert sorted(_map_items(world_request)) == _expected_map(corrected, WORLD)
     cut = _overrides(probe)["w-cut"][0].item_key
     assert cut not in {key for key, _ in _map_items(world_request)}
+
+
+def test_world_exception_naming_an_unknown_id_stops_generation_at_the_next_request() -> None:
+    ghost = _exception("map.road.ghost~location-1", "dir=E;days=1", ExceptionSource.WISH)
+    model = MapRecordingModel({"w-ghost": (ghost,)})
+    spec = dataclasses.replace(MAP_SPEC, wishes=(Wish("w-ghost", WORLD, "A road to nowhere"),))
+    result = asyncio.run(_pipeline(model=model).generate(spec))
+    assert isinstance(result, Err) and result.error.code == "truth", result
+    assert "'ghost'" in result.error.detail
+    assert [r.slot.part_id for r in model.requests] == [WORLD]

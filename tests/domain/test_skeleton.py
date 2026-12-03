@@ -1,4 +1,5 @@
 import hashlib
+from dataclasses import replace
 from collections import Counter
 from itertools import combinations
 
@@ -73,7 +74,7 @@ def test_same_seed_is_identical_other_seed_differs() -> None:
 def test_nontrivial_skeleton_is_well_formed_connected_and_bounded() -> None:
     skeleton = _build(skeleton_seed("adv-1"), NONTRIVIAL)
     locations = [location for found in NONTRIVIAL.values() for location in found]
-    assert skeleton_errors(skeleton, NONTRIVIAL, locations, locations) == []
+    assert skeleton_errors(skeleton, NONTRIVIAL, locations, ()) == []
     assert _connected(skeleton)
     degree = Counter(end for road in skeleton.roads for end in (road.a, road.b))
     assert max(degree.values()) <= 4
@@ -145,8 +146,11 @@ def _exception(key: str, value: str, source: ExceptionSource = ExceptionSource.M
     return TruthException(WORLD, key, value, source, False)
 
 
+ALLOWED = frozenset({"r0-l00", "r0-l01", "r0-l02", "r0-l00-cellar"})
+
+
 def _effective(*exceptions: TruthException) -> Topology:
-    result = effective_topology(_build("s", _membership(3, 0)), exceptions)
+    result = effective_topology(_build("s", _membership(3, 0)), exceptions, ALLOWED)
     assert isinstance(result, Ok), result
     return result.value
 
@@ -189,7 +193,25 @@ def test_cell_move_is_pointwise_and_rederives_neighbours() -> None:
     ],
 )
 def test_malformed_map_exception_is_err(key: str, value: str) -> None:
-    assert isinstance(effective_topology(_build("s", _membership(3, 0)), (_exception(key, value),)), Err)
+    assert isinstance(effective_topology(_build("s", _membership(3, 0)), (_exception(key, value),), ALLOWED), Err)
+
+
+def test_added_road_may_reach_an_allowed_sub_location_but_not_an_unknown_id() -> None:
+    cellar = _effective(_exception("map.road.r0-l00~r0-l00-cellar", "dir=S;days=1"))
+    assert ("r0-l00", "r0-l00-cellar") in cellar.roads
+    ghost = effective_topology(
+        _build("s", _membership(3, 0)), (_exception("map.road.ghost~r0-l00", "dir=E;days=1"),), ALLOWED
+    )
+    assert ghost == Err(["'map.road.ghost~r0-l00' names 'ghost', which is not a planned location"])
+
+
+def test_skipped_location_is_not_reported_again_for_its_point() -> None:
+    skeleton = _build("s", _membership(3, 0))
+    missing = replace(skeleton, points=tuple(p for p in skeleton.points if p.location != "r0-l00"),
+                      roads=tuple(r for r in skeleton.roads if "r0-l00" not in (r.a, r.b)))
+    top = ["r0-l00", "r0-l01", "r0-l02"]
+    assert "location 'r0-l00' has no point" in skeleton_errors(missing, ["r0", "r1"], top, ())
+    assert not [e for e in skeleton_errors(missing, ["r0", "r1"], top, ["r0-l00"]) if "'r0-l00'" in e]
 
 
 def test_degree_never_exceeds_four_on_dense_blocks() -> None:

@@ -3,6 +3,7 @@ import dataclasses
 
 import pytest
 
+from dnd_creator.domain.truth import committed_locations
 from dnd_creator.domain.skeleton import baseline_topology, build_skeleton, skeleton_seed, topology_facts
 from dnd_creator.domain import (
     Adventure,
@@ -348,7 +349,7 @@ def _stub_adventure(spec: AdventureSpec) -> Adventure:
             adventure = Adventure(
                 AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, (), skeleton
             )
-            resolved = TruthResolver(adventure).effective_truth(LevelId(slot.parent_location))
+            resolved = TruthResolver(adventure, committed_locations(adventure)).effective_truth(LevelId(slot.parent_location))
             assert isinstance(resolved, Ok), resolved
             nearest = ((LevelId(slot.parent_location), resolved.value),)
         request = PartRequest(AdventureId("probe"), spec.language, slot, nearest, (), ())

@@ -33,9 +33,11 @@ from dnd_creator.domain.skeleton import (
     MAP_PREFIX,
     Topology,
     build_skeleton,
-    effective_topology,
+    apply_map_exceptions,
+    checked_baseline,
     skeleton_seed,
     topology_facts,
+    topology_keys,
 )
 from dnd_creator.domain.truth import (
     CascadeErrorCode,
@@ -158,22 +160,27 @@ def _relevant_topology(topology: Topology, slot: PartSlot, slots: Slots) -> Topo
     return Topology(cells, roads, neighbours)
 
 
-def _world_topology(adventure: Adventure, slots: Slots) -> Result[Topology, GenerationError]:
+def _map_ids(slots: Slots) -> frozenset[str]:
+    """Ids a world-map road exception may name: every planned or committed location, sub-locations included."""
+    return frozenset(pid for pid, s in slots.items() if s.part_type in (OrderType.LOCATION, OrderType.SUB_LOCATION))
+
+
+def _baseline(adventure: Adventure) -> Result[Topology, GenerationError]:
+    match checked_baseline(adventure.skeleton):
+        case Err(error=errors):
+            return Err(GenerationError("skeleton", None, "; ".join(errors)))
+        case Ok(value=baseline):
+            return Ok(baseline)
+
+
+def _world_topology(adventure: Adventure, slots: Slots, baseline: Topology) -> Result[Topology, GenerationError]:
     world = _world(slots)
     exceptions = tuple(e for e in adventure.exceptions if e.level == world)
-    match effective_topology(adventure.skeleton, exceptions):
+    match apply_map_exceptions(baseline, exceptions, _map_ids(slots)):
         case Err(error=errors):
             return Err(GenerationError("truth", world, f"{CascadeErrorCode.MAP_TOPOLOGY_INVALID}: {'; '.join(errors)}"))
         case Ok(value=topology):
             return Ok(topology)
-
-
-def _map_facts(adventure: Adventure, slot: PartSlot, slots: Slots) -> Result[tuple[TruthItem, ...], GenerationError]:
-    match _world_topology(adventure, slots):
-        case Err() as err:
-            return err
-        case Ok(value=topology):
-            return Ok(topology_facts(_relevant_topology(topology, slot, slots)))
 
 
 def _world_truth(adventure: Adventure, world: PartId, facts: tuple[TruthItem, ...]) -> ResolvedTruth:
@@ -183,19 +190,19 @@ def _world_truth(adventure: Adventure, world: PartId, facts: tuple[TruthItem, ..
 
 
 def _nearest_truth(
-    adventure: Adventure, slot: PartSlot, slots: Slots
+    adventure: Adventure, slot: PartSlot, slots: Slots, baseline: Topology
 ) -> Result[tuple[tuple[LevelId, ResolvedTruth], ...], GenerationError]:
     """Non-map truth of every truth parent as resolved; map facts filtered to the slot and given once. The world map
     has no truth parent: its map facts come straight from the skeleton under its overrides."""
-    match _map_facts(adventure, slot, slots):
+    match _world_topology(adventure, slots, baseline):
         case Err() as err:
             return err
-        case Ok(value=facts):
-            pass
+        case Ok(value=topology):
+            relevant = _relevant_topology(topology, slot, slots)
     if slot.part_type is OrderType.WORLD_MAP:
-        return Ok(((LevelId(slot.part_id), _world_truth(adventure, slot.part_id, facts)),))
-    pending = {f.key for f in facts}
-    resolver = TruthResolver(adventure)
+        return Ok(((LevelId(slot.part_id), _world_truth(adventure, slot.part_id, topology_facts(relevant))),))
+    pending = set(topology_keys(relevant))
+    resolver = TruthResolver(adventure, _map_ids(slots))
     labelled: list[tuple[LevelId, ResolvedTruth]] = []
     for parent in _truth_parents(slot, slots):
         match resolver.effective_truth(LevelId(parent)):
@@ -210,8 +217,10 @@ def _nearest_truth(
     return Ok(tuple(labelled))
 
 
-def _plain_truth(adventure: Adventure, level: PartId) -> Result[frozenset[tuple[str, str]], GenerationError]:
-    match TruthResolver(adventure).effective_truth(LevelId(level)):
+def _plain_truth(
+    adventure: Adventure, slots: Slots, level: PartId
+) -> Result[frozenset[tuple[str, str]], GenerationError]:
+    match TruthResolver(adventure, _map_ids(slots)).effective_truth(LevelId(level)):
         case Err(error):
             return Err(GenerationError("truth", PartId(error.level), f"{error.code}: {error.detail}"))
         case Ok(resolved):
@@ -219,10 +228,11 @@ def _plain_truth(adventure: Adventure, level: PartId) -> Result[frozenset[tuple[
 
 
 def _world_rechecks(
-    before: Adventure, after: Adventure, world: PartId, below: tuple[PartId, ...]
+    before: Adventure, after: Adventure, world: PartId, below: tuple[PartId, ...], baseline: Topology
 ) -> Result[tuple[PartId, ...], GenerationError]:
     """A world-map correction that leaves its non-map truth as it was reaches only the parts whose map facts moved."""
-    match _plain_truth(before, world), _plain_truth(after, world):
+    before_slots, after_slots = _committed_slots(before), _committed_slots(after)
+    match _plain_truth(before, before_slots, world), _plain_truth(after, after_slots, world):
         case Err() as err, _:
             return err
         case _, Err() as err:
@@ -231,8 +241,7 @@ def _world_rechecks(
             return Ok(below)
         case _:
             pass
-    before_slots, after_slots = _committed_slots(before), _committed_slots(after)
-    match _world_topology(before, before_slots), _world_topology(after, after_slots):
+    match _world_topology(before, before_slots, baseline), _world_topology(after, after_slots, baseline):
         case Err() as err, _:
             return err
         case _, Err() as err:
@@ -488,7 +497,7 @@ def _invalid(adventure: Adventure) -> GenerationError | None:
 
 
 def _frozen_conflict(
-    adventure: Adventure, target: PartId, slots: Slots, dependents: tuple[PartId, ...]
+    adventure: Adventure, target: PartId, slots: Slots, dependents: tuple[PartId, ...], baseline: Topology
 ) -> GenerationError | None:
     """A frozen part below the corrected target must keep its kind and weight: the master froze it as it is.
     Unfrozen parts between them are projected with the kind and weight they will inherit, without any model call."""
@@ -497,7 +506,7 @@ def _frozen_conflict(
     projected = adventure
     for pid in dependents:
         existing = _existing(projected, pid)
-        match _nearest_truth(projected, slots[pid], slots):
+        match _nearest_truth(projected, slots[pid], slots, baseline):
             case Err(error):
                 return error
             case Ok(nearest):
@@ -532,8 +541,9 @@ class PipelineGenerator:
         slots: Slots,
         instructions: tuple[Finding | Wish, ...],
         existing: Candidate | None,
+        baseline: Topology,
     ) -> Result[PartRequest, GenerationError]:
-        match _nearest_truth(adventure, slot, slots):
+        match _nearest_truth(adventure, slot, slots, baseline):
             case Err() as err:
                 return err
             case Ok(nearest):
@@ -570,10 +580,12 @@ class PipelineGenerator:
             case Ok(candidate):
                 return await self._check_and_commit(adventure, slot, candidate, request)
 
-    async def _recheck(self, adventure: Adventure, slot: PartSlot, slots: Slots) -> Result[Adventure, GenerationError]:
+    async def _recheck(
+        self, adventure: Adventure, slot: PartSlot, slots: Slots, baseline: Topology
+    ) -> Result[Adventure, GenerationError]:
         """A dependent is not the correction's target: its node weight is no explicit setting here."""
         existing = _existing(adventure, slot.part_id)
-        match self._request(adventure, replace(slot, weight=None), slots, (), existing):
+        match self._request(adventure, replace(slot, weight=None), slots, (), existing, baseline):
             case Err() as err:
                 return err
             case Ok(request):
@@ -636,10 +648,15 @@ class PipelineGenerator:
             images=(),
             skeleton=skeleton,
         )
+        match _baseline(adventure):
+            case Err() as err:
+                return err
+            case Ok(value=baseline):
+                pass
         for planned in slots.values():
             slot = _pending_slot(planned, adventure)
             view = {**slots, slot.part_id: slot, **_committed_slots(adventure)}
-            match self._request(adventure, slot, view, (), None):
+            match self._request(adventure, slot, view, (), None, baseline):
                 case Err() as err:
                     return err
                 case Ok(request):
@@ -672,8 +689,13 @@ class PipelineGenerator:
             return Err(GenerationError("frozen_target", target, f"{target} is frozen by the master"))
         if _world(slots) is None:
             return Err(GenerationError("no_world_map", target, "the adventure has no world map"))
+        match _baseline(adventure):
+            case Err(error):
+                return Err(replace(error, code="target_truth", part=target))
+            case Ok(value=baseline):
+                pass
         before = {p.id: p for p in adventure.parts}
-        match self._request(adventure, slots[target], slots, instructions, _existing(adventure, target)):
+        match self._request(adventure, slots[target], slots, instructions, _existing(adventure, target), baseline):
             case Err(error):
                 return Err(replace(error, code="target_truth"))
             case Ok(request):
@@ -685,17 +707,17 @@ class PipelineGenerator:
                 pass
         slots = _committed_slots(current)
         below = _dependents(target, slots)
-        if (error := _frozen_conflict(current, target, slots, below)) is not None:
+        if (error := _frozen_conflict(current, target, slots, below, baseline)) is not None:
             return Err(error)
         if slots[target].part_type is OrderType.WORLD_MAP:
-            match _world_rechecks(adventure, current, target, below):
+            match _world_rechecks(adventure, current, target, below, baseline):
                 case Err() as err:
                     return err
                 case Ok(value=reached):
                     below = reached
         dependents = tuple(pid for pid in below if slots[pid].mode is not NodeMode.FROZEN)
         for pid in dependents:
-            match await self._recheck(current, slots[pid], slots):
+            match await self._recheck(current, slots[pid], slots, baseline):
                 case Err() as err:
                     return err
                 case Ok(current):

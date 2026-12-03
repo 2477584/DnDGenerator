@@ -4,7 +4,7 @@ import hashlib
 import math
 import random
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
@@ -174,6 +174,14 @@ def topology_facts(topology: Topology) -> tuple[TruthItem, ...]:
     return tuple(sorted(facts, key=lambda item: item.key))
 
 
+def topology_keys(topology: Topology) -> frozenset[str]:
+    return frozenset((
+        *(_pair_key(ROAD_PREFIX, pair) for pair in topology.roads),
+        *(f"{CELL_PREFIX}{region}" for region in topology.cells),
+        *(_pair_key(NEIGHBOUR_PREFIX, pair) for pair in topology.neighbours),
+    ))
+
+
 def parse_map_key(key: str) -> RoadKey | CellKey | None:
     """The one reader of map fact keys: a canonical road pair or a region cell; anything else is None."""
     if key.startswith(ROAD_PREFIX):
@@ -184,28 +192,51 @@ def parse_map_key(key: str) -> RoadKey | CellKey | None:
     return None
 
 
-def map_facts(skeleton: MapSkeleton, world_exceptions: Iterable[TruthException]) -> Result[tuple[TruthItem, ...], list[str]]:
+def map_facts(
+    skeleton: MapSkeleton, world_exceptions: Iterable[TruthException], allowed: Collection[str]
+) -> Result[tuple[TruthItem, ...], list[str]]:
     """Baseline road and cell facts (exceptions override them in the cascade) with neighbours of the effective cells."""
-    match effective_topology(skeleton, world_exceptions):
+    match checked_baseline(skeleton):
+        case Err() as failure:
+            return failure
+        case Ok(value=baseline):
+            pass
+    match apply_map_exceptions(baseline, world_exceptions, allowed):
         case Err() as failure:
             return failure
         case Ok(value=effective):
-            baseline = baseline_topology(skeleton)
             return Ok(topology_facts(Topology(baseline.cells, baseline.roads, effective.neighbours)))
 
 
-def effective_topology(skeleton: MapSkeleton, exceptions: Iterable[TruthException]) -> Result[Topology, list[str]]:
-    """Apply world-level map exceptions to the baseline; non-map exceptions are ignored."""
+def checked_baseline(skeleton: MapSkeleton) -> Result[Topology, list[str]]:
     structural = _structural_errors(skeleton)
-    if structural:
-        return Err(structural)
-    baseline = baseline_topology(skeleton)
+    return Err(structural) if structural else Ok(baseline_topology(skeleton))
+
+
+def effective_topology(
+    skeleton: MapSkeleton, exceptions: Iterable[TruthException], allowed: Collection[str]
+) -> Result[Topology, list[str]]:
+    """Apply world-level map exceptions to the baseline; non-map exceptions are ignored."""
+    match checked_baseline(skeleton):
+        case Err() as failure:
+            return failure
+        case Ok(value=baseline):
+            return apply_map_exceptions(baseline, exceptions, allowed)
+
+
+def apply_map_exceptions(
+    baseline: Topology, exceptions: Iterable[TruthException], allowed: Collection[str]
+) -> Result[Topology, list[str]]:
+    """A road exception may name only allowed ids: the planned locations, sub-locations included."""
     cells = dict(baseline.cells)
     roads = dict(baseline.roads)
     errors: list[str] = []
     for exception in exceptions:
         key, value = exception.item_key, exception.value
         match parse_map_key(key):
+            case RoadKey(a=a, b=b) if a not in allowed or b not in allowed:
+                unknown = a if a not in allowed else b
+                errors.append(f"{key!r} names {unknown!r}, which is not a planned location")
             case RoadKey(a=a, b=b) if value == ROAD_REMOVED:
                 if roads.pop((a, b), None) is None:
                     errors.append(f"{key!r} removes a road the map does not have")
@@ -243,18 +274,27 @@ def _structural_errors(skeleton: MapSkeleton) -> list[str]:
 
 
 def skeleton_errors(
-    skeleton: MapSkeleton, regions: Iterable[PartId], top_locations: Iterable[PartId], locations: Iterable[PartId]
+    skeleton: MapSkeleton, regions: Iterable[PartId], top_locations: Iterable[PartId], skipped: Iterable[PartId]
 ) -> list[str]:
-    """Baseline geometry checks against the committed parts; membership is not checked."""
-    region_set, top_set, location_set = set(regions), set(top_locations), set(locations)
+    """Baseline geometry checks against the committed parts; membership is not checked. Points stand for top-level
+    locations only; a point of a skipped part (one already reported as broken) is not reported again."""
+    region_set, skipped_set = set(regions), set(skipped)
+    top_set = set(top_locations) - skipped_set
+    location_set = top_set | skipped_set
     cells = Counter(cell.region for cell in skeleton.cells)
     points = Counter(point.location for point in skeleton.points)
     errors = [f"region {region!r} has no cell" for region in sorted(region_set - cells.keys())]
     errors += [f"location {location!r} has no point" for location in sorted(top_set - points.keys())]
     errors += [f"cell of unknown region {region!r}" for region in sorted(cells.keys() - region_set)]
-    errors += [f"point of unknown location {location!r}" for location in sorted(points.keys() - location_set)]
+    errors += [
+        f"point of {location!r}, which is not a top-level location" for location in sorted(points.keys() - location_set)
+    ]
     errors += [f"region {region!r} has {seen} cells" for region, seen in cells.items() if seen > 1]
-    errors += [f"location {location!r} has {seen} points" for location, seen in points.items() if seen > 1]
+    errors += [
+        f"location {location!r} has {seen} points"
+        for location, seen in points.items()
+        if seen > 1 and location not in skipped_set
+    ]
     coordinates = Counter((point.x, point.y) for point in skeleton.points)
     errors += [f"{seen} locations share point {at}" for at, seen in coordinates.items() if seen > 1]
     errors += [f"road {road.a!r}~{road.b!r} is not canonical" for road in skeleton.roads if not road.a < road.b]
@@ -307,7 +347,7 @@ def _connected(nodes: Iterable[PartId], pairs: list[Pair]) -> bool:
     for a, b in pairs:
         links.setdefault(a, []).append(b)
         links.setdefault(b, []).append(a)
-    stack = [next(iter(sorted(remaining)))]
+    stack = [next(iter(remaining))]
     remaining.discard(stack[0])
     while stack:
         for other in links.get(stack.pop(), ()):
