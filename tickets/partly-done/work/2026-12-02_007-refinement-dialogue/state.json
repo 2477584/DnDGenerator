@@ -3,7 +3,7 @@
   "card": "2026-12-02_007-refinement-dialogue.md",
   "state": "parked",
   "prd_flow": false,
-  "updated_at": "2026-12-02T23:24:05Z",
+  "updated_at": "2026-12-03T06:31:25Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
@@ -99,9 +99,9 @@
     "path": "preview.html",
     "sha256": "ef4e53907050e3cb065722523a55a82462aa613ab8b8e12a8b3e59868e5eb57b"
   },
+  "parked_from": "plan",
   "question": {
-    "message_id": 15813,
+    "message_id": 15936,
     "urgent": true
-  },
-  "parked_from": "plan"
+  }
 }
