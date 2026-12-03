@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T08:04:49Z",
+  "updated_at": "2026-12-03T08:07:28Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
@@ -41,6 +41,19 @@
       "sha": "846b7e6e0598b9732d363200e9c9ad09b6fc13de",
       "integration_sha": "846b7e6e0598b9732d363200e9c9ad09b6fc13de",
       "repo": "primary"
+    },
+    "rework-review1": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "docs/dev.md",
+        "README.md",
+        "src/dnd_creator/bot/config.py",
+        "tests/bot/test_config.py",
+        "src/dnd_creator/domain/generator.py",
+        "src/dnd_creator/domain/__init__.py",
+        "tests/domain/test_contract.py"
+      ]
     }
   },
   "prd": {
@@ -225,11 +238,21 @@
       "from": "waves",
       "to": "review",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T08:07:28Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
     }
   ],
   "show": {
     "value": "no",
     "at": "2026-12-03T07:45:35Z",
     "reason": "architect: wiring and container, nothing for the owner to preview"
-  }
+  },
+  "rework_wps": [
+    "rework-review1"
+  ]
 }
