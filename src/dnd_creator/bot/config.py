@@ -1,6 +1,6 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, getcontext
 from pathlib import Path
 
 from aiogram.utils.token import TokenValidationError, validate_token
@@ -41,7 +41,12 @@ def _flag(text: str) -> bool | None:
 
 
 def _count(text: str) -> int | None:
-    return int(text) if text.isdecimal() else None
+    if not text.isdecimal():
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        return None
 
 
 def _amount(text: str) -> Decimal | None:
@@ -49,7 +54,11 @@ def _amount(text: str) -> Decimal | None:
         value = Decimal(text)
     except InvalidOperation:
         return None
-    return value if value.is_finite() and value >= 0 else None
+    if not value.is_finite() or value < 0:
+        return None
+    context = getcontext()
+    in_range = value.is_zero() or context.Emin <= value.adjusted() <= context.Emax
+    return value if in_range else None
 
 
 def _positive_amount(text: str) -> Decimal | None:
@@ -78,8 +87,8 @@ def load_config(env: Mapping[str, str]) -> Result[BotConfig, str]:
         validate_token(token)
     except TokenValidationError:
         return Err(f"{TOKEN} is not a valid bot token (expected <digits>:<secret>)")
-    days = env[RETENTION_DAYS]
-    if not days.isdecimal() or int(days) < 1:
+    days = _count(env[RETENTION_DAYS])
+    if days is None or days < 1:
         return Err(f"{RETENTION_DAYS} must be a positive whole number of days")
     errors: list[str] = []
     count = "a whole number of zero or more"
@@ -100,4 +109,4 @@ def load_config(env: Mapping[str, str]) -> Result[BotConfig, str]:
     )
     if errors:
         return Err("; ".join(errors))
-    return Ok(BotConfig(token, Path(env[DATA_DIR]), int(days), policy, prices))
+    return Ok(BotConfig(token, Path(env[DATA_DIR]), days, policy, prices))
