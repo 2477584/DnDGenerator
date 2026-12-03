@@ -3,7 +3,7 @@ id: "012"
 title: "telegram-user MCP not available to QA sessions on mw32 (blocks C6 live Telegram E2E)"
 title_ru: "Инструмент тестового Telegram-аккаунта недоступен сессиям тестирования на mw32"
 type: bug
-status: backlog
+status: todo
 priority: P1
 complexity: simple
 danger: sensitive
@@ -11,7 +11,7 @@ severity: high
 component: mcp
 filed_for: separate-problem
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 tags: [tech-debt]
 origin: unknown
 ---
@@ -33,6 +33,8 @@ QA sessions on this machine have no `mcp__telegram-user__*` tools, so no live Te
 **Expected:** QA sessions on mw32 can use the telegram-user MCP for E2E runs.
 
 **Actual:** the tools are absent; the live check stops before starting the bot.
+
+Acceptance: a QA subagent session on MW32 lists the telegram-user tools and can read and send in a fresh test topic; evidence recorded; no other session's config changed (shared Telegram user session: one session file, never parallel connections).
 
 ## Evidence
 
@@ -68,3 +70,4 @@ P1: blocks C6 end-to-end testing.
 ## Activity Log
 <!-- APPEND-ONLY. Newest entry at the BOTTOM. Never edit or delete past entries. -->
 - 2026-12-02T22:50 UTC — created in `backlog` (filed via /setup-report)
+- 2026-12-03T07:46 UTC — `backlog` → `todo`: leo-architect classified it as a compact action card (makes telegram-user MCP reachable from QA sessions on MW32; blocks live E2E of card 2026-12-03_013); started now in parallel with 013.
