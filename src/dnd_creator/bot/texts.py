@@ -15,7 +15,8 @@ PART_NAMES: dict[OrderType, str] = {
 
 WORLD_RULES_QUESTION = (
     "Опишите общие правила мира: жанр, тон, законы мира. "
-    "Это канон — генератор не будет ему противоречить."
+    "Это канон — генератор держится его. Только если вы оставите пожелание к месту, которое с ним расходится, "
+    "в этом месте пожелание будет сильнее."
 )
 INVALID_WORLD_RULES = "Нужен текст с правилами мира — пустой ответ не подходит."
 INVALID_VOLUME = (
@@ -133,7 +134,8 @@ def wish_question(name: str, entered: str | None) -> str:
 def canon_warning(name: str, entered: str, conflict: str) -> str:
     return (
         f"{name}. Пожелание расходится с правилами мира: {_preview(conflict)}\n"
-        f"Ваше пожелание: {_preview(entered)}\nОставить его или изменить?"
+        f"Ваше пожелание: {_preview(entered)}\n"
+        "Если оставить, в этом месте пожелание будет сильнее правил мира. Оставить его или изменить?"
     )
 
 
@@ -189,12 +191,27 @@ PART_CHARACTER = "Персонаж"
 PART_COMBAT = "Бой"
 BTN_DELIVER_AS_IS = "Выдать как есть"
 BTN_RETRY_RENDER = "Собрать документ ещё раз"
-REVIEW_INTRO = "Приключение собрано, но критик нашёл противоречия. Можно поправить их до выдачи:"
+BTN_NEXT_PAGE = "Дальше"
+BTN_PREV_PAGE = "Назад"
+REVIEW_INTRO = "Приключение собрано, но у критика есть замечания. Можно поправить их до выдачи:"
+KIND_CONSISTENCY = "противоречие"
+KIND_QUALITY = "качество"
+FROZEN_FINDING = "заморожено"
+FROZEN_FINDINGS_NOTE = "Места с пометкой «заморожено» исправить нельзя — замечания к ним будут помечены в документе."
 CORRECTION_STARTED = "Исправляю… Пришлю результат, как только он будет готов."
 CORRECTING = "Исправление уже идёт — пришлю результат, как только он будет готов."
 CORRECTION_FAILED = "Не получилось исправить это место. Попытка потрачена, приключение осталось прежним."
 CORRECTION_REFUSED = "Это место сейчас нельзя исправить. Попытка не потрачена."
 CORRECTION_FROZEN = "Это место вы заморозили — его нельзя переделать. Попытка не потрачена."
+
+
+def correction_frozen_conflict(place: str) -> str:
+    return (
+        f"Это исправление изменило бы замороженное вами место «{_cut(place, PART_NAME_LIMIT)}» — "
+        "поэтому оно не применено. Попытка не потрачена."
+    )
+
+
 CORRECTION_RECOVERED = (
     "Исправление прервалось из-за перезапуска бота. Попытка потрачена, приключение осталось прежним."
 )
@@ -211,14 +228,18 @@ def fix_label(number: int) -> str:
     return f"Исправить {number}"
 
 
-def review(findings: list[tuple[str, str]], hidden: int, attempts_left: int) -> str:
-    lines = [REVIEW_INTRO]
-    lines += [
-        f"{n}. {_cut(name, PART_NAME_LIMIT)}: {_cut(text, FINDING_PREVIEW_LIMIT)}"
-        for n, (name, text) in enumerate(findings, 1)
-    ]
-    if hidden:
-        lines.append(f"И ещё противоречий без кнопки: {hidden}.")
-    lines.append(f"Осталось попыток на поправку: {attempts_left}")
-    lines.append("Не исправленные противоречия будут помечены в документе.")
-    return "\n".join(lines)
+def review_line(number: int, consistency: bool, name: str, text: str, frozen: bool) -> str:
+    kind = KIND_CONSISTENCY if consistency else KIND_QUALITY
+    line = f"{number}. [{kind}] {_cut(name, PART_NAME_LIMIT)}: {_cut(text, FINDING_PREVIEW_LIMIT)}"
+    return f"{line} [{FROZEN_FINDING}]" if frozen else line
+
+
+def review(lines: list[str], any_frozen: bool, page: int, pages: int, attempts_left: int) -> str:
+    parts = [REVIEW_INTRO, *lines]
+    if any_frozen:
+        parts.append(FROZEN_FINDINGS_NOTE)
+    if pages > 1:
+        parts.append(f"Страница {page} из {pages}")
+    parts.append(f"Осталось попыток на поправку: {attempts_left}")
+    parts.append("Не исправленные замечания будут помечены в документе.")
+    return "\n".join(parts)

@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import sqlite3
 from dataclasses import replace
@@ -8,7 +9,11 @@ import pytest
 
 from dnd_creator.bot.flow import Session, Stage
 from dnd_creator.bot.sessions import SqliteSessionStore
+from dnd_creator.bot.ports import PriceQuote
+from dnd_creator.bot.refine import RefineState
 from dnd_creator.bot.survey import SurveyState
+from dnd_creator.domain.codec import adventure_to_json
+from dnd_creator.domain.fixtures import base_adventure, contradiction_adventure
 from dnd_creator.domain.result import Err, Ok
 
 DAY = 86400.0
@@ -24,7 +29,14 @@ class Clock:
 
 
 def _session(stage: Stage = Stage.SURVEY) -> Session:
-    return Session(stage, SurveyState("s1"))
+    session = Session(stage, SurveyState("s1"))
+    match stage:
+        case Stage.GENERATING:
+            return replace(session, quote=PriceQuote("q1", "100", demo=True))
+        case Stage.READY:
+            return replace(session, html="<html></html>", doc_id="d1")
+        case _:
+            return session
 
 
 def _open(path: Path, clock: Clock, days: int = 90) -> SqliteSessionStore:
@@ -175,3 +187,52 @@ def test_fresh_store_has_plain_expiring_index_covering_refine(tmp_path: Path) ->
     db.close()
     assert set(indexes) == {"sessions_expiring", "sessions_stage"}
     assert "'refine'" in indexes["sessions_expiring"]
+
+
+def _stored(**changes: object) -> str:
+    data = json.loads(_session().to_json())
+    data.update(changes)
+    return json.dumps(data)
+
+
+def _adventure_json(attempts: int = 2) -> str:
+    return adventure_to_json(replace(contradiction_adventure(), master_attempts_left=attempts))
+
+
+@pytest.mark.parametrize("raw", [
+    "[" * 100_000,
+    '{"stage": 1' + "0" * 5000 + "}",
+    _stored(stage="review"),
+    _stored(stage="review", adventure=_adventure_json(attempts=0), review_id="r1"),
+    _stored(stage="review", adventure=adventure_to_json(base_adventure()), review_id="r1"),
+    _stored(stage="correcting", adventure=_adventure_json(), review_id="r1"),
+    _stored(stage="correcting", adventure=_adventure_json(), review_id="r1", correcting=99, attempts_after=1),
+    _stored(stage="correcting", adventure=_adventure_json(), review_id="r1", correcting=0, attempts_after=5),
+    _stored(stage="generating"),
+    _stored(stage="ready"),
+    _stored(stage="survey", adventure=_adventure_json()),
+    _stored(refine={**RefineState().to_data(), "phase": "canon"}),
+    _stored(stage="refine", refine={
+        **RefineState().to_data(), "phase": "wish", "place": "missing", "answers": [["missing", "all"]],
+    }),
+])
+def test_malformed_or_inconsistent_session_is_err_not_exception(raw: str) -> None:
+    assert isinstance(Session.parse(raw), Err)
+
+
+def test_consistent_review_and_correcting_sessions_parse() -> None:
+    review = _stored(stage="review", adventure=_adventure_json(), review_id="r1")
+    assert isinstance(Session.parse(review), Ok)
+    correcting = _stored(stage="correcting", adventure=_adventure_json(), review_id="r1", correcting=0, attempts_after=1)
+    assert isinstance(Session.parse(correcting), Ok)
+
+
+def test_row_stage_disagreeing_with_its_state_is_err(tmp_path: Path) -> None:
+    async def run() -> None:
+        path = tmp_path / "s.db"
+        store = _open(path, Clock())
+        await store.save(KEY, _session())
+        with sqlite3.connect(path) as db:
+            db.execute("UPDATE sessions SET stage = 'generating'")
+        assert isinstance(await store.get(KEY), Err)
+    asyncio.run(run())

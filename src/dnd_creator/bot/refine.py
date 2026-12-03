@@ -76,7 +76,9 @@ class RefineState:
                 "revision": int(revision), "answers": list(answers), "wishes": list(wishes), "phase": str(phase),
                 "place": str() | None as place, "draft": str() | None as draft,
                 "conflict": str() | None as conflict, "stopped": bool(stopped),
-            } if type(revision) is int and revision >= 0 and phase in Phase:
+            } if type(revision) is int and revision >= 0 and phase in Phase and _phase_fields_fit(
+                Phase(phase), place, draft, conflict, stopped,
+            ):
                 parsed_answers: list[tuple[PartId, Depth]] = []
                 for item in answers:
                     match item:
@@ -86,6 +88,8 @@ class RefineState:
                             parsed_answers.append((PartId(node), RefinementDepth(depth)))
                         case _:
                             return Err(f"bad refinement answer {item!r}")
+                if place is not None and place not in {node for node, _ in parsed_answers}:
+                    return Err(f"pending place {place!r} has no answer")
                 parsed_wishes: list[Wish] = []
                 for item in wishes:
                     match item:
@@ -99,6 +103,16 @@ class RefineState:
                 ))
             case _:
                 return Err("bad refinement state shape")
+
+
+def _phase_fields_fit(phase: Phase, place: str | None, draft: str | None, conflict: str | None, stopped: bool) -> bool:
+    match phase:
+        case Phase.DEPTH:
+            return place is None and draft is None and conflict is None
+        case Phase.WISH:
+            return place is not None and conflict is None and not stopped
+        case Phase.CANON:
+            return place is not None and draft is not None and conflict is not None and not stopped
 
 
 def places(slots: tuple[PartSlot, ...]) -> tuple[PartSlot, ...]:

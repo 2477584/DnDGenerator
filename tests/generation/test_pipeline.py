@@ -43,7 +43,7 @@ from dnd_creator.generation import (
     StubImageModel,
     StubPartModel,
 )
-from dnd_creator.generation.pipeline import PipelineGenerator
+from dnd_creator.generation.pipeline import REFUSALS, PipelineGenerator
 
 POLICY = ExecutionPolicy(critic_enabled=False, max_repeats=0, master_attempts=2)
 CHARACTER = PartId("character-1")
@@ -507,7 +507,7 @@ def test_dangling_host_and_missing_world_are_err_values() -> None:
         parts=tuple(dataclasses.replace(p, holder=PartId("nowhere")) if p.id == "item-1" else p for p in adventure.parts),
     )
     result = _regenerate_result(_pipeline(), dangling, PartId("item-1"))
-    assert isinstance(result, Err) and result.error.code == "truth"
+    assert isinstance(result, Err) and result.error.code == "target_truth"
     worldless = dataclasses.replace(adventure, parts=tuple(p for p in adventure.parts if p.id != "world_map-1"))
     result = _regenerate_result(_pipeline(), worldless, PartId("region-1"))
     assert isinstance(result, Err) and result.error.code == "no_world_map"
@@ -552,7 +552,7 @@ def test_illegal_override_is_reported_at_the_ancestor() -> None:
         for c in adventure.truth
     )
     result = _regenerate_result(_pipeline(), dataclasses.replace(adventure, truth=truth), SUB_LOCATION)
-    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("truth", LOCATION)
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("target_truth", LOCATION)
 
 
 def test_key_characters_and_holderless_items_take_the_world_truth() -> None:
@@ -630,7 +630,7 @@ def test_dangling_reference_names_the_referring_part() -> None:
         parts=tuple(dataclasses.replace(p, holder=PartId("nowhere")) if p.id == "item-1" else p for p in adventure.parts),
     )
     result = _regenerate_result(_pipeline(), dangling, PartId("item-1"))
-    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("truth", "item-1")
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("target_truth", "item-1")
     assert "nowhere" in result.error.detail
 
 
@@ -716,3 +716,48 @@ def test_frozen_dependent_is_neither_reproduced_nor_rechecked() -> None:
     before = next(p for p in adventure.parts if p.id == SUB_LOCATION)
     assert next(p for p in corrected.parts if p.id == SUB_LOCATION) == before
     assert validate(corrected) == ()
+
+
+def test_correction_changing_a_frozen_descendants_inherited_weight_is_refused_before_dependents() -> None:
+    gate = RecordingGate()
+    generated = _generate(_pipeline())
+    assert next(p for p in generated.parts if p.id == SUB_LOCATION).weight == 1  # type: ignore[union-attr]
+    inputs = (NodeInput(LOCATION, NodeMode.AUTO, None, 3), NodeInput(SUB_LOCATION, NodeMode.FROZEN, None, None))
+    adventure = dataclasses.replace(generated, spec=dataclasses.replace(generated.spec, node_inputs=inputs))
+    result = _regenerate_result(_pipeline(gate=gate), adventure, LOCATION, (Wish("w", LOCATION, "Bigger"),))
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("frozen_conflict", SUB_LOCATION)
+    assert [pid for pid, _ in gate.calls] == [LOCATION]
+    assert "frozen_conflict" in REFUSALS
+
+
+def test_refusals_before_any_model_call_are_listed_as_refusals() -> None:
+    adventure = _generate(_pipeline())
+    worldless = dataclasses.replace(adventure, parts=tuple(p for p in adventure.parts if p.id != "world_map-1"))
+    dangling = dataclasses.replace(
+        adventure,
+        parts=tuple(dataclasses.replace(p, holder=PartId("nowhere")) if p.id == "item-1" else p for p in adventure.parts),
+    )
+    cases = (
+        (adventure, (LOCATION, SUB_LOCATION)),
+        (dataclasses.replace(adventure, master_attempts_left=0), (LOCATION,)),
+        (adventure, (PartId("nowhere"),)),
+        (_frozen(adventure, LOCATION), (LOCATION,)),
+        (worldless, (PartId("region-1"),)),
+        (dangling, (PartId("item-1"),)),
+    )
+    for given, targets in cases:
+        result = asyncio.run(_pipeline(model=FailingModel(targets[0])).regenerate(given, targets, ()))
+        assert isinstance(result, Err) and result.error.code in REFUSALS, result
+    failed = _regenerate_result(_pipeline(model=FailingModel(LOCATION)), adventure, LOCATION)
+    assert isinstance(failed, Err) and failed.error.code not in REFUSALS
+
+
+def test_frozen_conflict_is_found_through_an_unfrozen_intermediate_sub_location() -> None:
+    order = (PartOrder(OrderType.LOCATION, 1), PartOrder(OrderType.SUB_LOCATION, 2), PartOrder(OrderType.QUEST, 1))
+    generated = _generate(_pipeline(gate=NestingGate()), generation_spec(order=order))
+    inputs = (NodeInput(LOCATION, NodeMode.AUTO, None, 3), NodeInput(SUB_LOCATION, NodeMode.FROZEN, None, None))
+    adventure = dataclasses.replace(generated, spec=dataclasses.replace(generated.spec, node_inputs=inputs))
+    gate = RecordingGate()
+    result = _regenerate_result(_pipeline(gate=gate), adventure, LOCATION, (Wish("w", LOCATION, "Bigger"),))
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("frozen_conflict", SUB_LOCATION)
+    assert [pid for pid, _ in gate.calls] == [LOCATION]

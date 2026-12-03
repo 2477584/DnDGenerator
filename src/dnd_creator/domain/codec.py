@@ -59,7 +59,7 @@ def adventure_to_json(adventure: Adventure) -> str:
 def adventure_from_json(text: str) -> Result[Adventure, str]:
     try:
         return Ok(_read_adventure(json.loads(text)))
-    except json.JSONDecodeError as error:
+    except (ValueError, RecursionError) as error:
         return Err(f"invalid json: {error}")
     except _DecodeError as error:
         return Err(str(error))
