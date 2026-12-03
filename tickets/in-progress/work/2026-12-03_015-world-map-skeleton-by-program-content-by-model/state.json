@@ -1,11 +1,45 @@
 {
   "v": 1,
   "card": "2026-12-03_015-world-map-skeleton-by-program-content-by-model.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": true,
-  "updated_at": "2026-12-03T12:59:17Z",
+  "updated_at": "2026-12-03T13:01:10Z",
   "subagents": 0,
-  "wps": {},
+  "wps": {
+    "skeleton-domain": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/skeleton.py",
+        "src/dnd_creator/domain/model.py",
+        "src/dnd_creator/domain/codec.py",
+        "src/dnd_creator/domain/validate.py",
+        "src/dnd_creator/domain/truth.py",
+        "src/dnd_creator/domain/fixtures.py",
+        "src/dnd_creator/domain/__init__.py",
+        "tests/domain/"
+      ]
+    },
+    "skeleton-pipeline": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "src/dnd_creator/generation/ports.py",
+        "src/dnd_creator/generation/stubs.py",
+        "tests/generation/"
+      ]
+    },
+    "skeleton-render": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/render/html.py",
+        "src/dnd_creator/render/labels.py",
+        "tests/render/"
+      ]
+    }
+  },
   "prd": {
     "classification": {
       "kind": "product",
@@ -44,6 +78,13 @@
       "subject": "card",
       "from": "todo",
       "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T13:01:10Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
       "by": "leo"
     }
   ],
