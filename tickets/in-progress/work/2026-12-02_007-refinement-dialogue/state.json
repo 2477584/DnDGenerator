@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_007-refinement-dialogue.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:19:37Z",
+  "updated_at": "2026-12-03T07:26:55Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
@@ -82,7 +82,9 @@
         "src/dnd_creator/bot/sessions.py",
         "src/dnd_creator/bot/survey.py",
         "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/domain/__init__.py",
         "src/dnd_creator/domain/codec.py",
+        "src/dnd_creator/domain/generator.py",
         "src/dnd_creator/generation/pipeline.py",
         "tests/bot/test_flow.py",
         "tests/bot/test_refine.py",
@@ -267,6 +269,13 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:26:55Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
       "by": "leo"
     }
   ],
