@@ -22,7 +22,7 @@ from dnd_creator.bot.survey import (
     saved_answer,
 )
 from dnd_creator.domain.codec import adventure_from_json, adventure_to_json
-from dnd_creator.domain.generator import GenerationError
+from dnd_creator.domain.generator import REFUSALS, GenerationError
 from dnd_creator.domain.model import (
     Adventure,
     AdventureSpec,
@@ -42,7 +42,6 @@ from dnd_creator.domain.model import (
     mark_unresolved,
 )
 from dnd_creator.domain.result import Err, Ok, Result
-from dnd_creator.generation.pipeline import REFUSALS
 from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation.ports import PartSlot
 
@@ -195,6 +194,8 @@ def _inconsistency(session: Session) -> str | None:
     reviewing = session.stage in (Stage.REVIEW, Stage.CORRECTING, Stage.RENDER_FAILED)
     if any(reviewing != (value is not None) for value in (session.adventure, session.review_id)):
         return f"stage {session.stage} with adventure or review id present={not reviewing}"
+    if (session.stage is Stage.SURVEY) == is_complete(session.survey):
+        return f"stage {session.stage} with survey complete={is_complete(session.survey)}"
     if session.stage is Stage.GENERATING and session.quote is None:
         return "generating without a quote"
     ready = session.stage is Stage.READY
@@ -319,7 +320,7 @@ def _review_message(session: Session, prefix: str | None = None, page: int = 0) 
     )
     turns = tuple(
         Button(label, f"{PAGE_PREFIX}{review_id}:{to}")
-        for label, to in ((texts.BTN_NEXT_PAGE, page + 1), (texts.BTN_PREV_PAGE, page - 1)) if 0 <= to < pages
+        for label, to in ((texts.BTN_PREV_PAGE, page - 1), (texts.BTN_NEXT_PAGE, page + 1)) if 0 <= to < pages
     )
     return Text(
         body if prefix is None else f"{prefix}\n{body}",
@@ -494,17 +495,16 @@ class Flow:
     ) -> tuple[Session, tuple[Outgoing, ...]]:
         log.error("correction failed: %s", error.code)
         if error.code in REFUSALS:
-            match error:
-                case GenerationError(code="frozen_target"):
-                    message = texts.CORRECTION_FROZEN
-                case GenerationError(code="frozen_conflict", part=str() as frozen):
-                    message = texts.correction_frozen_conflict(_part_name(adventure, frozen))
-                case _:
-                    message = texts.CORRECTION_REFUSED
-            return self._after_adventure(session, adventure, message)
+            refused = texts.CORRECTION_FROZEN if error.code == "frozen_target" else texts.CORRECTION_REFUSED
+            return self._after_adventure(session, adventure, refused)
         assert session.attempts_after is not None
         spent = replace(adventure, master_attempts_left=session.attempts_after)
-        return self._after_adventure(session, spent, texts.CORRECTION_FAILED)
+        match error:
+            case GenerationError(code="frozen_conflict", part=str() as frozen):
+                failed = texts.correction_frozen_conflict(_part_name(adventure, frozen))
+            case _:
+                failed = texts.CORRECTION_FAILED
+        return self._after_adventure(session, spent, failed)
 
     async def recover(self) -> tuple[tuple[str, tuple[Outgoing, ...]], ...]:
         notices: list[tuple[str, tuple[Outgoing, ...]]] = []

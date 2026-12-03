@@ -13,6 +13,12 @@ class GenerationError:
     detail: str
 
 
+REFUSALS = frozenset({
+    "targets", "policy", "no_attempts_left", "unknown_target", "frozen_target", "no_world_map", "target_truth",
+})
+"""Codes of regenerate errors returned before any model work: the adventure is left as given, no attempt is used."""
+
+
 class Generator(Protocol):
     async def generate(self, spec: AdventureSpec) -> Result[Adventure, GenerationError]: ...
 

@@ -1231,6 +1231,18 @@ def test_review_message_fits_telegram_limits() -> None:
     run(go())
 
 
+def test_middle_review_page_offers_back_before_next() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=with_findings(attempts=3, findings=25)))
+        await to_review(h)
+        middle = last_text(await h.press(texts.BTN_NEXT_PAGE))
+        assert [b.label for b in middle.buttons][-3:] == [
+            texts.BTN_PREV_PAGE, texts.BTN_NEXT_PAGE, texts.BTN_DELIVER_AS_IS,
+        ]
+
+    run(go())
+
+
 def test_world_rules_question_and_canon_warning_say_a_kept_wish_wins() -> None:
     assert "не будет ему противоречить" not in texts.WORLD_RULES_QUESTION
     assert "сильнее" in texts.WORLD_RULES_QUESTION
@@ -1292,7 +1304,7 @@ def test_findings_on_frozen_parts_are_listed_without_fix_button() -> None:
     run(go())
 
 
-def test_frozen_conflict_names_the_frozen_place_and_consumes_no_attempt() -> None:
+def test_frozen_conflict_names_the_frozen_place_and_consumes_the_attempt() -> None:
     async def go() -> None:
         produced = with_findings(attempts=2)
         tavern = next(p for p in produced.parts if p.id == PartId("loc-town-tavern"))
@@ -1301,16 +1313,17 @@ def test_frozen_conflict_names_the_frozen_place_and_consumes_no_attempt() -> Non
         await to_review(h)
         out = await h.press(FIX_LABEL)
         text = last_text(out).text
-        assert texts.correction_frozen_conflict(tavern.name) in text  # type: ignore[attr-defined]
-        assert "Осталось попыток на поправку: 2" in text
+        assert texts.correction_frozen_conflict(tavern.name) in text
+        assert "Попытка потрачена" in text and "разморозить" in text
+        assert "Осталось попыток на поправку: 1" in text
         session = run_sync_get(h)
-        assert session.stage is Stage.REVIEW and session.adventure == produced
+        assert session.stage is Stage.REVIEW and session.adventure == replace(produced, master_attempts_left=1)
 
     run(go())
 
 
 def test_every_pipeline_refusal_consumes_no_attempt() -> None:
-    from dnd_creator.generation.pipeline import REFUSALS
+    from dnd_creator.domain.generator import REFUSALS
 
     async def go(code: str) -> None:
         produced = with_findings(attempts=2)
@@ -1338,7 +1351,8 @@ def test_frozen_review_page_with_refusal_prefix_fits_telegram_limit() -> None:
         out = await to_review(h)
         assert len(last_text(out).text) <= 4096 and texts.FROZEN_FINDINGS_NOTE in last_text(out).text
         session = run_sync_get(h)
-        failed = h.flow._correction_failed(session, produced, refusal.error)[1]  # type: ignore[attr-defined]
+        correcting = replace(session, stage=Stage.CORRECTING, correcting=0, attempts_after=2)
+        failed = h.flow._correction_failed(correcting, produced, refusal.error)[1]  # type: ignore[attr-defined]
         assert texts.correction_frozen_conflict("Н" * 5000) in last_text(failed).text
         assert len(last_text(failed).text) <= 4096
 

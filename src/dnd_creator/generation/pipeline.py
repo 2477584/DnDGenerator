@@ -50,13 +50,6 @@ from dnd_creator.generation.ports import (
 
 type Slots = dict[PartId, PartSlot]
 
-REFUSALS = frozenset({
-    "targets", "policy", "no_attempts_left", "unknown_target", "frozen_target", "no_world_map", "target_truth",
-    "frozen_conflict",
-})
-"""Codes of regenerate errors that leave the adventure as given and use no correction attempt."""
-
-
 def _plan(spec: AdventureSpec) -> Result[Slots, GenerationError]:
     match plan_parts(spec):
         case Err(errors):
