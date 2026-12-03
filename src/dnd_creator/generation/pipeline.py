@@ -369,10 +369,11 @@ def _invalid(adventure: Adventure) -> GenerationError | None:
     return GenerationError("invalid_adventure", first.part, "; ".join(f"{v.code}@{v.part}: {v.message}" for v in violations))
 
 
-def _frozen_conflict(adventure: Adventure, target: PartId, slots: Slots) -> GenerationError | None:
+def _frozen_conflict(
+    adventure: Adventure, target: PartId, slots: Slots, dependents: tuple[PartId, ...]
+) -> GenerationError | None:
     """A frozen part below the corrected target must keep its kind and weight: the master froze it as it is.
     Unfrozen parts between them are projected with the kind and weight they will inherit, without any model call."""
-    dependents = _dependents(target, slots)
     if all(slots[pid].mode is not NodeMode.FROZEN for pid in dependents):
         return None
     projected = adventure
@@ -555,9 +556,10 @@ class PipelineGenerator:
             case Ok(current):
                 pass
         slots = _committed_slots(current)
-        if (error := _frozen_conflict(current, target, slots)) is not None:
+        below = _dependents(target, slots)
+        if (error := _frozen_conflict(current, target, slots, below)) is not None:
             return Err(error)
-        dependents = tuple(pid for pid in _dependents(target, slots) if slots[pid].mode is not NodeMode.FROZEN)
+        dependents = tuple(pid for pid in below if slots[pid].mode is not NodeMode.FROZEN)
         for pid in dependents:
             match await self._recheck(current, slots[pid], slots):
                 case Err() as err:
