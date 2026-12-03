@@ -90,6 +90,16 @@ _RU: dict[str, str] = {
     "value.mode.frozen": "заморожена",
     "value.scope.key": "ключевой",
     "value.scope.local": "местный",
+    "road.direction": "направление",
+    "road.days": "дней пути",
+    "compass.N": "север",
+    "compass.NE": "северо-восток",
+    "compass.E": "восток",
+    "compass.SE": "юго-восток",
+    "compass.S": "юг",
+    "compass.SW": "юго-запад",
+    "compass.W": "запад",
+    "compass.NW": "северо-запад",
 }
 
 _EN: dict[str, str] = {
@@ -179,6 +189,16 @@ _EN: dict[str, str] = {
     "value.mode.frozen": "frozen",
     "value.scope.key": "key",
     "value.scope.local": "local",
+    "road.direction": "direction",
+    "road.days": "days of travel",
+    "compass.N": "north",
+    "compass.NE": "north-east",
+    "compass.E": "east",
+    "compass.SE": "south-east",
+    "compass.S": "south",
+    "compass.SW": "south-west",
+    "compass.W": "west",
+    "compass.NW": "north-west",
 }
 
 LABELS: Mapping[str, Labels] = MappingProxyType({"ru": MappingProxyType(_RU), "en": MappingProxyType(_EN)})

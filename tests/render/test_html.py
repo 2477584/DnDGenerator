@@ -33,7 +33,8 @@ from dnd_creator.domain import (
     quality_finding_adventure,
     wish_canon_conflict_adventure,
 )
-from dnd_creator.domain.truth import LevelId
+from dnd_creator.domain.skeleton import Compass, effective_topology
+from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthException
 from dnd_creator.render import RenderError, RenderErrorCode, anchor, render_html
 from dnd_creator.render.labels import LABELS
 
@@ -353,3 +354,45 @@ def test_inherited_truth_reachable_via_parent_link() -> None:
     region_truth = _section(document, PartId("region-vale")).split('class="truth"', 1)[1]
     assert f'href="#{anchor(PartId("world"))}"' in region_truth
     assert label not in _section(document, PartId("world"))
+
+
+WORLD = PartId("world")
+ROAD_KEY = "map.road.loc-ruins~loc-town"
+
+
+def _road_line(document: str, language: str) -> str:
+    world = _section(document, WORLD)
+    start = world.index(LABELS[language]["field.roads"])
+    return world[start : world.index("</dd>", start)]
+
+
+def test_roads_show_direction_and_days_from_effective_topology() -> None:
+    base = base_adventure()
+    match effective_topology(base.skeleton, ()):
+        case Ok(value=topology):
+            geometry = topology.roads[(RUINS, TOWN)]
+        case other:
+            pytest.fail(f"topology failed: {other}")
+    for language in ("ru", "en"):
+        roads = _road_line(_ok(replace(base, spec=replace(base.spec, language=language))), language)
+        labels = LABELS[language]
+        assert f"{labels['road.direction']}: {labels[f'compass.{geometry.direction.value}']}" in roads
+        assert f"{labels['road.days']}: {geometry.days}" in roads
+        assert f'href="#{anchor(RUINS)}"' in roads.split("→")[0]
+        assert f'href="#{anchor(TOWN)}"' in roads.split("→")[1]
+
+
+def test_overridden_road_rendered_with_exception_geometry() -> None:
+    base = base_adventure()
+    override = TruthException(LevelId(WORLD), ROAD_KEY, "dir=NW;days=40", ExceptionSource.MASTER_DECLARED, False)
+    for language in ("ru", "en"):
+        adventure = replace(base, exceptions=(*base.exceptions, override), spec=replace(base.spec, language=language))
+        roads = _road_line(_ok(adventure), language)
+        labels = LABELS[language]
+        assert f"{labels['road.direction']}: {labels['compass.NW']}" in roads
+        assert f"{labels['road.days']}: 40" in roads
+
+
+def test_every_compass_point_has_labels() -> None:
+    for language in ("ru", "en"):
+        assert all(LABELS[language][f"compass.{point.value}"] for point in Compass)
