@@ -11,8 +11,8 @@ if TYPE_CHECKING:
     from dnd_creator.bot.flow import Session, Stage
 
 __all__ = [
-    "Estimator", "Generator", "MarkerWishCanonCheck", "PassthroughReviewer",
-    "PriceQuote", "Renderer", "Reviewer", "SessionStore", "WishCanonCheck",
+    "Estimator", "Generator", "MarkerWishCanonCheck",
+    "PriceQuote", "Renderer", "SessionStore", "WishCanonCheck",
 ]
 
 
@@ -35,10 +35,6 @@ class WishCanonCheck(Protocol):
     async def check(self, wish: Wish, canon: tuple[Canon, ...]) -> Result[str | None, str]: ...
 
 
-class Reviewer(Protocol):
-    async def review(self, adventure: Adventure) -> Adventure: ...
-
-
 class SessionStore(Protocol):
     async def get(self, chat_key: str) -> Result["Session | None", str]: ...
 
@@ -54,8 +50,3 @@ class SessionStore(Protocol):
 class MarkerWishCanonCheck:
     async def check(self, wish: Wish, canon: tuple[Canon, ...]) -> Result[str | None, str]:
         return Ok(texts.STUB_CANON_CONFLICT if canon and texts.STUB_CANON_MARKER in wish.text else None)
-
-
-class PassthroughReviewer:
-    async def review(self, adventure: Adventure) -> Adventure:
-        return adventure

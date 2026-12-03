@@ -78,6 +78,7 @@ def test_open_failure_is_error(tmp_path: Path) -> None:
 @pytest.mark.parametrize("stage, purged", [
     (Stage.SURVEY, True), (Stage.REFINE, True), (Stage.QUOTE, True),
     (Stage.GENERATING, False), (Stage.READY, False), (Stage.DELIVERED, False),
+    (Stage.REVIEW, False), (Stage.CORRECTING, False), (Stage.RENDER_FAILED, False),
 ])
 def test_purge_by_stage_and_age(tmp_path: Path, stage: Stage, purged: bool) -> None:
     async def run() -> None:
@@ -166,14 +167,11 @@ def test_keys_in_stage_uses_stage_index(tmp_path: Path) -> None:
     asyncio.run(run())
 
 
-def test_purge_uses_expiring_index_covering_refine(tmp_path: Path) -> None:
+def test_fresh_store_has_plain_expiring_index_covering_refine(tmp_path: Path) -> None:
     path = tmp_path / "s.db"
-    with sqlite3.connect(path) as db:
-        db.execute("CREATE TABLE sessions (chat_key TEXT PRIMARY KEY, stage TEXT, state TEXT, updated_at REAL)")
-        db.execute("CREATE INDEX sessions_expiring ON sessions (updated_at) WHERE stage IN ('survey', 'quote')")
     _open(path, Clock()).close()
     db = sqlite3.connect(path)
     indexes = dict(db.execute("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL"))
     db.close()
-    assert "sessions_expiring" not in indexes
-    assert "'refine'" in indexes["sessions_expiring_v2"]
+    assert set(indexes) == {"sessions_expiring", "sessions_stage"}
+    assert "'refine'" in indexes["sessions_expiring"]

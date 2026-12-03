@@ -1,6 +1,7 @@
 import asyncio
 import functools
 import logging
+from collections.abc import Awaitable, Callable
 from typing import Protocol
 
 from aiogram import Router
@@ -14,7 +15,7 @@ from aiogram.types import (
     Update,
 )
 
-from dnd_creator.bot.flow import Document, Incoming, Outgoing, StartGeneration, Text, chat_ref
+from dnd_creator.bot.flow import Document, Incoming, Outgoing, StartCorrection, StartGeneration, Text, chat_ref
 from dnd_creator.domain.result import Err, Ok, Result
 
 log = logging.getLogger(__name__)
@@ -53,6 +54,8 @@ class FlowPort(Protocol):
 
     async def generate(self, chat_key: str) -> tuple[Outgoing, ...]: ...
 
+    async def correct(self, chat_key: str) -> tuple[Outgoing, ...]: ...
+
 
 class BotPort(Protocol):
     async def send_message(
@@ -77,7 +80,7 @@ class TelegramAdapter:
     def __init__(self, bot: BotPort, flow: FlowPort) -> None:
         self._bot = bot
         self._flow = flow
-        self._generations: set[asyncio.Task[None]] = set()
+        self._tasks: set[asyncio.Task[None]] = set()
 
     def router(self) -> Router:
         router = Router(name="dnd_creator")
@@ -108,30 +111,35 @@ class TelegramAdapter:
         if isinstance(sent, Err):
             log.error("reply to %s not sent: %s", chat_ref(chat_key), sent.error)
 
-    async def _generate(self, chat_key: str) -> None:
-        await self._reply(chat_key, await self._flow.generate(chat_key))
+    async def _background(self, chat_key: str, work: Callable[[str], Awaitable[tuple[Outgoing, ...]]]) -> None:
+        await self._reply(chat_key, await work(chat_key))
+
+    def _spawn(self, chat_key: str, work: Callable[[str], Awaitable[tuple[Outgoing, ...]]]) -> None:
+        task = asyncio.create_task(self._background(chat_key, work))
+        self._tasks.add(task)
+        task.add_done_callback(functools.partial(self._task_done, chat_key))
 
     async def drain(self, timeout: float) -> None:
-        if not self._generations:
+        if not self._tasks:
             return
-        _, stalled = await asyncio.wait(set(self._generations), timeout=timeout)
+        _, stalled = await asyncio.wait(set(self._tasks), timeout=timeout)
         for task in stalled:
             task.cancel()
         await asyncio.gather(*stalled, return_exceptions=True)
 
-    def _generation_done(self, chat_key: str, task: "asyncio.Task[None]") -> None:
-        self._generations.discard(task)
+    def _task_done(self, chat_key: str, task: "asyncio.Task[None]") -> None:
+        self._tasks.discard(task)
         if not task.cancelled() and (error := task.exception()) is not None:
-            log.error("generation task for %s crashed: %s", chat_ref(chat_key), type(error).__name__)
+            log.error("background task for %s crashed: %s", chat_ref(chat_key), type(error).__name__)
 
     async def send(self, chat_key: str, outgoing: tuple[Outgoing, ...]) -> Result[None, str]:
         failure: str | None = None
         for item in outgoing:
             match item:
                 case StartGeneration():
-                    task = asyncio.create_task(self._generate(item.chat_key))
-                    self._generations.add(task)
-                    task.add_done_callback(functools.partial(self._generation_done, item.chat_key))
+                    self._spawn(item.chat_key, self._flow.generate)
+                case StartCorrection():
+                    self._spawn(item.chat_key, self._flow.correct)
                 case Text() | Document() if failure is None:
                     sent = await self._deliver(chat_key, item)
                     if isinstance(sent, Err):

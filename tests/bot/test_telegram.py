@@ -348,6 +348,29 @@ def test_start_generation_sends_notice_then_runs_generation_in_background() -> N
     asyncio.run(go())
 
 
+def test_start_correction_runs_flow_correct_in_background_and_is_drained() -> None:
+    from dnd_creator.bot.flow import StartCorrection
+
+    async def go() -> None:
+        gate = asyncio.Event()
+        adapter, bot, flow = _adapter((Text("Исправляю…"), StartCorrection("42")))
+        corrected: list[str] = []
+
+        async def correct(chat_key: str) -> tuple[Outgoing, ...]:
+            corrected.append(chat_key)
+            await gate.wait()
+            return (Text("готово"),)
+
+        flow.correct = correct  # type: ignore[attr-defined]
+        await adapter.on_message(FakeMessage(FakeChat(42), "fix"), FakeUpdate(1))  # type: ignore[arg-type]
+        assert [s["text"] for _, s in bot.sent] == ["Исправляю…"]
+        gate.set()
+        await adapter.drain(5)
+        assert corrected == ["42"] and [s["text"] for _, s in bot.sent] == ["Исправляю…", "готово"]
+
+    asyncio.run(go())
+
+
 def test_failed_start_notice_still_runs_generation() -> None:
     from dnd_creator.bot.flow import StartGeneration
 

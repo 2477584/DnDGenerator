@@ -22,8 +22,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     state TEXT NOT NULL,
     updated_at REAL NOT NULL
 );
-DROP INDEX IF EXISTS sessions_expiring;
-CREATE INDEX IF NOT EXISTS sessions_expiring_v2 ON sessions (updated_at) WHERE {_EXPIRING};
+CREATE INDEX IF NOT EXISTS sessions_expiring ON sessions (updated_at) WHERE {_EXPIRING};
 CREATE INDEX IF NOT EXISTS sessions_stage ON sessions (stage, chat_key);
 """
 
