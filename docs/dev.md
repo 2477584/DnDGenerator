@@ -30,7 +30,7 @@ Run these commands on MW32. `<topic>` is the topic folder (`~/mw32-serh-dnd-crea
 
 ```
 TELEGRAM_BOT_TOKEN=<token>
-SESSION_RETENTION_DAYS=14
+SESSION_RETENTION_DAYS=90
 ```
 
 `chmod 600 <topic>/creds/.env.dnd-bot-dev`. The file stays in `creds/`. Never copy it into the
@@ -80,6 +80,10 @@ A `configuration error:` line means the env file is wrong. Fix it and repeat ste
 ```
 docker stop dnd-bot-dev || true; docker rm dnd-bot-dev || true; docker run -d --name dnd-bot-dev --memory 384m --cpus 0.5 --restart unless-stopped --stop-timeout 40 --log-opt max-size=10m --log-opt max-file=3 --env-file <topic>/creds/.env.dnd-bot-dev -v dnd-bot-dev-data:/data <prev-id>
 ```
+
+**Old images.** After a healthy deploy keep only the running image and the recorded rollback
+image; remove older `dnd-bot-dev:<commit>` tags with `docker rmi` so disk use does not grow
+with every deploy.
 
 ## E2E
 
