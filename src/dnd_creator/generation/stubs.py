@@ -37,12 +37,18 @@ def _mark(request: PartRequest) -> str:
     return (f" [regenerated: {ids}]" if ids else "") + (f" [canon: {canon}]" if canon else "")
 
 
-def _description(name: str, mark: str) -> Description:
+def _wish_text(request: PartRequest) -> str:
+    """The wishes for this place, dropped once a critic finding on it comes back as an instruction."""
+    corrected = any(isinstance(i, Finding) and i.target.part == request.slot.part_id for i in request.instructions)
+    return "" if corrected else "".join(f" {w.text}" for w in request.wishes if w.target == request.slot.part_id)
+
+
+def _description(name: str, mark: str, wish: str) -> Description:
     return Description(
         lyrical_players=ContentPiece(f"{name}: what the players see.{mark}"),
         lyrical_master=ContentPiece(f"{name}: the mood the master conveys.{mark}"),
         functional_players=ContentPiece(f"{name}: what the players can do.{mark}"),
-        functional_master=ContentPiece(f"{name}: what the master must know.{mark}"),
+        functional_master=ContentPiece(f"{name}: what the master must know.{mark}{wish}"),
     )
 
 
@@ -112,6 +118,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
     slot = request.slot
     pid = slot.part_id
     mark = _mark(request)
+    wish = _wish_text(request)
     match slot.part_type:
         case OrderType.WORLD_MAP:
             return Ok(WorldMap(
@@ -127,7 +134,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 name=f"Region {pid}",
                 map_position="center",
                 locations=slot.locations,
-                description=_description(pid, mark),
+                description=_description(pid, mark, wish),
             ))
         case OrderType.LOCATION | OrderType.SUB_LOCATION:
             sub = slot.part_type is OrderType.SUB_LOCATION
@@ -136,7 +143,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 name=f"Location {pid}",
                 kind=kind,
                 weight=weight,
-                description=_description(pid, mark),
+                description=_description(pid, mark, wish),
                 characteristics=(LocationCharacteristic("size", "small"),),
                 origin=Origin.GENERATED,
                 parent_location=slot.parent_location if sub else None,
@@ -151,7 +158,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 through=through,
                 main_line=True if through else None,
                 weight=weight,
-                description=_description(pid, mark),
+                description=_description(pid, mark, wish),
                 locations=slot.locations,
                 characters=(),
                 hooks=(f"Hook of {pid}.{mark}",),
@@ -168,7 +175,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 occupation="innkeeper",
                 behaviour=f"Behaviour of {pid}.{mark}",
                 quest_roles=(),
-                description=_description(pid, mark),
+                description=_description(pid, mark, wish),
             ))
         case OrderType.COMBAT:
             if slot.location is None:
@@ -182,7 +189,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 enemies=slot.enemies,
                 setup=f"Setup of {pid}.{mark}",
                 quest=None,
-                description=_description(pid, mark),
+                description=_description(pid, mark, wish),
             ))
         case OrderType.BESTIARY:
             return Ok(BestiaryEntry(
@@ -200,7 +207,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 properties=f"Properties of {pid}",
                 holder=slot.holder,
                 quest=None,
-                description=_description(pid, mark),
+                description=_description(pid, mark, wish),
             ))
         case OrderType.EVENT:
             if slot.location is None:
@@ -212,7 +219,7 @@ def _part(request: PartRequest, kind: LocationKind, weight: int) -> Result[Part,
                 happening=f"Happening of {pid}.{mark}",
                 affects=(),
                 trigger=f"Trigger of {pid}",
-                description=_description(pid, mark),
+                description=_description(pid, mark, wish),
             ))
 
 

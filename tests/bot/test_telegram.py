@@ -11,6 +11,7 @@ from aiogram.methods import SendDocument
 from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 
 from dnd_creator.bot import __main__ as entry
+from dnd_creator.bot.config import load_config
 from dnd_creator.bot.flow import Button, Document, Incoming, Outgoing, Text
 from dnd_creator.bot.telegram import TelegramAdapter, TokenRedactingFilter
 from dnd_creator.domain.result import Err, Ok, Result
@@ -203,20 +204,25 @@ def test_entry_store_failure_never_prints_token(
     assert SENTINEL not in captured.err + captured.out
 
 
-def test_stub_ports_wired() -> None:
-    from dnd_creator.domain.fixtures import base_adventure, base_spec
+def test_flow_wired_to_real_pipeline_estimator_and_renderer() -> None:
+    from dnd_creator.bot.adapters import HtmlRenderer, PipelineEstimator
+    from dnd_creator.generation import CriticGate, PipelineGenerator
 
-    match entry.StubEstimator().estimate(base_spec()):
-        case Ok(quote):
-            assert (quote.amount_text, quote.demo) == ("оценка недоступна: модели не подключены", True)
+    match load_config({"TELEGRAM_BOT_TOKEN": SENTINEL, "DND_DATA_DIR": "/data", "SESSION_RETENTION_DAYS": "1"}):
+        case Ok(config):
+            pass
         case other:
             raise AssertionError(other)
-    match entry.StubRenderer().render(base_adventure()):
-        case Ok(html):
-            assert html.startswith("<!doctype html>")
-        case other:
-            raise AssertionError(other)
-
+    flow = entry.build_flow(config, None)  # type: ignore[arg-type]
+    assert isinstance(flow._generator, PipelineGenerator)  # type: ignore[attr-defined]
+    assert flow._generator.policy is config.policy  # type: ignore[attr-defined]
+    gate = flow._generator.gate  # type: ignore[attr-defined]
+    assert isinstance(gate, CriticGate) and gate.policy is config.policy
+    assert gate.critic.marker == entry.CONTRADICTION_MARKER == "!противоречие"
+    estimator = flow._estimator  # type: ignore[attr-defined]
+    assert isinstance(estimator, PipelineEstimator) and estimator.demo
+    assert estimator.policy is config.policy and estimator.prices is config.prices
+    assert isinstance(flow._renderer, HtmlRenderer)  # type: ignore[attr-defined]
 
 
 def test_router_wiring_passes_update_id_through_dispatcher() -> None:
@@ -313,17 +319,6 @@ def test_filter_never_raises_and_drops_unformattable_content() -> None:
     assert TokenRedactingFilter(SENTINEL).filter(record) is True
     assert record.args is None and record.exc_info is None
     assert SENTINEL not in record.getMessage() and "%d items" in record.getMessage()
-
-
-def test_stub_amount_text_lives_in_texts() -> None:
-    from dnd_creator.bot import texts
-    from dnd_creator.domain.fixtures import base_spec
-
-    match entry.StubEstimator().estimate(base_spec()):
-        case Ok(quote):
-            assert quote.amount_text is texts.STUB_AMOUNT
-        case other:
-            raise AssertionError(other)
 
 
 def test_start_generation_sends_notice_then_runs_generation_in_background() -> None:
