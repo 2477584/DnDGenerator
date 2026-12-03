@@ -86,3 +86,10 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-03T07:19 UTC — card waves→review
 - 2026-12-03T07:21 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue-rev (844efd2 → b23dfdd)
 - 2026-12-03T07:26 UTC — card review→waves
+- 2026-12-03T07:27 UTC — rework-sprint-review merged→ready
+- 2026-12-03T07:27 UTC — rework-sprint-review ready→assigned
+- 2026-12-03T07:27 UTC — card redesign: 007: frozen_conflict consumes the attempt (work spent); refusal before work stays free — plan rework-sprint-review, f057f88
+- 2026-12-03T07:27 UTC — rework-sprint-review re-admitted
+- 2026-12-03T07:30 UTC — rework-sprint-review assigned→ready
+- 2026-12-03T07:30 UTC — rework-sprint-review ready→merged
+- 2026-12-03T07:31 UTC — card waves→review

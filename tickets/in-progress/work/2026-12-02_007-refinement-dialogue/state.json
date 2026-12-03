@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_007-refinement-dialogue.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:26:55Z",
+  "updated_at": "2026-12-03T07:31:58Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
@@ -93,8 +93,8 @@
         "tests/generation/test_pipeline.py"
       ],
       "test_exit": 0,
-      "evidence": "tmp/007/rework-sprint-review-tests.txt",
-      "integration_sha": "dc29889",
+      "evidence": "tmp/007/rework-sprint-review-r2-tests.txt",
+      "integration_sha": "78c7d57",
       "repo": "primary"
     }
   },
@@ -276,6 +276,56 @@
       "subject": "card",
       "from": "review",
       "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:27:13Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:27:17Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:27:28Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "redesign",
+      "by": "task-manager",
+      "reason": "007: frozen_conflict consumes the attempt (work spent); refusal before work stays free — plan rework-sprint-review, f057f88"
+    },
+    {
+      "at": "2026-12-03T07:27:29Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:30:57Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:30:57Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:31:58Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
       "by": "leo"
     }
   ],
