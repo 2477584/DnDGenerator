@@ -91,9 +91,18 @@ test account:
    `TelegramConflictError`.
 2. **New topic per run, clean session per scenario.** Every run gets a new topic in the machine's
    group for its evidence and messages. The bot keys sessions by chat, not by topic, so a new topic
-   does not reset bot state. Each scenario therefore starts in the test account's chat with the bot
-   with no open session: either the previous scenario ended with a delivered document, or `/cancel`
-   was sent.
+   does not reset bot state. A scenario therefore starts only when the previous one has reached a
+   point where a fresh start is possible:
+   - **After a delivered document**, `/start` begins a new survey straight away.
+   - **During the survey, refinement or quote**, send `/cancel`, then press «Да, удалить». The
+     session is deleted, and `/start` begins anew.
+   - **While the bot is generating, reviewing, correcting or holding a document to send**,
+     `/cancel` is refused with «Сейчас удалить нельзя…». Let the scenario run on until the
+     document is delivered.
+   - **After a render failure** («Не получилось собрать документ…»), `/cancel` is refused too, and
+     the bot does not retry on its own. Only pressing «Собрать документ ещё раз» renders again. Any
+     other message just repeats the failure notice with that button. A render failure in the base
+     set is a defect to record.
 3. **Scenario 2 settings.** Scenario 2 needs `DND_MASTER_ATTEMPTS=1`. Redeploy (step 3) with
    `-e DND_MASTER_ATTEMPTS=1` added to `docker run`, which overrides the env file, and leave the
    creds file untouched. Afterwards redeploy with the plain step 3.

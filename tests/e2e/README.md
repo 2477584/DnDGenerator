@@ -52,3 +52,5 @@ from scratch, and this holds across a container restart too, because the session
 volume.
 
 Pass: answers given earlier are kept and the survey continues from where it stopped.
+
+Cleanup: the survey is still open, so send `/cancel` and press «Да, удалить» before the next run.
