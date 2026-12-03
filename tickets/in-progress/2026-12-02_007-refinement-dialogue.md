@@ -78,3 +78,4 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-03T06:53 UTC — review-before-delivery assigned→ready
 - 2026-12-03T06:53 UTC — review-before-delivery ready→merged
 - 2026-12-03T06:55 UTC — card waves→review
+- 2026-12-03T06:58 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue-rev (2026-12-02-007-refinement-dialogue-rev)
