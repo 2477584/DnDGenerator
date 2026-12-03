@@ -3,7 +3,7 @@ id: "012"
 title: "telegram-user MCP not available to QA sessions on mw32 (blocks C6 live Telegram E2E)"
 title_ru: "Инструмент тестового Telegram-аккаунта недоступен сессиям тестирования на mw32"
 type: bug
-status: todo
+status: in-progress
 priority: P1
 complexity: simple
 danger: sensitive
@@ -71,3 +71,5 @@ P1: blocks C6 end-to-end testing.
 <!-- APPEND-ONLY. Newest entry at the BOTTOM. Never edit or delete past entries. -->
 - 2026-12-02T22:50 UTC — created in `backlog` (filed via /setup-report)
 - 2026-12-03T07:46 UTC — `backlog` → `todo`: leo-architect classified it as a compact action card (makes telegram-user MCP reachable from QA sessions on MW32; blocks live E2E of card 2026-12-03_013); started now in parallel with 013.
+- 2026-12-03T07:46 UTC — card classified:action by leo-architect: changes no product code; makes telegram-user MCP reachable from QA sessions on MW32 (devops config)
+- 2026-12-03T07:46 UTC — card todo→plan

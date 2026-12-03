@@ -1,0 +1,35 @@
+{
+  "v": 1,
+  "card": "2026-12-02_012-telegram-user-mcp-not-available-to-qa-sessions-on.md",
+  "state": "plan",
+  "prd_flow": false,
+  "updated_at": "2026-12-03T07:46:16Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "action",
+      "by": "leo-architect",
+      "reason": "changes no product code; makes telegram-user MCP reachable from QA sessions on MW32 (devops config)",
+      "nodes": [
+        "docs/prd/control-and-dialogue/channel.md"
+      ],
+      "at": "2026-12-03T07:46:16Z"
+    }
+  },
+  "task_manager": "tm-7",
+  "history": [
+    {
+      "at": "2026-12-03T07:46:16Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    }
+  ],
+  "show": {
+    "value": "no",
+    "at": "2026-12-03T07:46:16Z",
+    "reason": "architect: environment fix, nothing to preview"
+  }
+}
