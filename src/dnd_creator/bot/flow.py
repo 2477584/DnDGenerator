@@ -31,14 +31,18 @@ from dnd_creator.domain.model import (
     Combat,
     Event,
     Finding,
+    FindingAxis,
     Item,
     Location,
+    NodeMode,
+    PartId,
     Quest,
     Region,
     WorldMap,
     mark_unresolved,
 )
 from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.generation.pipeline import REFUSALS
 from dnd_creator.generation.planner import plan_parts
 from dnd_creator.generation.ports import PartSlot
 
@@ -54,10 +58,8 @@ EDIT_PREFIX = "edit:"
 FIX_PREFIX = "fix:"
 DELIVER_PREFIX = "deliver:"
 RENDER_PREFIX = "render:"
-REVIEW_LIMIT = 10
-PREFLIGHT_REFUSALS = frozenset(
-    {"targets", "policy", "no_attempts_left", "unknown_target", "frozen_target", "no_world_map"},
-)
+PAGE_PREFIX = "page:"
+REVIEW_PAGE = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,7 +146,7 @@ class Session:
     def parse(raw: str) -> Result["Session", str]:
         try:
             data: Any = json.loads(raw)
-        except json.JSONDecodeError as error:
+        except (ValueError, RecursionError) as error:
             return Err(f"session is not JSON: {error}")
         match data:
             case {
@@ -175,16 +177,49 @@ class Session:
                             pass
                 match SurveyState.from_data(survey_data), RefineState.from_data(refine_data):
                     case Ok(survey), Ok(refined):
-                        return Ok(Session(
+                        session = Session(
                             Stage(stage), survey, quote, quote_revision, html, doc_id, tuple(recent), confirming,
                             refined, adventure, review_id, correcting, attempts_after,
-                        ))
+                        )
+                        broken = _inconsistency(session)
+                        return Ok(session) if broken is None else Err(f"inconsistent session: {broken}")
                     case Err() as error, _:
                         return error
                     case _, Err() as error:
                         return error
             case _:
                 return Err("bad session shape")
+
+
+def _inconsistency(session: Session) -> str | None:
+    reviewing = session.stage in (Stage.REVIEW, Stage.CORRECTING, Stage.RENDER_FAILED)
+    if any(reviewing != (value is not None) for value in (session.adventure, session.review_id)):
+        return f"stage {session.stage} with adventure or review id present={not reviewing}"
+    if session.stage is Stage.GENERATING and session.quote is None:
+        return "generating without a quote"
+    ready = session.stage is Stage.READY
+    if any(ready != (value is not None) for value in (session.html, session.doc_id)):
+        return f"stage {session.stage} with document present={not ready}"
+    if session.stage is Stage.REVIEW:
+        assert session.adventure is not None
+        if not unresolved(session.adventure) or session.adventure.master_attempts_left <= 0:
+            return "review without findings or attempts left"
+    if session.stage is Stage.REFINE and session.refine.place is not None:
+        match plan_parts(build_spec(session.survey)):
+            case Ok(slots) if session.refine.place in {s.part_id for s in refine.places(slots)}:
+                pass
+            case _:
+                return f"refinement place {session.refine.place} is not a planned place"
+    if session.stage is not Stage.CORRECTING:
+        if session.correcting is not None or session.attempts_after is not None:
+            return f"correction claim outside correcting at stage {session.stage}"
+        return None
+    assert session.adventure is not None
+    if session.correcting is None or not 0 <= session.correcting < len(unresolved(session.adventure)):
+        return f"correcting finding {session.correcting} that is not listed"
+    if session.attempts_after != session.adventure.master_attempts_left - 1 or session.attempts_after < 0:
+        return f"attempts after correction {session.attempts_after} do not follow the adventure"
+    return None
 
 
 def _new_session() -> Session:
@@ -237,8 +272,8 @@ def unresolved(adventure: Adventure) -> tuple[Finding, ...]:
     return tuple(f for review in adventure.reviews for f in review.findings)
 
 
-def _part_name(adventure: Adventure, finding: Finding) -> str:
-    part = next((p for p in adventure.parts if p.id == finding.target.part), None)
+def _part_name(adventure: Adventure, part_id: PartId) -> str:
+    part = next((p for p in adventure.parts if p.id == part_id), None)
     match part:
         case Region() | Location() | BestiaryEntry() | Item() | Event():
             return part.name
@@ -251,21 +286,55 @@ def _part_name(adventure: Adventure, finding: Finding) -> str:
         case Combat():
             return texts.PART_COMBAT
         case None:
-            return str(finding.target.part)
+            return str(part_id)
 
 
-def _review_message(session: Session, prefix: str | None = None) -> Text:
+def _frozen_parts(adventure: Adventure) -> frozenset[PartId]:
+    return frozenset(n.node for n in adventure.spec.node_inputs if n.mode is NodeMode.FROZEN)
+
+
+def _pages(findings: int) -> int:
+    return max(1, -(-findings // REVIEW_PAGE))
+
+
+def _review_message(session: Session, prefix: str | None = None, page: int = 0) -> Text:
     adventure, review_id = session.adventure, session.review_id
     assert adventure is not None and review_id is not None
+    frozen = _frozen_parts(adventure)
+    first = page * REVIEW_PAGE
     every = unresolved(adventure)
-    findings = every[:REVIEW_LIMIT]
-    lines = [(_part_name(adventure, f), f.text) for f in findings]
-    body = texts.review(lines, len(every) - len(findings), adventure.master_attempts_left)
-    fixes = tuple(Button(texts.fix_label(i + 1), f"{FIX_PREFIX}{review_id}:{i}") for i in range(len(findings)))
+    shown = tuple(enumerate(every[first:first + REVIEW_PAGE], first))
+    lines = [
+        texts.review_line(
+            i + 1, f.axis is FindingAxis.CONSISTENCY, _part_name(adventure, f.target.part), f.text,
+            f.target.part in frozen,
+        )
+        for i, f in shown
+    ]
+    pages = _pages(len(every))
+    any_frozen = any(f.target.part in frozen for _, f in shown)
+    body = texts.review(lines, any_frozen, page + 1, pages, adventure.master_attempts_left)
+    fixes = tuple(
+        Button(texts.fix_label(i + 1), f"{FIX_PREFIX}{review_id}:{i}") for i, f in shown if f.target.part not in frozen
+    )
+    turns = tuple(
+        Button(label, f"{PAGE_PREFIX}{review_id}:{to}")
+        for label, to in ((texts.BTN_NEXT_PAGE, page + 1), (texts.BTN_PREV_PAGE, page - 1)) if 0 <= to < pages
+    )
     return Text(
         body if prefix is None else f"{prefix}\n{body}",
-        (*fixes, Button(texts.BTN_DELIVER_AS_IS, DELIVER_PREFIX + review_id)),
+        (*fixes, *turns, Button(texts.BTN_DELIVER_AS_IS, DELIVER_PREFIX + review_id)),
     )
+
+
+def _button_index(button: str | None, prefix: str, count: int) -> int | None:
+    if button is None or not button.startswith(prefix):
+        return None
+    number = button.removeprefix(prefix)
+    if not (number.isascii() and number.isdecimal()) or (len(number) > 1 and number.startswith("0")):
+        return None
+    index = int(number)
+    return index if index < count else None
 
 
 def _render_retry_message(session: Session, prefix: str | None = None) -> Text:
@@ -280,11 +349,11 @@ def _render_retry_message(session: Session, prefix: str | None = None) -> Text:
 def _fix_index(session: Session, incoming: Incoming) -> int | None:
     if session.stage is not Stage.REVIEW or session.adventure is None or incoming.button is None:
         return None
-    prefix = f"{FIX_PREFIX}{session.review_id}:"
-    if not incoming.button.startswith(prefix):
+    findings = unresolved(session.adventure)
+    index = _button_index(incoming.button, f"{FIX_PREFIX}{session.review_id}:", len(findings))
+    if index is None or findings[index].target.part in _frozen_parts(session.adventure):
         return None
-    shown = min(len(unresolved(session.adventure)), REVIEW_LIMIT)
-    return next((i for i in range(shown) if incoming.button == f"{prefix}{i}"), None)
+    return index
 
 
 def _new_review_id() -> str:
@@ -424,8 +493,14 @@ class Flow:
         self, session: Session, adventure: Adventure, error: GenerationError,
     ) -> tuple[Session, tuple[Outgoing, ...]]:
         log.error("correction failed: %s", error.code)
-        if error.code in PREFLIGHT_REFUSALS:
-            message = texts.CORRECTION_FROZEN if error.code == "frozen_target" else texts.CORRECTION_REFUSED
+        if error.code in REFUSALS:
+            match error:
+                case GenerationError(code="frozen_target"):
+                    message = texts.CORRECTION_FROZEN
+                case GenerationError(code="frozen_conflict", part=str() as frozen):
+                    message = texts.correction_frozen_conflict(_part_name(adventure, frozen))
+                case _:
+                    message = texts.CORRECTION_REFUSED
             return self._after_adventure(session, adventure, message)
         assert session.attempts_after is not None
         spent = replace(adventure, master_attempts_left=session.attempts_after)
@@ -647,6 +722,9 @@ class Flow:
         assert session.adventure is not None
         if incoming.button == DELIVER_PREFIX + str(session.review_id):
             return self._deliver(session, session.adventure)
+        turned = _button_index(incoming.button, f"{PAGE_PREFIX}{session.review_id}:", _pages(len(unresolved(session.adventure))))
+        if turned is not None:
+            return session, (_review_message(session, page=turned),)
         stale = texts.STALE_BUTTON if incoming.button is not None else None
         return session, (_review_message(session, stale),)
 

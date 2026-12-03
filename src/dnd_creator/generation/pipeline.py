@@ -50,6 +50,12 @@ from dnd_creator.generation.ports import (
 
 type Slots = dict[PartId, PartSlot]
 
+REFUSALS = frozenset({
+    "targets", "policy", "no_attempts_left", "unknown_target", "frozen_target", "no_world_map", "target_truth",
+    "frozen_conflict",
+})
+"""Codes of regenerate errors that leave the adventure as given and use no correction attempt."""
+
 
 def _plan(spec: AdventureSpec) -> Result[Slots, GenerationError]:
     match plan_parts(spec):
@@ -330,13 +336,15 @@ def _commit(adventure: Adventure, slot: PartSlot, checked: Checked) -> Adventure
     )
 
 
-def _inheriting(existing: Candidate, request: PartRequest) -> Result[Candidate, GenerationError]:
+def _inheriting(
+    existing: Candidate, nearest: tuple[tuple[LevelId, ResolvedTruth], ...]
+) -> Result[Candidate, GenerationError]:
     """A rechecked location without its own exception on kind or weight takes the newly inherited value."""
     part = existing.part
     if not isinstance(part, Location):
         return Ok(existing)
     excepted = {e.item_key for e in existing.exceptions}
-    inherited = {item.key: item.value for _, truth in request.nearest_truth for item in truth}
+    inherited = {item.key: item.value for _, truth in nearest for item in truth}
     try:
         kind = LocationKind(inherited["kind"]) if "kind" not in excepted and "kind" in inherited else part.kind
         weight = int(inherited["weight"]) if "weight" not in excepted and "weight" in inherited else part.weight
@@ -359,6 +367,35 @@ def _invalid(adventure: Adventure) -> GenerationError | None:
         return None
     first = violations[0]
     return GenerationError("invalid_adventure", first.part, "; ".join(f"{v.code}@{v.part}: {v.message}" for v in violations))
+
+
+def _frozen_conflict(adventure: Adventure, target: PartId, slots: Slots) -> GenerationError | None:
+    """A frozen part below the corrected target must keep its kind and weight: the master froze it as it is.
+    Unfrozen parts between them are projected with the kind and weight they will inherit, without any model call."""
+    dependents = _dependents(target, slots)
+    if all(slots[pid].mode is not NodeMode.FROZEN for pid in dependents):
+        return None
+    projected = adventure
+    for pid in dependents:
+        existing = _existing(projected, pid)
+        match _nearest_truth(projected, slots[pid], slots):
+            case Err(error):
+                return error
+            case Ok(nearest):
+                pass
+        match _inheriting(existing, nearest):
+            case Err(error):
+                return error
+            case Ok(candidate) if slots[pid].mode is not NodeMode.FROZEN and candidate.part != existing.part:
+                parts = tuple(candidate.part if p.id == pid else p for p in projected.parts)
+                projected = replace(projected, parts=parts)
+            case Ok(candidate) if slots[pid].mode is NodeMode.FROZEN and candidate.part != existing.part:
+                return GenerationError(
+                    "frozen_conflict", pid, f"the correction of {target} changes the inherited kind or weight of {pid}"
+                )
+            case Ok(_):
+                pass
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -406,18 +443,8 @@ class PipelineGenerator:
         return Ok(_commit(adventure, slot, checked))
 
     async def _produce(
-        self,
-        adventure: Adventure,
-        slot: PartSlot,
-        slots: Slots,
-        instructions: tuple[Finding | Wish, ...],
-        existing: Candidate | None,
+        self, adventure: Adventure, slot: PartSlot, request: PartRequest
     ) -> Result[Adventure, GenerationError]:
-        match self._request(adventure, slot, slots, instructions, existing):
-            case Err() as err:
-                return err
-            case Ok(request):
-                pass
         match await self.part_model.produce(request):
             case Err(error):
                 return Err(_model_error(slot.part_id, error))
@@ -432,7 +459,7 @@ class PipelineGenerator:
                 return err
             case Ok(request):
                 pass
-        match _inheriting(existing, request):
+        match _inheriting(existing, request.nearest_truth):
             case Err() as err:
                 return err
             case Ok(candidate):
@@ -483,7 +510,12 @@ class PipelineGenerator:
         for planned in slots.values():
             slot = _pending_slot(planned, adventure)
             view = {**slots, slot.part_id: slot, **_committed_slots(adventure)}
-            match await self._produce(adventure, slot, view, (), None):
+            match self._request(adventure, slot, view, (), None):
+                case Err() as err:
+                    return err
+                case Ok(request):
+                    pass
+            match await self._produce(adventure, slot, request):
                 case Err() as err:
                     return err
                 case Ok(adventure):
@@ -512,13 +544,19 @@ class PipelineGenerator:
         if _world(slots) is None:
             return Err(GenerationError("no_world_map", target, "the adventure has no world map"))
         before = {p.id: p for p in adventure.parts}
-        existing = _existing(adventure, target)
-        match await self._produce(adventure, slots[target], slots, instructions, existing):
+        match self._request(adventure, slots[target], slots, instructions, _existing(adventure, target)):
+            case Err(error):
+                return Err(replace(error, code="target_truth"))
+            case Ok(request):
+                pass
+        match await self._produce(adventure, slots[target], request):
             case Err() as err:
                 return err
             case Ok(current):
                 pass
         slots = _committed_slots(current)
+        if (error := _frozen_conflict(current, target, slots)) is not None:
+            return Err(error)
         dependents = tuple(pid for pid in _dependents(target, slots) if slots[pid].mode is not NodeMode.FROZEN)
         for pid in dependents:
             match await self._recheck(current, slots[pid], slots):

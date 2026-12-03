@@ -57,12 +57,14 @@ class SqliteSessionStore:
 
     async def get(self, chat_key: str) -> Result[Session | None, str]:
         try:
-            row = self._db.execute("SELECT state FROM sessions WHERE chat_key = ?", (chat_key,)).fetchone()
+            row = self._db.execute("SELECT stage, state FROM sessions WHERE chat_key = ?", (chat_key,)).fetchone()
         except sqlite3.Error as error:
             return Err(f"session read failed: {error}")
         if row is None:
             return Ok(None)
-        parsed = Session.parse(row[0])
+        parsed = Session.parse(row[1])
+        if isinstance(parsed, Ok) and parsed.value.stage != row[0]:
+            parsed = Err(f"row stage {row[0]!r} disagrees with stored state stage {parsed.value.stage.value!r}")
         if isinstance(parsed, Err):
             log.warning("unreadable session for %s: %s", chat_ref(chat_key), parsed.error)
         return parsed

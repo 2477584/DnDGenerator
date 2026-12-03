@@ -27,6 +27,8 @@ from dnd_creator.domain.model import (
     Finding,
     FindingAxis,
     MarkTarget,
+    NodeInput,
+    NodeMode,
     OrderType,
     PartId,
     PartOrder,
@@ -866,6 +868,7 @@ def test_refine_canon_conflict_keep_and_change() -> None:
         out = await h.send(text="Дракон на горе")
         text = last_text(out).text
         assert "в мире нет драконов" in text and "Дракон на горе" in text
+        assert "сильнее правил мира" in text
         out = await h.press(texts.BTN_CHANGE_WISH)
         assert "Вы написали: Дракон на горе" in last_text(out).text
         h.flow._canon_check.result = Ok(None)  # type: ignore[attr-defined]
@@ -1005,7 +1008,8 @@ def test_review_shows_findings_attempts_and_buttons() -> None:
         out = await to_review(h)
         message = last_text(out)
         assert "Город одновременно пуст и полон. #0" in message.text
-        assert "1. Lumen: Город" in message.text
+        assert "1. [противоречие] Lumen: Город" in message.text
+        assert "замечания" in message.text and "противоречия" not in message.text
         assert "Осталось попыток на поправку: 2" in message.text
         assert [b.label for b in message.buttons] == [FIX_LABEL, texts.BTN_DELIVER_AS_IS]
         session = run_sync_get(h)
@@ -1220,7 +1224,122 @@ def test_review_message_fits_telegram_limits() -> None:
         failed = await h.press(FIX_LABEL)
         assert texts.CORRECTION_FAILED in last_text(failed).text and len(last_text(failed).text) <= 4096
         assert all(len(b.data.encode()) <= 64 for b in message.buttons)
-        assert "И ещё противоречий без кнопки: 30" in message.text
-        assert message.buttons[-2].data.endswith(":9")
+        fixes = [b for b in message.buttons if b.label.startswith("Исправить")]
+        assert len(fixes) == 10 and fixes[-1].data.endswith(":9")
+        assert texts.BTN_NEXT_PAGE in buttons(out) and "Страница 1 из 4" in message.text
+
+    run(go())
+
+
+def test_world_rules_question_and_canon_warning_say_a_kept_wish_wins() -> None:
+    assert "не будет ему противоречить" not in texts.WORLD_RULES_QUESTION
+    assert "сильнее" in texts.WORLD_RULES_QUESTION
+    assert "сильнее правил мира" in texts.canon_warning("Регион 1", "Драконы", "без драконов")
+
+
+def test_review_pages_reach_every_finding_with_absolute_numbers() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=3, findings=12)
+        h = make(FakeGenerator(produced=produced, corrections=[Ok(resolved(produced))]))
+        first = await to_review(h)
+        assert texts.fix_label(10) in buttons(first) and texts.fix_label(11) not in buttons(first)
+        assert texts.BTN_PREV_PAGE not in buttons(first)
+        second = await h.press(texts.BTN_NEXT_PAGE)
+        page = last_text(second)
+        assert "11. [противоречие]" in page.text and "12. [противоречие]" in page.text and "\n1. [" not in page.text
+        assert [b.label for b in page.buttons] == [
+            texts.fix_label(11), texts.fix_label(12), texts.BTN_PREV_PAGE, texts.BTN_DELIVER_AS_IS,
+        ]
+        assert all(len(b.data.encode()) <= 64 for b in page.buttons)
+        back = await h.press(texts.BTN_PREV_PAGE)
+        assert texts.fix_label(1) in buttons(back)
+        await h.send(button=buttons(second)[texts.fix_label(12)])
+        [(_, _, instructions)] = h.generator.regenerated
+        assert instructions == (produced.reviews[0].findings[11],)
+
+    run(go())
+
+
+def test_old_review_page_button_is_stale() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=3, findings=12)
+        h = make(FakeGenerator(produced=produced, corrections=[Err(GenerationError("model", None, "down"))]))
+        first = await to_review(h)
+        await h.press(FIX_LABEL)
+        out = await h.send(button=buttons(first)[texts.BTN_NEXT_PAGE])
+        assert texts.STALE_BUTTON in last_text(out).text
+
+    run(go())
+
+
+def frozen_findings(attempts: int = 2) -> Adventure:
+    produced = with_findings(attempts=attempts)
+    frozen = (NodeInput(produced.reviews[0].part, NodeMode.FROZEN, None, None),)
+    return replace(produced, spec=replace(produced.spec, node_inputs=frozen))
+
+
+def test_findings_on_frozen_parts_are_listed_without_fix_button() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=frozen_findings()))
+        out = await to_review(h)
+        message = last_text(out)
+        assert "Город одновременно пуст и полон. #0" in message.text and texts.FROZEN_FINDING in message.text
+        assert [b.label for b in message.buttons] == [texts.BTN_DELIVER_AS_IS]
+        forged = await h.send(button=f"fix:{run_sync_get(h).review_id}:0")
+        assert texts.STALE_BUTTON in last_text(forged).text
+        assert h.generator.regenerated == [] and run_sync_get(h).stage is Stage.REVIEW
+
+    run(go())
+
+
+def test_frozen_conflict_names_the_frozen_place_and_consumes_no_attempt() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=2)
+        tavern = next(p for p in produced.parts if p.id == PartId("loc-town-tavern"))
+        refusal = Err(GenerationError("frozen_conflict", tavern.id, "weight 1 -> 3"))
+        h = make(FakeGenerator(produced=produced, corrections=[refusal]))
+        await to_review(h)
+        out = await h.press(FIX_LABEL)
+        text = last_text(out).text
+        assert texts.correction_frozen_conflict(tavern.name) in text  # type: ignore[attr-defined]
+        assert "Осталось попыток на поправку: 2" in text
+        session = run_sync_get(h)
+        assert session.stage is Stage.REVIEW and session.adventure == produced
+
+    run(go())
+
+
+def test_every_pipeline_refusal_consumes_no_attempt() -> None:
+    from dnd_creator.generation.pipeline import REFUSALS
+
+    async def go(code: str) -> None:
+        produced = with_findings(attempts=2)
+        h = make(FakeGenerator(produced=produced, corrections=[Err(GenerationError(code, None, "refused"))]))
+        await to_review(h)
+        out = await h.press(FIX_LABEL)
+        assert "Осталось попыток на поправку: 2" in last_text(out).text
+        assert run_sync_get(h).adventure == produced
+
+    for code in REFUSALS:
+        run(go(code))
+
+
+def test_frozen_review_page_with_refusal_prefix_fits_telegram_limit() -> None:
+    async def go() -> None:
+        long_name = replace(base_adventure(), parts=tuple(
+            replace(p, name="Н" * 5000) if p.id == quality_finding_adventure().reviews[0].part else p
+            for p in base_adventure().parts
+        ))
+        produced = replace(with_findings(attempts=3, findings=11, text="Ж" * 5000), parts=long_name.parts)
+        frozen = (NodeInput(produced.reviews[0].part, NodeMode.FROZEN, None, None),)
+        produced = replace(produced, spec=replace(produced.spec, node_inputs=frozen))
+        refusal = Err(GenerationError("frozen_conflict", produced.reviews[0].part, "x"))
+        h = make(FakeGenerator(produced=produced, corrections=[refusal]))
+        out = await to_review(h)
+        assert len(last_text(out).text) <= 4096 and texts.FROZEN_FINDINGS_NOTE in last_text(out).text
+        session = run_sync_get(h)
+        failed = h.flow._correction_failed(session, produced, refusal.error)[1]  # type: ignore[attr-defined]
+        assert texts.correction_frozen_conflict("Н" * 5000) in last_text(failed).text
+        assert len(last_text(failed).text) <= 4096
 
     run(go())

@@ -134,3 +134,8 @@ def test_unknown_missing_or_ill_typed_fields_are_err(edit: Callable[[dict], None
 def test_invalid_json_is_err() -> None:
     assert isinstance(adventure_from_json("{"), Err)
     assert isinstance(adventure_from_json("[]"), Err)
+
+
+def test_deep_or_oversized_json_is_err_not_exception() -> None:
+    assert isinstance(adventure_from_json("[" * 100_000), Err)
+    assert isinstance(adventure_from_json('{"id": 1' + "0" * 5000 + "}"), Err)

@@ -120,3 +120,19 @@ def test_marker_stub_is_deterministic() -> None:
     wish = Wish("w", PartId("world_map-1"), "Магия !канон")
     assert isinstance(asyncio.run(check.check(wish, canon)).value, str)  # type: ignore[union-attr]
     assert asyncio.run(check.check(Wish("w", None, "Горы"), canon)) == Ok(None)
+
+
+def test_state_with_phase_fields_out_of_step_is_err() -> None:
+    held = refine.hold_conflict(refine.choose(RefineState(), PartId("world_map-1"), ALL), "y", "z")
+    data = held.to_data()
+    for broken in (
+        {**data, "conflict": None},
+        {**data, "place": None},
+        {**data, "phase": "wish"},
+        {**data, "phase": "depth"},
+        {**RefineState().to_data(), "phase": "wish"},
+        {**data, "stopped": True},
+        {**data, "place": "region-9"},
+        {**data, "answers": [None]},
+    ):
+        assert not isinstance(RefineState.from_data(broken), Ok), broken
