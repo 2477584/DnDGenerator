@@ -3,7 +3,7 @@ id: "013"
 title: "Build and launch the dev bot on MW32: real ports, limited container, live end-to-end check"
 title_ru: "Сборка и запуск dev-бота на MW32: реальные порты, контейнер с лимитами, живая сквозная проверка"
 type: feature
-status: todo
+status: in-progress
 priority: P1
 complexity: complex
 danger: sensitive
@@ -56,3 +56,5 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 ## Activity Log
 <!-- APPEND-ONLY. Newest entry at the BOTTOM. Never edit or delete past entries. -->
 - 2026-12-03T06:32 UTC — created in `todo` (filed via /setup-report)
+- 2026-12-03T07:42 UTC — card classified:edit by leo-architect: changes code; deploy steps are devops work inside the card
+- 2026-12-03T07:42 UTC — card todo→plan

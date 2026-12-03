@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
+  "state": "plan",
+  "prd_flow": false,
+  "updated_at": "2026-12-03T07:42:36Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "changes code; deploy steps are devops work inside the card",
+      "nodes": [
+        "docs/prd/control-and-dialogue/channel.md",
+        "docs/prd/boundaries/costs.md",
+        "docs/prd/coherence-laws/critic.md"
+      ],
+      "at": "2026-12-03T07:42:36Z"
+    }
+  },
+  "task_manager": "tm-6",
+  "history": [
+    {
+      "at": "2026-12-03T07:42:36Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    }
+  ]
+}
