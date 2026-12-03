@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-03_015-world-map-skeleton-by-program-content-by-model.md",
-  "state": "waves",
+  "state": "review",
   "prd_flow": true,
-  "updated_at": "2026-12-03T13:35:52Z",
+  "updated_at": "2026-12-03T13:40:12Z",
   "subagents": 0,
   "wps": {
     "skeleton-domain": {
@@ -196,6 +196,13 @@
       "from": "ready",
       "to": "merged",
       "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T13:40:12Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
     }
   ],
   "task_manager": "tm-7",
