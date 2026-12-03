@@ -3,8 +3,8 @@
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
   "state": "review",
   "prd_flow": false,
-  "updated_at": "2026-12-03T08:01:47Z",
-  "subagents": 1,
+  "updated_at": "2026-12-03T08:04:49Z",
+  "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
       "state": "merged",
