@@ -181,6 +181,15 @@ def test_stub_copies_the_place_wish_into_the_master_piece_until_a_finding_on_it_
     assert "!противоречие" not in "".join(_texts(fixed.part))
 
 
+@pytest.mark.parametrize("part_type", list(OrderType))
+def test_stub_echoes_its_own_wish_once_for_every_part_type(part_type: OrderType) -> None:
+    own = Wish("w-own", PartId(f"new-{part_type}"), "Ледяной Тракт")
+    other = Wish("w-other", PartId("loc-a"), "Чужой туман")
+    texts = _texts(_produce(dataclasses.replace(_request(part_type), wishes=(own, other))).part)
+    assert "".join(texts).count(own.text) == 1
+    assert other.text not in "".join(texts)
+
+
 def test_stub_reflects_canon_deterministically() -> None:
     canon = (Canon("c-1", None, "Magic is rare."), Canon("c-2", LOC_A, "Mages rule."))
     request = dataclasses.replace(_request(OrderType.LOCATION), canon=canon)

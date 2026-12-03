@@ -69,3 +69,23 @@ def test_survey_to_delivery_through_the_real_pipeline() -> None:
         assert f"{fixed} contains {MARKER}" not in html
 
     run(go())
+
+
+def test_world_map_wish_reaches_the_world_map_in_the_delivered_document() -> None:
+    wish = "В центре мира — Ледяной Тракт, единственная дорога через перевал."
+
+    async def go() -> None:
+        h = real_harness()
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        await h.send(text=wish)
+        await h.press(texts.BTN_DEPTH_NOTHING)
+        quote = await h.press(texts.BTN_NO_WISH)
+        out = await h.send(button=buttons(quote)[texts.BTN_GO])
+        document = out[-1]
+        assert isinstance(document, Document)
+        [world_map] = [a for a in document.html.split("<article ") if a.startswith(f'id="{anchor("world_map-1")}"')]
+        assert wish in world_map
+        assert document.html.count(wish) == 1
+
+    run(go())
