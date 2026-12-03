@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_007-refinement-dialogue.md",
-  "state": "review",
+  "state": "qa",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:31:58Z",
+  "updated_at": "2026-12-03T07:36:22Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -22,7 +22,7 @@
       "repo": "primary"
     },
     "adventure-codec": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/codec.py",
@@ -34,7 +34,7 @@
       "repo": "primary"
     },
     "refine-dialogue": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/refine.py",
@@ -53,7 +53,7 @@
       "repo": "primary"
     },
     "review-before-delivery": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/__main__.py",
@@ -74,7 +74,7 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "merged",
+      "state": "reviewed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/flow.py",
@@ -326,6 +326,48 @@
       "subject": "card",
       "from": "waves",
       "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:36:13Z",
+      "subject": "frozen-and-marks",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:36:13Z",
+      "subject": "adventure-codec",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:36:13Z",
+      "subject": "refine-dialogue",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:36:14Z",
+      "subject": "review-before-delivery",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:36:14Z",
+      "subject": "rework-sprint-review",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:36:22Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
       "by": "leo"
     }
   ],

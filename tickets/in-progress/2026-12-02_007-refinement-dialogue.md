@@ -94,3 +94,9 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-03T07:30 UTC — rework-sprint-review ready→merged
 - 2026-12-03T07:31 UTC — card waves→review
 - 2026-12-03T07:34 UTC — copy moved: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue-rev (b23dfdd → eee03c4)
+- 2026-12-03T07:36 UTC — frozen-and-marks merged→reviewed
+- 2026-12-03T07:36 UTC — adventure-codec merged→reviewed
+- 2026-12-03T07:36 UTC — refine-dialogue merged→reviewed
+- 2026-12-03T07:36 UTC — review-before-delivery merged→reviewed
+- 2026-12-03T07:36 UTC — rework-sprint-review merged→reviewed
+- 2026-12-03T07:36 UTC — card review→qa
