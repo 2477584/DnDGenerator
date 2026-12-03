@@ -74,3 +74,6 @@ P1: blocks C6 end-to-end testing.
 - 2026-12-03T07:46 UTC — card classified:action by leo-architect: changes no product code; makes telegram-user MCP reachable from QA sessions on MW32 (devops config)
 - 2026-12-03T07:46 UTC — card todo→plan
 - 2026-12-03T07:47 UTC — card plan→waves
+- 2026-12-03T07:47 UTC — telegram-user-reachable planned→assigned
+- 2026-12-03T07:51 UTC — telegram-user-reachable assigned→ready
+- 2026-12-03T07:51 UTC — telegram-user-reachable ready→merged

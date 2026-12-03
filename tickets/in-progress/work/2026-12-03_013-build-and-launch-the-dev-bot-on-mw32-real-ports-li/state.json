@@ -3,7 +3,7 @@
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:46:02Z",
+  "updated_at": "2026-12-03T07:50:48Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
@@ -21,14 +21,19 @@
       ]
     },
     "run-procedures": {
-      "state": "assigned",
-      "admitted": true,
+      "state": "merged",
+      "admitted": false,
       "files": [
         "docs/dev.md",
         "tests/e2e/README.md",
         "Dockerfile",
         ".dockerignore"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/2026-12-03_013/run-procedures-evidence.log",
+      "sha": "d56f2dbd58a861e6f7acf73e63ad15d9e1bb7e43",
+      "integration_sha": "d56f2dbd58a861e6f7acf73e63ad15d9e1bb7e43",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -72,6 +77,55 @@
       "subject": "run-procedures",
       "from": "planned",
       "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:23Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:32Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:57Z",
+      "subject": "run-procedures",
+      "from": "merged",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:49:57Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:50:41Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:50:48Z",
+      "subject": "run-procedures",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:50:48Z",
+      "subject": "run-procedures",
+      "from": "ready",
+      "to": "merged",
       "by": "task-manager"
     }
   ],
