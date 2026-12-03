@@ -3,7 +3,7 @@
   "card": "2026-12-02_007-refinement-dialogue.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:03:55Z",
+  "updated_at": "2026-12-03T07:26:55Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
@@ -74,7 +74,7 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/flow.py",
@@ -82,14 +82,20 @@
         "src/dnd_creator/bot/sessions.py",
         "src/dnd_creator/bot/survey.py",
         "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/domain/__init__.py",
         "src/dnd_creator/domain/codec.py",
+        "src/dnd_creator/domain/generator.py",
         "src/dnd_creator/generation/pipeline.py",
         "tests/bot/test_flow.py",
         "tests/bot/test_refine.py",
         "tests/bot/test_sessions.py",
         "tests/domain/test_codec.py",
         "tests/generation/test_pipeline.py"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/007/rework-sprint-review-tests.txt",
+      "integration_sha": "dc29889",
+      "repo": "primary"
     }
   },
   "prd": {
@@ -232,6 +238,41 @@
     },
     {
       "at": "2026-12-03T07:03:55Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:04:08Z",
+      "subject": "rework-sprint-review",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:14:25Z",
+      "subject": "rework-sprint-review",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:14:26Z",
+      "subject": "rework-sprint-review",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:19:37Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:26:55Z",
       "subject": "card",
       "from": "review",
       "to": "waves",
