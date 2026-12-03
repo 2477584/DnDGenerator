@@ -21,11 +21,13 @@ from dnd_creator.domain.model import (
     Quest,
     Region,
     Register,
+    Road,
     Slot,
     WorldMap,
 )
 from dnd_creator.domain.result import Err, Ok, Result
-from dnd_creator.domain.truth import TruthCluster, TruthException, TruthItem
+from dnd_creator.domain.skeleton import RoadGeometry, Topology, canonical, effective_topology
+from dnd_creator.domain.truth import TruthCluster, TruthException, TruthItem, committed_locations
 from dnd_creator.domain.validate import Violation, top_location_parents, validate
 from dnd_creator.render.labels import Labels, labels_for
 
@@ -94,7 +96,13 @@ def render_html(adventure: Adventure) -> Result[str, RenderError]:
         return Err(
             RenderError(RenderErrorCode.UNSUPPORTED_LANGUAGE, f"no labels for language {adventure.spec.language!r}")
         )
-    return Ok(_Renderer(adventure, labels).document())
+    worlds = [part.id for part in adventure.parts if isinstance(part, WorldMap)]
+    world_exceptions = [exception for exception in adventure.exceptions if exception.level in worlds]
+    match effective_topology(adventure.skeleton, world_exceptions, committed_locations(adventure)):
+        case Err(error=errors):
+            return Err(RenderError(RenderErrorCode.INVALID_ADVENTURE, "; ".join(errors)))
+        case Ok(value=topology):
+            return Ok(_Renderer(adventure, labels, topology).document())
 
 
 def _e(text: str) -> str:
@@ -102,9 +110,10 @@ def _e(text: str) -> str:
 
 
 class _Renderer:
-    def __init__(self, adventure: Adventure, labels: Labels) -> None:
+    def __init__(self, adventure: Adventure, labels: Labels, topology: Topology) -> None:
         self.adventure = adventure
         self.labels = labels
+        self.topology = topology
         self.parts: dict[str, Part] = {part.id: part for part in adventure.parts}
         self.clusters: dict[str, TruthCluster] = {cluster.level: cluster for cluster in adventure.truth}
         self.exceptions: dict[str, list[TruthException]] = {}
@@ -217,7 +226,7 @@ class _Renderer:
                 return [
                     ("layout", _e(part.layout)),
                     ("places", self._links(part.places)),
-                    ("roads", self._list(f"{self._link(road.start)} — {self._link(road.end)}: {_e(road.text)}" for road in part.roads)),
+                    ("roads", self._list(self._road(road) for road in part.roads)),
                     ("geography", _e(part.geography)),
                 ]
             case Region():
@@ -287,6 +296,20 @@ class _Renderer:
                     ("affects", self._links(part.affects)),
                     ("trigger", _e(part.trigger)),
                 ]
+
+    def _road(self, road: Road) -> str:
+        origin, destination = canonical(road.start, road.end)
+        geometry = self.topology.roads[(origin, destination)]
+        return (
+            f"{self._link(origin)} → {self._link(destination)}: {_e(road.text)} "
+            f"({self._road_geometry(geometry)})"
+        )
+
+    def _road_geometry(self, road: RoadGeometry) -> str:
+        return (
+            f'{self._label("road.direction")}: {self._label(f"compass.{road.direction.value}")}; '
+            f'{self._label("road.days")}: {road.days}'
+        )
 
     def _value(self, key: str) -> str:
         return self._label(f"value.{key}")

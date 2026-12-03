@@ -4,6 +4,7 @@ from dataclasses import replace
 import pytest
 
 from dnd_creator import domain
+from dnd_creator.domain.fixtures import fixture_skeleton
 from dnd_creator.domain import (
     Adventure,
     Canon,
@@ -28,6 +29,9 @@ from dnd_creator.domain import (
     PartOrder,
     Quest,
     Region,
+    Road,
+    SkeletonRoad,
+    LocationPoint,
     TruthCluster,
     TruthException,
     TruthItem,
@@ -324,7 +328,7 @@ CASES: dict[str, tuple[Callable[[], Adventure], set[str]]] = {
     ),
     "location in two regions": (
         lambda: _with_region(_region(id=PartId("region-2"), locations=(RUINS,))),
-        {"location_in_many_regions"},
+        {"location_in_many_regions", "skeleton_invalid"},
     ),
     "master-declared exception marked canon conflict": (
         lambda: _add_exception(_exception(TAVERN, "rule", "gnome elders", ExceptionSource.MASTER_DECLARED, True)),
@@ -405,7 +409,91 @@ def test_quest_fact_equal_to_location_truth_is_valid() -> None:
 
 def test_empty_region_and_key_character_without_location_are_valid() -> None:
     adventure = _edit(_with_region(_region(id=PartId("region-empty"), locations=())), CHARACTER, location=None)
-    assert validate(adventure) == ()
+    skeleton = fixture_skeleton("adv-base", {REGION: (TOWN, RUINS), PartId("region-empty"): ()})
+    assert validate(replace(adventure, skeleton=skeleton)) == ()
+
+
+def _world_map(**changes: object) -> Adventure:
+    return _edit_base(WORLD, **changes)
+
+
+def _skeleton(**changes: object) -> Adventure:
+    return replace(_base(), skeleton=replace(_base().skeleton, **changes))
+
+
+MAP_CASES: dict[str, tuple[Callable[[], Adventure], set[str]]] = {
+    "skeleton road removed (disconnected)": (lambda: _skeleton(roads=()), {"skeleton_invalid", "roads_mismatch"}),
+    "skeleton road not canonical": (
+        lambda: _skeleton(roads=(SkeletonRoad(TOWN, RUINS),)),
+        {"skeleton_invalid", "roads_mismatch"},
+    ),
+    "skeleton point of an unknown location": (
+        lambda: _skeleton(points=(*_base().skeleton.points, LocationPoint(PartId("ghost"), 9, 9))),
+        {"skeleton_invalid"},
+    ),
+    "skeleton points coincide": (
+        lambda: _skeleton(points=tuple(replace(p, x=0, y=0) for p in _base().skeleton.points)),
+        {"skeleton_invalid"},
+    ),
+    "skeleton missing a region cell": (lambda: _skeleton(cells=()), {"skeleton_invalid"}),
+    "malformed map exception": (
+        lambda: _add_exception(_exception(WORLD, "map.road.loc-ruins~loc-town", "far", ExceptionSource.WISH)),
+        {"map_topology_invalid"},
+    ),
+    "map exception below the world map": (
+        lambda: _add_exception(_exception(TOWN, "map.cell.region-vale", "1,1", ExceptionSource.MASTER_DECLARED)),
+        {"map_exception_invalid"},
+    ),
+    "added road to a non-location": (
+        lambda: _add_exception(_exception(WORLD, "map.road.loc-town~quest-star-cult", "dir=N;days=1", ExceptionSource.WISH)),
+        {"map_topology_invalid"},
+    ),
+    "map key in quest own facts": (
+        lambda: _edit_base(QUEST, own_facts=(TruthItem("map.road.loc-ruins~loc-town", "none"),)),
+        {"map_key_in_own_facts", "quest_contradicts_location"},
+    ),
+    "skeleton block side zero": (lambda: _skeleton(block_side=0), {"map_topology_invalid"}),
+    "skeleton points removed, roads kept": (lambda: _skeleton(points=()), {"skeleton_invalid", "map_topology_invalid"}),
+    "map key in a truth cluster": (
+        lambda: _cluster(_base(), WORLD, items=(TruthItem("magic", "common"), TruthItem("map.legend", "forged"))),
+        {"map_key_in_own_facts"},
+    ),
+    "world map road not on the skeleton": (lambda: _world_map(roads=()), {"roads_mismatch"}),
+}
+
+
+@pytest.mark.parametrize("name", MAP_CASES)
+def test_map_rule_reports_its_violation(name: str) -> None:
+    build, codes = MAP_CASES[name]
+    assert _codes(build()) == codes
+
+
+@pytest.mark.parametrize("source", list(ExceptionSource))
+def test_deliberate_map_deviations_are_valid(source: ExceptionSource) -> None:
+    removed = _add_exception(_exception(WORLD, "map.road.loc-ruins~loc-town", "none", source))
+    assert validate(_edit(removed, WORLD, roads=())) == ()
+    changed = _add_exception(_exception(WORLD, "map.road.loc-ruins~loc-town", "dir=N;days=40", source))
+    assert validate(changed) == ()
+    moved = _add_exception(_exception(WORLD, "map.cell.region-vale", "7,-3", source))
+    assert validate(moved) == ()
+    with_tavern = _add_exception(_exception(WORLD, "map.road.loc-town~loc-town-tavern", "dir=E;days=1", source))
+    tavern_road = Road(TOWN, TAVERN, "Up the stairs")
+    world = next(part for part in _base().parts if part.id == WORLD)
+    assert validate(_edit(with_tavern, WORLD, roads=(*world.roads, tavern_road))) == ()  # type: ignore[union-attr]
+
+
+def test_connected_sub_location_point_is_a_skeleton_violation() -> None:
+    skeleton = _base().skeleton
+    tavern = replace(
+        skeleton,
+        points=(*skeleton.points, LocationPoint(TAVERN, 9, 9)),
+        roads=(*skeleton.roads, SkeletonRoad(TOWN, TAVERN)),
+    )
+    world = next(part for part in _base().parts if part.id == WORLD)
+    adventure = _edit(replace(_base(), skeleton=tavern), WORLD, roads=(*world.roads, Road(TOWN, TAVERN, "Up")))  # type: ignore[union-attr]
+    violations = validate(adventure)
+    assert {v.code for v in violations} == {domain.ViolationCode.SKELETON_INVALID}
+    assert f"point of {TAVERN!r}, which is not a top-level location" in [v.message for v in violations]
 
 
 def test_duplicate_mark_names_the_finding() -> None:

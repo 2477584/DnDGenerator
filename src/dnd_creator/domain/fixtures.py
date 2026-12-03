@@ -35,6 +35,8 @@ from dnd_creator.domain.model import (
     WorldMap,
     Wish,
 )
+from dnd_creator.domain.result import Ok
+from dnd_creator.domain.skeleton import MapSkeleton, build_skeleton, skeleton_seed
 from dnd_creator.domain.truth import (
     ExceptionSource,
     LevelId,
@@ -61,6 +63,12 @@ def _two_sided(players: str, master: str) -> Description:
         lyrical_players=ContentPiece(players),
         functional_master=ContentPiece(master),
     )
+
+
+def fixture_skeleton(adventure_id: str, locations_by_region: dict[PartId, tuple[PartId, ...]]) -> MapSkeleton:
+    built = build_skeleton(skeleton_seed(adventure_id), locations_by_region)
+    assert isinstance(built, Ok), built
+    return built.value
 
 
 def base_spec() -> AdventureSpec:
@@ -227,6 +235,7 @@ def base_adventure() -> Adventure:
         marks=(),
         master_attempts_left=3,
         images=tuple(ImageSlot(part, None) for part in (TOWN, RUINS, TAVERN, CHARACTER)),
+        skeleton=fixture_skeleton("adv-base", {REGION: (TOWN, RUINS)}),
     )
 
 

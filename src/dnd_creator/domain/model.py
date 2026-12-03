@@ -2,6 +2,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import NewType
 
+from dnd_creator.domain.skeleton import MapSkeleton
 from dnd_creator.domain.truth import TruthCluster, TruthException, TruthItem
 
 PartId = NewType("PartId", str)
@@ -301,6 +302,7 @@ class Adventure:
     marks: tuple[DocumentMark, ...]
     master_attempts_left: int
     images: tuple[ImageSlot, ...]
+    skeleton: MapSkeleton
 
 
 def mark_unresolved(adventure: Adventure) -> Adventure:

@@ -125,6 +125,10 @@ def _edited(edit: Callable[[dict], None]) -> str:
         lambda d: d.update(master_attempts_left=True),
         lambda d: d["parts"][2].update(kind="castle"),
         lambda d: d.update(parts={}),
+        lambda d: d.pop("skeleton"),
+        lambda d: d["skeleton"].pop("block_side"),
+        lambda d: d["skeleton"]["cells"][0].update(x="0"),
+        lambda d: d["skeleton"]["roads"].append({"a": "x"}),
     ],
 )
 def test_unknown_missing_or_ill_typed_fields_are_err(edit: Callable[[dict], None]) -> None:

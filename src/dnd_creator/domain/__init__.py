@@ -51,6 +51,20 @@ from dnd_creator.domain.model import (
     mark_unresolved,
 )
 from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.domain.skeleton import (
+    Compass,
+    LocationPoint,
+    MapSkeleton,
+    RegionCell,
+    RoadGeometry,
+    SkeletonRoad,
+    Topology,
+    baseline_topology,
+    build_skeleton,
+    effective_topology,
+    skeleton_seed,
+    topology_facts,
+)
 from dnd_creator.domain.truth import (
     CascadeError,
     CascadeErrorCode,
@@ -70,7 +84,9 @@ from dnd_creator.domain.validate import Violation, ViolationCode, top_location_p
 
 __all__ = [
     "Adventure", "AdventureId", "AdventureSpec", "Audience", "BestiaryEntry", "Canon", "CascadeError",
-    "CascadeErrorCode", "Character", "CharacterScope", "Combat", "ContentPiece", "CriticReview",
+    "CascadeErrorCode", "Character", "Compass", "LocationPoint", "MapSkeleton", "RegionCell", "RoadGeometry",
+    "SkeletonRoad", "Topology", "baseline_topology", "build_skeleton", "effective_topology", "skeleton_seed",
+    "topology_facts", "CharacterScope", "Combat", "ContentPiece", "CriticReview",
     "Description", "DocumentMark", "Err", "Event", "ExceptionSource", "Finding", "FindingAxis",
     "GenerationError", "Generator", "ImageSlot", "Item", "LevelId", "Location", "LocationCharacteristic", "LocationKind",
     "MarkTarget", "NodeInput", "NodeMode", "Ok", "OrderType", "Origin", "Part", "PartId", "PartOrder",

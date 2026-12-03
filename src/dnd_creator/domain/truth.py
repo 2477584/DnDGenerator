@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
@@ -63,6 +63,7 @@ class CascadeErrorCode(StrEnum):
     CYCLE = "cycle"
     UNEXCEPTED_OVERRIDE = "unexcepted_override"
     DUPLICATE_EXCEPTION = "duplicate_exception"
+    MAP_TOPOLOGY_INVALID = "map_topology_invalid"
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,12 +73,19 @@ class CascadeError:
     detail: str
 
 
+def committed_locations(adventure: Adventure) -> frozenset[str]:
+    """Ids a world-map road exception may name in a committed adventure: its locations, sub-locations included."""
+    from dnd_creator.domain.model import Location
+
+    return frozenset(part.id for part in adventure.parts if isinstance(part, Location))
+
+
 def effective_truth(adventure: Adventure, level: LevelId) -> Result[ResolvedTruth, CascadeError]:
-    return TruthResolver(adventure).effective_truth(level)
+    return TruthResolver(adventure, committed_locations(adventure)).effective_truth(level)
 
 
 def quest_truth(adventure: Adventure, quest: PartId) -> Result[QuestTruth, CascadeError]:
-    return TruthResolver(adventure).quest_truth(quest)
+    return TruthResolver(adventure, committed_locations(adventure)).quest_truth(quest)
 
 
 @dataclass(frozen=True, slots=True, init=False)
@@ -85,8 +93,9 @@ class TruthResolver:
     _parts: Mapping[str, Part]
     _clusters: Mapping[LevelId, TruthCluster]
     _exceptions: Mapping[LevelId, tuple[TruthException, ...]]
+    _map_facts: Result[tuple[TruthItem, ...], CascadeError]
 
-    def __init__(self, adventure: Adventure) -> None:
+    def __init__(self, adventure: Adventure, allowed: Collection[str]) -> None:
         grouped: dict[LevelId, list[TruthException]] = {}
         for exception in adventure.exceptions:
             grouped.setdefault(exception.level, []).append(exception)
@@ -94,6 +103,7 @@ class TruthResolver:
             MappingProxyType({part.id: part for part in adventure.parts}),
             MappingProxyType({cluster.level: cluster for cluster in adventure.truth}),
             MappingProxyType({level: tuple(found) for level, found in grouped.items()}),
+            _map_result(adventure, grouped, allowed),
         )
 
     def _set(
@@ -101,14 +111,21 @@ class TruthResolver:
         parts: Mapping[str, Part],
         clusters: Mapping[LevelId, TruthCluster],
         exceptions: Mapping[LevelId, tuple[TruthException, ...]],
+        map_facts: Result[tuple[TruthItem, ...], CascadeError],
     ) -> None:
         object.__setattr__(self, "_parts", parts)
         object.__setattr__(self, "_clusters", clusters)
         object.__setattr__(self, "_exceptions", exceptions)
+        object.__setattr__(self, "_map_facts", map_facts)
 
     def with_cluster(self, cluster: TruthCluster) -> TruthResolver:
         updated = object.__new__(TruthResolver)
-        updated._set(self._parts, MappingProxyType({**self._clusters, cluster.level: cluster}), self._exceptions)
+        updated._set(
+            self._parts,
+            MappingProxyType({**self._clusters, cluster.level: cluster}),
+            self._exceptions,
+            self._map_facts,
+        )
         return updated
 
     def effective_truth(self, level: LevelId) -> Result[ResolvedTruth, CascadeError]:
@@ -130,7 +147,12 @@ class TruthResolver:
                         )
                     )
                 excepted[exception.item_key] = exception
-            for item in self._own_items(current):
+            match self._own_items(current):
+                case Err() as failure:
+                    return failure
+                case Ok(value=own):
+                    pass
+            for item in own:
                 inherited = resolved.get(item.key)
                 if inherited is None:
                     resolved[item.key] = ResolvedItem(item.key, item.value, current, None)
@@ -178,11 +200,32 @@ class TruthResolver:
             current = cluster.parent
         return Ok(tuple(chain))
 
-    def _own_items(self, level: LevelId) -> tuple[TruthItem, ...]:
-        from dnd_creator.domain.model import Location
+    def _own_items(self, level: LevelId) -> Result[tuple[TruthItem, ...], CascadeError]:
+        from dnd_creator.domain.model import Location, WorldMap
 
         items = self._clusters[level].items
         part = self._parts.get(level)
         if isinstance(part, Location):
-            return (TruthItem("kind", part.kind.value), TruthItem("weight", str(part.weight)), *items)
-        return items
+            return Ok((TruthItem("kind", part.kind.value), TruthItem("weight", str(part.weight)), *items))
+        if isinstance(part, WorldMap):
+            match self._map_facts:
+                case Err() as failure:
+                    return failure
+                case Ok(value=facts):
+                    return Ok((*items, *facts))
+        return Ok(items)
+
+
+def _map_result(
+    adventure: Adventure, exceptions: Mapping[LevelId, list[TruthException]], allowed: Collection[str]
+) -> Result[tuple[TruthItem, ...], CascadeError]:
+    from dnd_creator.domain.model import WorldMap
+    from dnd_creator.domain.skeleton import map_facts
+
+    worlds = [LevelId(part.id) for part in adventure.parts if isinstance(part, WorldMap)]
+    world = worlds[0] if len(worlds) == 1 else LevelId("")
+    match map_facts(adventure.skeleton, exceptions.get(world, ()), allowed):
+        case Err(error=errors):
+            return Err(CascadeError(CascadeErrorCode.MAP_TOPOLOGY_INVALID, world, "; ".join(errors)))
+        case Ok(value=facts):
+            return Ok(facts)
