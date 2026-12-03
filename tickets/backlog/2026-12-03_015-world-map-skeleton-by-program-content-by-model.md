@@ -49,3 +49,4 @@ P2: planned product work, queued behind the active card 013.
 ## Activity Log
 <!-- APPEND-ONLY. Newest entry at the BOTTOM. Never edit or delete past entries. -->
 - 2026-12-03T08:03 UTC — created in `backlog` (filed via /setup-report)
+- 2026-12-03T08:03 UTC — card classified:product by leo-architect: owner map choice A changes world generation; big
