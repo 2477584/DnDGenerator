@@ -369,3 +369,14 @@ def test_full_stub_adventure_validates(name: str) -> None:
         assert {p.id: p.weight for p in adventure.parts if isinstance(p, Location)}["sub_location-1"] == 4
         assert adventure.exceptions == ()
     assert violations == ()
+
+
+@pytest.mark.parametrize("part_type", list(OrderType))
+def test_stub_critic_flags_a_marker_wish_once_for_every_part_type_and_not_once_corrected(part_type: OrderType) -> None:
+    place = PartId(f"new-{part_type}")
+    request = dataclasses.replace(_request(part_type), wishes=(Wish("w-own", place, "Тракт !противоречие"),))
+    critic = StubCritic("!противоречие")
+    [finding] = asyncio.run(critic.review(_produce(request), request)).value
+    assert finding.target == MarkTarget(place, None)
+    fixed = dataclasses.replace(request, instructions=(finding,))
+    assert asyncio.run(critic.review(_produce(fixed), fixed)) == Ok(())
