@@ -20,7 +20,8 @@ Pass: the document arrives, opens in a browser, and reflects the survey answers.
 
 ### 2. Contradiction review through the stub trigger
 
-Setting: `DND_MASTER_ATTEMPTS=1` (see `docs/dev.md#e2e`).
+Setting: `DND_MASTER_ATTEMPTS=1` and `DND_MAX_REPEATS=0`, so no automatic repeat removes the marker
+before the review (see `docs/dev.md#e2e`).
 
 Steps: run the survey. Put `!противоречие` into the wishes of **two** different places → accept the
 quote → at the review, choose the correction for one of the two findings.

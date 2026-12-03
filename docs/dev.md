@@ -103,9 +103,11 @@ test account:
      the bot does not retry on its own. Only pressing «Собрать документ ещё раз» renders again. Any
      other message just repeats the failure notice with that button. A render failure in the base
      set is a defect to record.
-3. **Scenario 2 settings.** Scenario 2 needs `DND_MASTER_ATTEMPTS=1`. Redeploy (step 3) with
-   `-e DND_MASTER_ATTEMPTS=1` added to `docker run`, which overrides the env file, and leave the
-   creds file untouched. Afterwards redeploy with the plain step 3.
+3. **Scenario 2 settings.** Scenario 2 needs `DND_MASTER_ATTEMPTS=1` and `DND_MAX_REPEATS=0`.
+   With the default automatic repeats, the stub regeneration drops the `!противоречие` marker
+   before the master ever sees the finding. Redeploy (step 3) with
+   `-e DND_MASTER_ATTEMPTS=1 -e DND_MAX_REPEATS=0` added to `docker run`, which overrides the env
+   file, and leave the creds file untouched. Afterwards redeploy with the plain step 3.
 4. **Peak memory.** While the set runs, sample `docker stats --no-stream --format '{{.MemUsage}}' dnd-bot-dev`
    every 5 s and record the peak in the evidence. It must stay below the 384 MiB limit.
 5. **Evidence.** Write it to `<topic>/tmp/<card>/e2e/` and never into the repo. Include the commit,
