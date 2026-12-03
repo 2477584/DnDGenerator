@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-03_015-world-map-skeleton-by-program-content-by-model.md",
-  "state": "review",
+  "state": "waves",
   "prd_flow": true,
-  "updated_at": "2026-12-03T13:40:12Z",
+  "updated_at": "2026-12-03T13:46:05Z",
   "subagents": 0,
   "wps": {
     "skeleton-domain": {
@@ -64,6 +64,17 @@
       ],
       "integration_sha": "feb23b9",
       "repo": "primary"
+    },
+    "rework-review1": {
+      "state": "planned",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/generation/pipeline.py",
+        "src/dnd_creator/domain/skeleton.py",
+        "src/dnd_creator/domain/validate.py",
+        "tests/generation/",
+        "tests/domain/"
+      ]
     }
   },
   "prd": {
@@ -203,6 +214,13 @@
       "from": "waves",
       "to": "review",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T13:46:05Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
     }
   ],
   "task_manager": "tm-7",
@@ -210,5 +228,8 @@
     "value": "no",
     "at": "2026-12-03T12:59:17Z",
     "reason": "visible change only roads list gains direction and travel days; core is internal topology"
-  }
+  },
+  "rework_wps": [
+    "rework-review1"
+  ]
 }
