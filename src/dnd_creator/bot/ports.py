@@ -2,17 +2,17 @@ from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from dnd_creator.bot.survey import SurveyState
+from dnd_creator.bot import texts
 from dnd_creator.domain.generator import Generator
-from dnd_creator.domain.model import Adventure, AdventureSpec
-from dnd_creator.domain.result import Result
+from dnd_creator.domain.model import Adventure, AdventureSpec, Canon, Wish
+from dnd_creator.domain.result import Ok, Result
 
 if TYPE_CHECKING:
     from dnd_creator.bot.flow import Session, Stage
 
 __all__ = [
-    "Estimator", "Generator", "PassthroughRefiner", "PassthroughReviewer",
-    "PriceQuote", "Refiner", "Renderer", "Reviewer", "SessionStore",
+    "Estimator", "Generator", "MarkerWishCanonCheck",
+    "PriceQuote", "Renderer", "SessionStore", "WishCanonCheck",
 ]
 
 
@@ -31,12 +31,8 @@ class Renderer(Protocol):
     def render(self, adventure: Adventure) -> Result[str, str]: ...
 
 
-class Refiner(Protocol):
-    async def refine(self, state: SurveyState) -> SurveyState: ...
-
-
-class Reviewer(Protocol):
-    async def review(self, adventure: Adventure) -> Adventure: ...
+class WishCanonCheck(Protocol):
+    async def check(self, wish: Wish, canon: tuple[Canon, ...]) -> Result[str | None, str]: ...
 
 
 class SessionStore(Protocol):
@@ -51,11 +47,6 @@ class SessionStore(Protocol):
     def locked(self, chat_key: str) -> AbstractAsyncContextManager[None]: ...
 
 
-class PassthroughRefiner:
-    async def refine(self, state: SurveyState) -> SurveyState:
-        return state
-
-
-class PassthroughReviewer:
-    async def review(self, adventure: Adventure) -> Adventure:
-        return adventure
+class MarkerWishCanonCheck:
+    async def check(self, wish: Wish, canon: tuple[Canon, ...]) -> Result[str | None, str]:
+        return Ok(texts.STUB_CANON_CONFLICT if canon and texts.STUB_CANON_MARKER in wish.text else None)

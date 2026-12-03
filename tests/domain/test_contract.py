@@ -158,3 +158,23 @@ def test_additive_fields_default_to_previous_behaviour() -> None:
     town = _part(domain.base_adventure(), "loc-town")
     assert isinstance(town, Location) and town.skirmishes == ()
     assert AdventureSpec(language="en", order=()).location_images is True
+
+
+def test_mark_unresolved_marks_each_unmarked_finding_once() -> None:
+    plain = domain.base_adventure()
+    assert not plain.reviews and domain.mark_unresolved(plain) == plain
+
+    contradiction = domain.contradiction_adventure()
+    (review,) = contradiction.reviews
+    (marked,) = review.findings
+    extra = dataclasses.replace(marked, id="f-extra", axis=FindingAxis.QUALITY)
+    two = dataclasses.replace(
+        contradiction, reviews=(dataclasses.replace(review, findings=(marked, extra)),), marks=()
+    )
+    once = domain.mark_unresolved(two)
+    assert [m.finding_id for m in once.marks] == [marked.id, "f-extra"]
+    mixed = domain.mark_unresolved(dataclasses.replace(two, marks=contradiction.marks))
+    assert mixed.marks == once.marks
+    assert domain.validate(once) == ()
+    assert domain.mark_unresolved(once) == once
+    assert domain.mark_unresolved(contradiction) == contradiction

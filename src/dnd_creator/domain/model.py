@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import NewType
 
@@ -301,3 +301,12 @@ class Adventure:
     marks: tuple[DocumentMark, ...]
     master_attempts_left: int
     images: tuple[ImageSlot, ...]
+
+
+def mark_unresolved(adventure: Adventure) -> Adventure:
+    """Every finding still in the reviews is unresolved; each gets one document mark."""
+    marked = {m.finding_id for m in adventure.marks}
+    unmarked = dict.fromkeys(f.id for r in adventure.reviews for f in r.findings if f.id not in marked)
+    if not unmarked:
+        return adventure
+    return replace(adventure, marks=(*adventure.marks, *(DocumentMark(fid) for fid in unmarked)))

@@ -13,7 +13,7 @@ __all__ = ["SqliteSessionStore"]
 log = logging.getLogger(__name__)
 
 _SECONDS_PER_DAY = 86400
-_EXPIRING = "stage IN ('survey', 'quote')"
+_EXPIRING = "stage IN ('survey', 'refine', 'quote')"
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS sessions (

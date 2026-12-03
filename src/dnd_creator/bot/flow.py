@@ -6,8 +6,9 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
-from dnd_creator.bot import texts
-from dnd_creator.bot.ports import Estimator, Generator, PriceQuote, Refiner, Renderer, Reviewer, SessionStore
+from dnd_creator.bot import refine, texts
+from dnd_creator.bot.ports import Estimator, Generator, PriceQuote, Renderer, SessionStore, WishCanonCheck
+from dnd_creator.bot.refine import Phase, Press, RefineState
 from dnd_creator.bot.survey import (
     Choice,
     SurveyState,
@@ -20,7 +21,26 @@ from dnd_creator.bot.survey import (
     restart_for_edit,
     saved_answer,
 )
+from dnd_creator.domain.codec import adventure_from_json, adventure_to_json
+from dnd_creator.domain.generator import GenerationError
+from dnd_creator.domain.model import (
+    Adventure,
+    AdventureSpec,
+    BestiaryEntry,
+    Character,
+    Combat,
+    Event,
+    Finding,
+    Item,
+    Location,
+    Quest,
+    Region,
+    WorldMap,
+    mark_unresolved,
+)
 from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.generation.planner import plan_parts
+from dnd_creator.generation.ports import PartSlot
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +51,13 @@ CANCEL_YES = "cancel:yes"
 CANCEL_NO = "cancel:no"
 GO_PREFIX = "go:"
 EDIT_PREFIX = "edit:"
+FIX_PREFIX = "fix:"
+DELIVER_PREFIX = "deliver:"
+RENDER_PREFIX = "render:"
+REVIEW_LIMIT = 10
+PREFLIGHT_REFUSALS = frozenset(
+    {"targets", "policy", "no_attempts_left", "unknown_target", "frozen_target", "no_world_map"},
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +84,12 @@ class StartGeneration:
     chat_key: str
 
 
-type Outgoing = Text | Document | StartGeneration
+@dataclass(frozen=True, slots=True)
+class StartCorrection:
+    chat_key: str
+
+
+type Outgoing = Text | Document | StartGeneration | StartCorrection
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,8 +101,12 @@ class Incoming:
 
 class Stage(StrEnum):
     SURVEY = "survey"
+    REFINE = "refine"
     QUOTE = "quote"
     GENERATING = "generating"
+    REVIEW = "review"
+    CORRECTING = "correcting"
+    RENDER_FAILED = "render_failed"
     READY = "ready"
     DELIVERED = "delivered"
 
@@ -85,6 +121,11 @@ class Session:
     doc_id: str | None = None
     recent_updates: tuple[int, ...] = ()
     confirming_cancel: bool = False
+    refine: RefineState = RefineState()
+    adventure: Adventure | None = None
+    review_id: str | None = None
+    correcting: int | None = None
+    attempts_after: int | None = None
 
     def to_json(self) -> str:
         quote = None if self.quote is None else {
@@ -94,6 +135,9 @@ class Session:
             "stage": self.stage.value, "survey": self.survey.to_data(), "quote": quote,
             "quote_revision": self.quote_revision, "html": self.html, "doc_id": self.doc_id,
             "recent_updates": list(self.recent_updates), "confirming_cancel": self.confirming_cancel,
+            "refine": self.refine.to_data(),
+            "adventure": None if self.adventure is None else adventure_to_json(self.adventure),
+            "review_id": self.review_id, "correcting": self.correcting, "attempts_after": self.attempts_after,
         }, ensure_ascii=False)
 
     @staticmethod
@@ -107,10 +151,12 @@ class Session:
                 "stage": str(stage), "survey": survey_data, "quote": quote_data,
                 "quote_revision": int() | None as quote_revision, "html": str() | None as html,
                 "doc_id": str() | None as doc_id,
-                "recent_updates": list(recent), "confirming_cancel": bool(confirming),
+                "recent_updates": list(recent), "confirming_cancel": bool(confirming), "refine": refine_data,
+                "adventure": str() | None as adventure_data, "review_id": str() | None as review_id,
+                "correcting": int() | None as correcting, "attempts_after": int() | None as attempts_after,
             } if (
                 stage in Stage
-                and (quote_revision is None or type(quote_revision) is int)
+                and all(n is None or type(n) is int for n in (quote_revision, correcting, attempts_after))
                 and all(type(u) is int for u in recent)
             ):
                 match quote_data:
@@ -120,12 +166,22 @@ class Session:
                         quote = PriceQuote(qid, amount, demo)
                     case _:
                         return Err("bad session quote")
-                match SurveyState.from_data(survey_data):
-                    case Ok(survey):
+                adventure: Adventure | None = None
+                if adventure_data is not None:
+                    match adventure_from_json(adventure_data):
+                        case Err(error):
+                            return Err(f"bad session adventure: {error}")
+                        case Ok(adventure):
+                            pass
+                match SurveyState.from_data(survey_data), RefineState.from_data(refine_data):
+                    case Ok(survey), Ok(refined):
                         return Ok(Session(
                             Stage(stage), survey, quote, quote_revision, html, doc_id, tuple(recent), confirming,
+                            refined, adventure, review_id, correcting, attempts_after,
                         ))
-                    case Err() as error:
+                    case Err() as error, _:
+                        return error
+                    case _, Err() as error:
                         return error
             case _:
                 return Err("bad session shape")
@@ -152,6 +208,89 @@ def _quote_message(quote: PriceQuote, prefix: str | None = None) -> Text:
     )
 
 
+def _spec(session: Session) -> AdventureSpec:
+    return refine.spec(build_spec(session.survey), session.refine)
+
+
+def _refine_question(session: Session, place: PartSlot) -> Text:
+    state = session.refine
+    name = texts.place_name(place.part_type, place.part_id.rsplit("-", 1)[-1])
+    match state.phase:
+        case Phase.DEPTH:
+            labels = {
+                Press.AUTO: texts.BTN_DEPTH_AUTO, Press.ALL: texts.BTN_DEPTH_ALL,
+                Press.MAIN_LINES: texts.BTN_DEPTH_MAIN, Press.NOTHING: texts.BTN_DEPTH_NOTHING,
+                Press.REST_AUTO: texts.BTN_REST_AUTO,
+            }
+            body = texts.depth_question(name)
+        case Phase.WISH:
+            labels = {Press.NO_WISH: texts.BTN_NO_WISH}
+            body = texts.wish_question(name, state.draft)
+        case Phase.CANON:
+            assert state.draft is not None and state.conflict is not None
+            labels = {Press.KEEP_WISH: texts.BTN_KEEP_WISH, Press.CHANGE_WISH: texts.BTN_CHANGE_WISH}
+            body = texts.canon_warning(name, state.draft, state.conflict)
+    return Text(body, tuple(Button(label, refine.button(session.survey, state, p)) for p, label in labels.items()))
+
+
+def unresolved(adventure: Adventure) -> tuple[Finding, ...]:
+    return tuple(f for review in adventure.reviews for f in review.findings)
+
+
+def _part_name(adventure: Adventure, finding: Finding) -> str:
+    part = next((p for p in adventure.parts if p.id == finding.target.part), None)
+    match part:
+        case Region() | Location() | BestiaryEntry() | Item() | Event():
+            return part.name
+        case WorldMap():
+            return texts.PART_WORLD_MAP
+        case Quest():
+            return texts.PART_QUEST
+        case Character():
+            return texts.PART_CHARACTER
+        case Combat():
+            return texts.PART_COMBAT
+        case None:
+            return str(finding.target.part)
+
+
+def _review_message(session: Session, prefix: str | None = None) -> Text:
+    adventure, review_id = session.adventure, session.review_id
+    assert adventure is not None and review_id is not None
+    every = unresolved(adventure)
+    findings = every[:REVIEW_LIMIT]
+    lines = [(_part_name(adventure, f), f.text) for f in findings]
+    body = texts.review(lines, len(every) - len(findings), adventure.master_attempts_left)
+    fixes = tuple(Button(texts.fix_label(i + 1), f"{FIX_PREFIX}{review_id}:{i}") for i in range(len(findings)))
+    return Text(
+        body if prefix is None else f"{prefix}\n{body}",
+        (*fixes, Button(texts.BTN_DELIVER_AS_IS, DELIVER_PREFIX + review_id)),
+    )
+
+
+def _render_retry_message(session: Session, prefix: str | None = None) -> Text:
+    assert session.review_id is not None
+    body = texts.RENDER_FAILED
+    return Text(
+        body if prefix is None else f"{prefix}\n{body}",
+        (Button(texts.BTN_RETRY_RENDER, RENDER_PREFIX + session.review_id),),
+    )
+
+
+def _fix_index(session: Session, incoming: Incoming) -> int | None:
+    if session.stage is not Stage.REVIEW or session.adventure is None or incoming.button is None:
+        return None
+    prefix = f"{FIX_PREFIX}{session.review_id}:"
+    if not incoming.button.startswith(prefix):
+        return None
+    shown = min(len(unresolved(session.adventure)), REVIEW_LIMIT)
+    return next((i for i in range(shown) if incoming.button == f"{prefix}{i}"), None)
+
+
+def _new_review_id() -> str:
+    return uuid.uuid4().hex[:12]
+
+
 def _document(session: Session) -> Document:
     assert session.html is not None and session.doc_id is not None
     return Document(texts.DOCUMENT_FILENAME, session.html, session.doc_id)
@@ -174,15 +313,13 @@ class Flow:
         generator: Generator,
         estimator: Estimator,
         renderer: Renderer,
-        refiner: Refiner,
-        reviewer: Reviewer,
+        canon_check: WishCanonCheck,
         store: SessionStore,
     ) -> None:
         self._generator = generator
         self._estimator = estimator
         self._renderer = renderer
-        self._refiner = refiner
-        self._reviewer = reviewer
+        self._canon_check = canon_check
         self._store = store
 
     async def handle(self, chat_key: str, incoming: Incoming) -> tuple[Outgoing, ...]:
@@ -209,6 +346,13 @@ class Flow:
                     case None:
                         updated = replace(session, stage=Stage.GENERATING)
                         out = (Text(texts.GENERATION_STARTED), StartGeneration(chat_key))
+            elif (index := _fix_index(session, incoming)) is not None:
+                assert session.adventure is not None
+                updated = replace(
+                    session, stage=Stage.CORRECTING, confirming_cancel=False, correcting=index,
+                    attempts_after=session.adventure.master_attempts_left - 1,
+                )
+                out = (Text(texts.CORRECTION_STARTED), StartCorrection(chat_key))
             else:
                 updated, out = await self._step(session, incoming)
             saved = await (self._store.delete(chat_key) if updated is None else self._store.save(chat_key, updated))
@@ -243,27 +387,79 @@ class Flow:
                 case Err() as error:
                     return error
 
+    async def correct(self, chat_key: str) -> tuple[Outgoing, ...]:
+        async with self._store.locked(chat_key):
+            match await self._load(chat_key):
+                case Ok(
+                    Session(stage=Stage.CORRECTING, adventure=Adventure() as adventure, correcting=int(index)) as claimed
+                ):
+                    pass
+                case _:
+                    log.warning("correction for %s not started: session is not correcting", chat_ref(chat_key))
+                    return ()
+        finding = unresolved(adventure)[index]
+        result = await self._generator.regenerate(adventure, (finding.target.part,), (finding,))
+        async with self._store.locked(chat_key):
+            match await self._load(chat_key):
+                case Ok(Session(stage=Stage.CORRECTING) as current) if current.review_id == claimed.review_id:
+                    pass
+                case Ok(current):
+                    now = "deleted" if current is None else current.stage.value
+                    log.error("session for %s left correcting before completion: now %s", chat_ref(chat_key), now)
+                    return (Text(texts.STORE_FAILED),)
+                case Err():
+                    return (Text(texts.STORE_FAILED),)
+            match result:
+                case Ok(corrected):
+                    updated, out = self._after_adventure(current, corrected)
+                case Err(error):
+                    updated, out = self._correction_failed(current, adventure, error)
+            saved = await self._store.save(chat_key, updated)
+        if isinstance(saved, Err):
+            log.error("session save after correction failed for %s: %s", chat_ref(chat_key), saved.error)
+            return (Text(texts.STORE_FAILED),)
+        return out
+
+    def _correction_failed(
+        self, session: Session, adventure: Adventure, error: GenerationError,
+    ) -> tuple[Session, tuple[Outgoing, ...]]:
+        log.error("correction failed: %s", error.code)
+        if error.code in PREFLIGHT_REFUSALS:
+            message = texts.CORRECTION_FROZEN if error.code == "frozen_target" else texts.CORRECTION_REFUSED
+            return self._after_adventure(session, adventure, message)
+        assert session.attempts_after is not None
+        spent = replace(adventure, master_attempts_left=session.attempts_after)
+        return self._after_adventure(session, spent, texts.CORRECTION_FAILED)
+
     async def recover(self) -> tuple[tuple[str, tuple[Outgoing, ...]], ...]:
-        match await self._store.keys_in_stage(Stage.GENERATING):
-            case Err(error):
-                log.error("session recovery could not list sessions: %s", error)
-                return ()
-            case Ok(keys):
-                pass
         notices: list[tuple[str, tuple[Outgoing, ...]]] = []
-        for chat_key in keys:
-            async with self._store.locked(chat_key):
-                match await self._load(chat_key):
-                    case Ok(Session(stage=Stage.GENERATING, quote=PriceQuote() as quote) as session):
-                        saved = await self._store.save(chat_key, replace(session, stage=Stage.QUOTE))
-                        if isinstance(saved, Err):
-                            log.error("session recovery save failed for %s: %s", chat_ref(chat_key), saved.error)
+        for stage in (Stage.GENERATING, Stage.CORRECTING):
+            match await self._store.keys_in_stage(stage):
+                case Err(error):
+                    log.error("session recovery could not list sessions: %s", error)
+                    continue
+                case Ok(keys):
+                    pass
+            for chat_key in keys:
+                async with self._store.locked(chat_key):
+                    match await self._load(chat_key):
+                        case Ok(Session(stage=Stage.GENERATING, quote=PriceQuote() as quote) as session):
+                            updated = replace(session, stage=Stage.QUOTE)
+                            out = (_quote_message(quote, texts.RECOVERED),)
+                        case Ok(Session(stage=Stage.CORRECTING, adventure=Adventure() as adventure) as session):
+                            assert session.attempts_after is not None
+                            spent = replace(adventure, master_attempts_left=session.attempts_after)
+                            updated, out = self._after_adventure(session, spent, texts.CORRECTION_RECOVERED)
+                        case Err(error):
+                            log.error("session recovery skipped chat %s: %s", chat_ref(chat_key), error)
                             continue
-                        notices.append((chat_key, (_quote_message(quote, texts.RECOVERED),)))
-                    case Err(error):
-                        log.error("session recovery skipped chat %s: %s", chat_ref(chat_key), error)
-                    case _:
-                        pass
+                        case _:
+                            continue
+                    saved = await self._store.save(chat_key, updated)
+                if isinstance(saved, Err):
+                    log.error("session recovery save failed for %s: %s", chat_ref(chat_key), saved.error)
+                    continue
+                notices.append((chat_key, out))
         return tuple(notices)
 
     async def _load(self, chat_key: str) -> Result[Session | None, str]:
@@ -279,17 +475,25 @@ class Flow:
             return replace(session, confirming_cancel=False), (Text(texts.CANCEL_KEPT),)
         session = replace(session, confirming_cancel=False)
         if incoming.text == CANCEL:
-            if session.stage in (Stage.GENERATING, Stage.READY):
+            if session.stage in (Stage.GENERATING, Stage.REVIEW, Stage.CORRECTING, Stage.RENDER_FAILED, Stage.READY):
                 return session, (Text(texts.CANCEL_NOT_NOW),)
             buttons = (Button(texts.BTN_CANCEL_YES, CANCEL_YES), Button(texts.BTN_CANCEL_NO, CANCEL_NO))
             return replace(session, confirming_cancel=True), (Text(texts.CANCEL_CONFIRM, buttons),)
         match session.stage:
             case Stage.SURVEY:
                 return await self._survey(session, incoming)
+            case Stage.REFINE:
+                return await self._refine(session, incoming)
             case Stage.QUOTE:
                 return self._quote(session, incoming)
             case Stage.GENERATING:
                 return session, (Text(texts.GENERATING),)
+            case Stage.REVIEW:
+                return self._review(session, incoming)
+            case Stage.CORRECTING:
+                return session, (Text(texts.CORRECTING),)
+            case Stage.RENDER_FAILED:
+                return self._render_failed(session, incoming)
             case Stage.READY:
                 return session, (_document(session),)
             case Stage.DELIVERED:
@@ -316,11 +520,85 @@ class Flow:
                 pass
         if not is_complete(survey):
             return replace(session, survey=survey), (_question(survey),)
-        refined = await self._refiner.refine(survey)
-        return self._estimate(replace(session, stage=Stage.QUOTE, survey=refined))
+        return self._start_refine(replace(session, survey=survey))
+
+    def _start_refine(self, session: Session) -> tuple[Session, tuple[Outgoing, ...]]:
+        walking = replace(session, stage=Stage.REFINE, refine=RefineState())
+        match plan_parts(build_spec(session.survey)):
+            case Err(errors):
+                return self._back_to_survey(walking, errors)
+            case Ok(slots):
+                return self._refine_next(walking, slots, texts.REFINE_INTRO)
+
+    def _back_to_survey(self, session: Session, errors: list[str]) -> tuple[Session, tuple[Outgoing, ...]]:
+        survey = restart_for_edit(session.survey)
+        editing = replace(session, stage=Stage.SURVEY, survey=survey, refine=RefineState())
+        question = _question(survey)
+        return editing, (replace(question, text=f"{texts.plan_conflict(errors)}\n{question.text}"),)
+
+    def _refine_next(
+        self, session: Session, slots: tuple[PartSlot, ...], prefix: str | None = None,
+    ) -> tuple[Session, tuple[Outgoing, ...]]:
+        place = refine.current_place(slots, session.refine)
+        if place is None:
+            return self._estimate(replace(session, stage=Stage.QUOTE))
+        question = _refine_question(session, place)
+        return session, (question if prefix is None else replace(question, text=f"{prefix}\n{question.text}"),)
+
+    async def _refine(self, session: Session, incoming: Incoming) -> tuple[Session, tuple[Outgoing, ...]]:
+        base = build_spec(session.survey)
+        match plan_parts(base):
+            case Err(errors):
+                return self._back_to_survey(session, errors)
+            case Ok(slots):
+                pass
+        state = session.refine
+        if incoming.button is not None:
+            press = refine.pressed(session.survey, state, incoming.button)
+            if press is None:
+                return self._refine_next(session, slots, texts.STALE_BUTTON)
+            return self._refine_next(replace(session, refine=self._apply(slots, state, press)), slots)
+        text = incoming.text
+        if state.phase is not Phase.WISH or text is None or text == START:
+            return self._refine_next(session, slots)
+        if text.startswith("/"):
+            return self._refine_next(session, slots, texts.UNKNOWN_COMMAND)
+        if not text.strip():
+            return self._refine_next(session, slots)
+        return await self._wish(session, slots, base, text.strip())
+
+    @staticmethod
+    def _apply(slots: tuple[PartSlot, ...], state: RefineState, press: Press) -> RefineState:
+        match press:
+            case Press.REST_AUTO:
+                return refine.stop(state)
+            case Press.NO_WISH:
+                return refine.skip_wish(state)
+            case Press.KEEP_WISH:
+                return refine.keep_wish(state)
+            case Press.CHANGE_WISH:
+                return refine.change_wish(state)
+            case _:
+                place = refine.current_place(slots, state)
+                assert place is not None
+                return refine.choose(state, place.part_id, refine.DEPTH_OF_PRESS[press])
+
+    async def _wish(
+        self, session: Session, slots: tuple[PartSlot, ...], base: AdventureSpec, text: str,
+    ) -> tuple[Session, tuple[Outgoing, ...]]:
+        state = session.refine
+        match await self._canon_check.check(refine.wish_for(state, text), base.canon):
+            case Ok(None):
+                return self._refine_next(replace(session, refine=refine.record_wish(state, text)), slots)
+            case Ok(str(conflict)):
+                return self._refine_next(replace(session, refine=refine.hold_conflict(state, text, conflict)), slots)
+            case Err(error):
+                log.error("wish canon check failed: %s", error)
+                recorded = replace(session, refine=refine.record_wish(state, text))
+                return self._refine_next(recorded, slots, texts.CANON_CHECK_FAILED)
 
     def _estimate(self, session: Session) -> tuple[Session, tuple[Outgoing, ...]]:
-        match self._estimator.estimate(build_spec(session.survey)):
+        match self._estimator.estimate(_spec(session)):
             case Err(error):
                 log.error("estimate failed: %s", error)
                 return replace(session, quote=None, quote_revision=None), (Text(texts.ESTIMATE_FAILED),)
@@ -333,7 +611,9 @@ class Flow:
             return self._estimate(session)
         if incoming.button == EDIT_PREFIX + session.quote.quote_id and self._is_current(session):
             survey = restart_for_edit(session.survey)
-            editing = replace(session, stage=Stage.SURVEY, survey=survey, quote=None, quote_revision=None)
+            editing = replace(
+                session, stage=Stage.SURVEY, survey=survey, quote=None, quote_revision=None, refine=RefineState(),
+            )
             return editing, (_question(survey),)
         if incoming.button is not None:
             return session, (Text(texts.STALE_BUTTON),)
@@ -353,7 +633,7 @@ class Flow:
 
     def _requote_if_changed(self, session: Session) -> tuple[Session, tuple[Outgoing, ...]] | None:
         assert session.quote is not None
-        match self._estimator.estimate(build_spec(session.survey)):
+        match self._estimator.estimate(_spec(session)):
             case Err(error):
                 log.error("estimate before launch failed: %s", error)
                 return replace(session, quote=None, quote_revision=None), (Text(texts.ESTIMATE_FAILED),)
@@ -363,42 +643,68 @@ class Flow:
             case Ok(_):
                 return None
 
+    def _review(self, session: Session, incoming: Incoming) -> tuple[Session, tuple[Outgoing, ...]]:
+        assert session.adventure is not None
+        if incoming.button == DELIVER_PREFIX + str(session.review_id):
+            return self._deliver(session, session.adventure)
+        stale = texts.STALE_BUTTON if incoming.button is not None else None
+        return session, (_review_message(session, stale),)
+
+    def _render_failed(self, session: Session, incoming: Incoming) -> tuple[Session, tuple[Outgoing, ...]]:
+        assert session.adventure is not None
+        if incoming.button == RENDER_PREFIX + str(session.review_id):
+            return self._deliver(session, session.adventure)
+        stale = texts.STALE_BUTTON if incoming.button is not None else None
+        return session, (_render_retry_message(session, stale),)
+
+    def _after_adventure(
+        self, session: Session, adventure: Adventure, prefix: str | None = None,
+    ) -> tuple[Session, tuple[Outgoing, ...]]:
+        if unresolved(adventure) and adventure.master_attempts_left > 0:
+            reviewing = replace(
+                session, stage=Stage.REVIEW, adventure=adventure, review_id=_new_review_id(),
+                correcting=None, attempts_after=None,
+            )
+            return reviewing, (_review_message(reviewing, prefix),)
+        delivered, out = self._deliver(session, adventure)
+        return delivered, out if prefix is None else (Text(prefix), *out)
+
+    def _deliver(self, session: Session, adventure: Adventure) -> tuple[Session, tuple[Outgoing, ...]]:
+        marked = mark_unresolved(adventure)
+        cleared = replace(session, correcting=None, attempts_after=None)
+        match self._renderer.render(marked):
+            case Ok(html):
+                doc_id = uuid.uuid4().hex
+                ready = replace(cleared, stage=Stage.READY, adventure=None, review_id=None, html=html, doc_id=doc_id)
+                return ready, (Document(texts.DOCUMENT_FILENAME, html, doc_id),)
+            case Err(error):
+                log.error("render failed: %s", error)
+                failed = replace(cleared, stage=Stage.RENDER_FAILED, adventure=marked, review_id=_new_review_id())
+                return failed, (_render_retry_message(failed),)
+
     async def _generate(self, chat_key: str, generating: Session) -> tuple[Outgoing, ...]:
         quote = generating.quote
         assert quote is not None
-        match await self._produce(generating):
-            case Ok(html):
-                doc_id: str | None = uuid.uuid4().hex
-                stage, out = Stage.READY, (Document(texts.DOCUMENT_FILENAME, html, doc_id),)
-            case Err():
-                html, doc_id, stage = None, None, Stage.QUOTE
-                out = (_quote_message(quote, texts.GENERATION_FAILED),)
+        result = await self._generator.generate(_spec(generating))
         async with self._store.locked(chat_key):
             match await self._load(chat_key):
                 case Ok(Session(stage=Stage.GENERATING) as current):
-                    saved = await self._store.save(chat_key, replace(current, stage=stage, html=html, doc_id=doc_id))
+                    pass
                 case Ok(current):
                     now = "deleted" if current is None else current.stage.value
                     log.error("session for %s left generating before completion: now %s", chat_ref(chat_key), now)
                     return (Text(texts.STORE_FAILED),)
                 case Err():
                     return (Text(texts.STORE_FAILED),)
+            match result:
+                case Ok(adventure):
+                    updated, out = self._after_adventure(current, adventure)
+                case Err(error):
+                    log.error("generation failed: %s", error)
+                    updated = replace(current, stage=Stage.QUOTE)
+                    out = (_quote_message(quote, texts.GENERATION_FAILED),)
+            saved = await self._store.save(chat_key, updated)
         if isinstance(saved, Err):
             log.error("session save after generation failed for %s: %s", chat_ref(chat_key), saved.error)
             return (Text(texts.STORE_FAILED),)
         return out
-
-    async def _produce(self, session: Session) -> Result[str, str]:
-        match await self._generator.generate(build_spec(session.survey)):
-            case Err(error):
-                log.error("generation failed: %s", error)
-                return Err(error.code)
-            case Ok(adventure):
-                pass
-        reviewed = await self._reviewer.review(adventure)
-        match self._renderer.render(reviewed):
-            case Err(error):
-                log.error("render failed: %s", error)
-                return Err(error)
-            case Ok(html):
-                return Ok(html)

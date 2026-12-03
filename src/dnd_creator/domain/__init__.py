@@ -48,6 +48,7 @@ from dnd_creator.domain.model import (
     Slot,
     Wish,
     WorldMap,
+    mark_unresolved,
 )
 from dnd_creator.domain.result import Err, Ok, Result
 from dnd_creator.domain.truth import (
@@ -77,6 +78,6 @@ __all__ = [
     "ResolvedTruth", "Result", "Road", "Slot", "StubGenerator", "TruthCluster", "TruthException",
     "TruthItem", "TruthResolver", "Violation", "ViolationCode", "Wish", "WorldMap", "base_adventure", "base_spec",
     "contradiction_adventure", "divergent_quest_locations_adventure", "effective_truth",
-    "explicit_zero_order_adventure", "no_location_images_adventure", "quality_finding_adventure", "quest_truth", "top_location_parents", "validate",
+    "explicit_zero_order_adventure", "mark_unresolved", "no_location_images_adventure", "quality_finding_adventure", "quest_truth", "top_location_parents", "validate",
     "wish_canon_conflict_adventure",
 ]

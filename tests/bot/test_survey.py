@@ -1,4 +1,5 @@
 from dnd_creator.bot.survey import (
+    MAX_PART_COUNT,
     PART_TYPES,
     Choice,
     SurveyState,
@@ -99,3 +100,14 @@ def test_survey_id_is_required() -> None:
 
     with pytest.raises(TypeError):
         SurveyState()  # type: ignore[call-arg]
+
+
+def test_volume_above_limit_is_reasked_naming_the_limit() -> None:
+    state = _run(SurveyState("s1"), "Мир")
+    assert answer(state, str(MAX_PART_COUNT)) == Ok(_run(state, str(MAX_PART_COUNT)))
+    match answer(state, str(MAX_PART_COUNT + 1)):
+        case Err(explanation):
+            assert str(MAX_PART_COUNT) in explanation
+        case other:
+            raise AssertionError(other)
+    assert MAX_PART_COUNT == 50

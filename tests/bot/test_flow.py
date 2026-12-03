@@ -2,16 +2,37 @@ import asyncio
 from dataclasses import dataclass, field, replace
 
 from dnd_creator.bot import texts
-from dnd_creator.bot.flow import Document, Flow, Incoming, Outgoing, Session, Stage, StartGeneration, Text
+from dnd_creator.bot.flow import (
+    Document,
+    Flow,
+    Incoming,
+    Outgoing,
+    Session,
+    Stage,
+    StartCorrection,
+    StartGeneration,
+    Text,
+)
 from dnd_creator.bot.ports import (
-    PassthroughRefiner,
-    PassthroughReviewer,
+    MarkerWishCanonCheck,
     PriceQuote,
 )
 from dnd_creator.bot.survey import PART_TYPES
-from dnd_creator.domain.fixtures import base_adventure
+from dnd_creator.domain.fixtures import base_adventure, quality_finding_adventure
 from dnd_creator.domain.generator import GenerationError
-from dnd_creator.domain.model import Adventure, AdventureSpec, OrderType
+from dnd_creator.domain.model import (
+    Adventure,
+    AdventureSpec,
+    CriticReview,
+    Finding,
+    FindingAxis,
+    MarkTarget,
+    OrderType,
+    PartId,
+    PartOrder,
+    RefinementDepth,
+    Wish,
+)
 from dnd_creator.domain.result import Err, Ok, Result
 
 CHAT = "chat-1"
@@ -50,15 +71,21 @@ class MemoryStore:
 class FakeGenerator:
     fail: bool = False
     specs: list[AdventureSpec] = field(default_factory=list)
+    produced: Adventure = field(default_factory=base_adventure)
+    corrections: list[Result[Adventure, GenerationError]] = field(default_factory=list)
+    regenerated: list[tuple[Adventure, tuple[PartId, ...], tuple[Finding | Wish, ...]]] = field(default_factory=list)
 
     async def generate(self, spec: AdventureSpec) -> Result[Adventure, GenerationError]:
         self.specs.append(spec)
         if self.fail:
             return Err(GenerationError("boom", None, "model down"))
-        return Ok(base_adventure())
+        return Ok(self.produced)
 
-    async def regenerate(self, adventure, targets, instructions):  # type: ignore[no-untyped-def]
-        return Ok(adventure)
+    async def regenerate(
+        self, adventure: Adventure, targets: tuple[PartId, ...], instructions: tuple[Finding | Wish, ...],
+    ) -> Result[Adventure, GenerationError]:
+        self.regenerated.append((adventure, targets, instructions))
+        return self.corrections.pop(0)
 
 
 @dataclass
@@ -71,8 +98,16 @@ class FakeEstimator:
         return Ok(PriceQuote(quote_id=f"q{self.count}", amount_text="100 ₽", demo=self.demo))
 
 
+@dataclass
 class FakeRenderer:
+    failures: int = 0
+    rendered: list[Adventure] = field(default_factory=list)
+
     def render(self, adventure: Adventure) -> Result[str, str]:
+        self.rendered.append(adventure)
+        if self.failures:
+            self.failures -= 1
+            return Err("template broke")
         return Ok(f"<html>{adventure.id}</html>")
 
 
@@ -81,6 +116,7 @@ class Harness:
     flow: Flow
     store: MemoryStore
     generator: FakeGenerator
+    renderer: FakeRenderer
     update: int = 0
 
     last: tuple[Outgoing, ...] = ()
@@ -103,14 +139,20 @@ async def handled(flow: Flow, incoming: Incoming) -> tuple[Outgoing, ...]:
     if out and isinstance(out[-1], StartGeneration):
         assert out[-1].chat_key == CHAT
         return out[:-1] + await flow.generate(CHAT)
+    if out and isinstance(out[-1], StartCorrection):
+        assert out[-1].chat_key == CHAT
+        return out[:-1] + await flow.correct(CHAT)
     return out
 
 
-def make(generator: FakeGenerator | None = None, demo: bool = False) -> Harness:
+def make(
+    generator: FakeGenerator | None = None, demo: bool = False, renderer: FakeRenderer | None = None,
+) -> Harness:
     store = MemoryStore()
     gen = generator or FakeGenerator()
-    flow = Flow(gen, FakeEstimator(demo=demo), FakeRenderer(), PassthroughRefiner(), PassthroughReviewer(), store)
-    return Harness(flow, store, gen)
+    rend = renderer or FakeRenderer()
+    flow = Flow(gen, FakeEstimator(demo=demo), rend, MarkerWishCanonCheck(), store)
+    return Harness(flow, store, gen, rend)
 
 
 def run(coro):  # type: ignore[no-untyped-def]
@@ -137,7 +179,7 @@ async def to_quote(h: Harness) -> tuple[Outgoing, ...]:
     out = await h.send(text="Низкое фэнтези")
     for _ in PART_TYPES:
         out = await h.press(texts.BTN_AUTO)
-    return out
+    return await h.press(texts.BTN_REST_AUTO)
 
 
 def test_happy_path_to_document_and_delivery() -> None:
@@ -202,6 +244,7 @@ def test_auto_and_not_needed_reach_spec() -> None:
         for _ in PART_TYPES[1:]:
             out = await h.press(texts.BTN_NONE)
         assert out is not None
+        out = await h.press(texts.BTN_REST_AUTO)
         await h.send(button=buttons(out)[texts.BTN_GO])
         counts = {o.part_type: o.count for o in h.generator.specs[0].order}
         assert counts[OrderType.WORLD_MAP] == 1
@@ -249,6 +292,7 @@ def test_stale_quote_button_rejected() -> None:
         edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
         for _ in range(len(PART_TYPES) + 1):
             edit = await h.keep()
+        edit = await h.press(texts.BTN_REST_AUTO)
         out = await h.send(button=old)
         assert texts.STALE_BUTTON in last_text(out).text
         assert h.generator.specs == []
@@ -415,7 +459,8 @@ def test_old_volume_button_at_world_rules_question_is_rejected() -> None:
         first_volume = await h.send(text="Низкое фэнтези")
         old_auto = label_data(first_volume, texts.BTN_AUTO)
         for _ in PART_TYPES:
-            quote = await h.press(texts.BTN_AUTO)
+            await h.press(texts.BTN_AUTO)
+        quote = await h.press(texts.BTN_REST_AUTO)
         await h.send(button=buttons(quote)[texts.BTN_EDIT])
         out = await h.send(button=old_auto)
         assert texts.STALE_BUTTON in last_text(out).text
@@ -508,6 +553,7 @@ def test_edit_prompt_with_huge_answer_fits_telegram_limit() -> None:
         await h.send(text=huge)
         for _ in PART_TYPES:
             out = await h.press(texts.BTN_AUTO)
+        out = await h.press(texts.BTN_REST_AUTO)
         out = await h.send(button=buttons(out)[texts.BTN_EDIT])
         message = last_text(out)
         assert len(message.text) <= 4096
@@ -515,6 +561,7 @@ def test_edit_prompt_with_huge_answer_fits_telegram_limit() -> None:
         out = await h.keep()
         for _ in PART_TYPES:
             out = await h.press(texts.BTN_AUTO)
+        out = await h.press(texts.BTN_REST_AUTO)
         out = await h.send(button=buttons(out)[texts.BTN_GO])
         assert h.generator.specs[-1].canon[0].text == huge
 
@@ -687,5 +734,493 @@ def test_delivery_ack_store_failure_is_error_and_stale_ack_is_warning(caplog) ->
             h.store.save = failing_save  # type: ignore[method-assign]
             assert isinstance(await h.flow.delivered(CHAT, doc.doc_id), Err)
             assert [r.levelno for r in caplog.records] == [logging.ERROR]
+
+    run(go())
+
+
+SMALL = ("1", "2", "1", "1", "0", "0", "0", "0", "0")
+
+
+async def to_walk(h: Harness, volumes: tuple[str, ...] = SMALL, rules: str = "Без драконов") -> tuple[Outgoing, ...]:
+    await h.send(text="/start")
+    out = await h.send(text=rules)
+    for count in volumes:
+        out = await h.send(text=count)
+    return out
+
+
+@dataclass
+class FakeCanonCheck:
+    result: Result[str | None, str] = field(default_factory=lambda: Ok(None))
+    seen: list[str] = field(default_factory=list)
+
+    async def check(self, wish, canon):  # type: ignore[no-untyped-def]
+        self.seen.append(wish.text)
+        return self.result
+
+
+def with_check(check: FakeCanonCheck) -> Harness:
+    h = make()
+    h.flow._canon_check = check  # type: ignore[attr-defined]
+    return h
+
+
+def test_refine_walk_descends_and_reaches_spec() -> None:
+    from dnd_creator.domain.model import NodeInput, NodeMode, PartId, RefinementDepth, Wish
+
+    async def go() -> None:
+        h = make()
+        out = await to_walk(h)
+        assert texts.REFINE_INTRO in last_text(out).text and "Карта мира" in last_text(out).text
+        assert run_sync_get(h).stage is Stage.REFINE
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert "Регион 1" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="  Горы и туман  ")
+        assert "Локация 1" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_MAIN)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert "Локация 2" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert "Квест 1" in last_text(out).text
+        await h.press(texts.BTN_DEPTH_NOTHING)
+        out = await h.press(texts.BTN_NO_WISH)
+        assert texts.BTN_GO in buttons(out)
+        await h.send(button=buttons(out)[texts.BTN_GO])
+        spec = h.generator.specs[0]
+        coauthor = NodeMode.COAUTHOR
+        assert spec.node_inputs == (
+            NodeInput(PartId("world_map-1"), coauthor, RefinementDepth.ALL, None),
+            NodeInput(PartId("region-1"), coauthor, RefinementDepth.ALL, None),
+            NodeInput(PartId("location-1"), coauthor, RefinementDepth.MAIN_LINES, None),
+            NodeInput(PartId("location-2"), coauthor, RefinementDepth.ALL, None),
+            NodeInput(PartId("quest-1"), coauthor, RefinementDepth.NOTHING, None),
+        )
+        assert spec.wishes == (Wish("wish-region-1", PartId("region-1"), "Горы и туман"),)
+
+    run(go())
+
+
+def test_refine_auto_stops_descent_and_rest_auto_ends_walk() -> None:
+    async def go() -> None:
+        h = make()
+        await to_walk(h)
+        out = await h.press(texts.BTN_DEPTH_AUTO)
+        assert texts.BTN_GO in buttons(out)
+        h2 = make()
+        await to_walk(h2)
+        await h2.press(texts.BTN_DEPTH_ALL)
+        await h2.press(texts.BTN_NO_WISH)
+        out = await h2.press(texts.BTN_REST_AUTO)
+        assert texts.BTN_GO in buttons(out)
+        await h2.send(button=buttons(out)[texts.BTN_GO])
+        assert [str(n.node) for n in h2.generator.specs[0].node_inputs] == ["world_map-1"]
+
+    run(go())
+
+
+def test_refine_plan_conflict_returns_to_survey() -> None:
+    async def go() -> None:
+        h = make()
+        out = await to_walk(h, ("0", "2", "0", "0", "0", "0", "0", "0", "0"))
+        text = last_text(out).text
+        assert texts.PLAN_CONFLICT in text and texts.needs_parent(OrderType.LOCATION, OrderType.REGION) in text
+        assert "needs" not in text
+        assert texts.question(None, "Без драконов") in text
+        session = run_sync_get(h)
+        assert session.stage is Stage.SURVEY and session.survey.volumes[OrderType.REGION] == 0
+
+    run(go())
+
+
+def test_every_survey_reachable_plan_conflict_is_russian() -> None:
+    from dnd_creator.generation.planner import PLACEMENT_PARENT
+
+    from dnd_creator.generation.planner import plan_parts
+
+    def planner_errors(zero: tuple[OrderType, ...]) -> list[str]:
+        order = tuple(PartOrder(t, 0 if t in zero else None) for t in OrderType if t is not OrderType.WORLD_MAP)
+        match plan_parts(AdventureSpec(language="ru", order=(PartOrder(OrderType.WORLD_MAP, 1), *order))):
+            case Err(errors):
+                return errors
+            case other:
+                raise AssertionError(other)
+
+    raw = [e for parent in set(PLACEMENT_PARENT.values()) for e in planner_errors((parent,))]
+    raw += planner_errors((OrderType.BESTIARY,))
+    raw += planner_errors((OrderType.REGION, OrderType.COMBAT))
+    assert all(error in texts.PLANNER_WORDING for error in raw)
+    raw.append("something new from the planner")
+    shown = texts.plan_conflict(raw)
+    assert not any("a" <= ch.lower() <= "z" for ch in shown)
+    assert shown.count("\n— ") == len(raw)
+
+
+def test_refine_canon_conflict_keep_and_change() -> None:
+    async def go() -> None:
+        h = with_check(FakeCanonCheck(Ok("в мире нет драконов")))
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="Дракон на горе")
+        text = last_text(out).text
+        assert "в мире нет драконов" in text and "Дракон на горе" in text
+        out = await h.press(texts.BTN_CHANGE_WISH)
+        assert "Вы написали: Дракон на горе" in last_text(out).text
+        h.flow._canon_check.result = Ok(None)  # type: ignore[attr-defined]
+        out = await h.send(text="Горы")
+        assert "Регион 1" in last_text(out).text
+        assert [w.text for w in run_sync_get(h).refine.wishes] == ["Горы"]
+        h.flow._canon_check.result = Ok("нельзя")  # type: ignore[attr-defined]
+        await h.press(texts.BTN_DEPTH_ALL)
+        await h.send(text="Вулкан")
+        await h.press(texts.BTN_KEEP_WISH)
+        assert [w.text for w in run_sync_get(h).refine.wishes] == ["Горы", "Вулкан"]
+
+    run(go())
+
+
+def test_refine_canon_checker_error_keeps_wish() -> None:
+    async def go() -> None:
+        h = with_check(FakeCanonCheck(Err("checker down")))
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="Острова")
+        assert texts.CANON_CHECK_FAILED in last_text(out).text and "checker down" not in last_text(out).text
+        assert "Регион 1" in last_text(out).text
+        assert [w.text for w in run_sync_get(h).refine.wishes] == ["Острова"]
+
+    run(go())
+
+
+def test_refine_stale_buttons_rejected() -> None:
+    async def go() -> None:
+        h = make()
+        first = await to_walk(h)
+        old_all = label_data(first, texts.BTN_DEPTH_ALL)
+        await h.press(texts.BTN_DEPTH_NOTHING)
+        wish = await h.send(button=old_all)
+        assert texts.STALE_BUTTON in last_text(wish).text
+        assert dict(run_sync_get(h).refine.answers) == {"world_map-1": RefinementDepth.NOTHING}
+        old_no_wish = label_data(wish, texts.BTN_NO_WISH)
+        quote = await h.press(texts.BTN_NO_WISH)
+        out = await h.send(button=old_no_wish)
+        assert texts.STALE_BUTTON in last_text(out).text
+        edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
+        for _ in range(len(PART_TYPES) + 1):
+            edit = await h.keep()
+        out = await h.send(button=old_all)
+        assert texts.STALE_BUTTON in last_text(out).text and run_sync_get(h).refine.answers == ()
+
+    run(go())
+
+
+def test_refine_messages_fit_telegram_limit() -> None:
+    async def go() -> None:
+        h = with_check(FakeCanonCheck(Ok("к" * 5000)))
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        huge = "ж" * 4096
+        out = await h.send(text=huge)
+        assert len(last_text(out).text) <= 4096
+        out = await h.press(texts.BTN_CHANGE_WISH)
+        assert len(last_text(out).text) <= 4096
+        out = await h.press(texts.BTN_NO_WISH)
+        assert all(len(b.data.encode()) <= 64 for b in last_text(out).buttons)
+
+    run(go())
+
+
+def test_refine_resumes_mid_walk() -> None:
+    async def go() -> None:
+        h = make()
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        out = await h.send(text="/start")
+        assert texts.wish_question("Карта мира", None) in last_text(out).text
+        out = await h.send(text="/help")
+        assert texts.UNKNOWN_COMMAND in last_text(out).text
+        await h.press(texts.BTN_NO_WISH)
+        out = await h.send(text="что-то")
+        assert "Регион 1" in last_text(out).text and run_sync_get(h).refine.wishes == ()
+
+    run(go())
+
+
+def test_edit_at_quote_clears_refinement_and_walks_again() -> None:
+    async def go() -> None:
+        h = make()
+        await to_walk(h)
+        await h.press(texts.BTN_DEPTH_ALL)
+        await h.send(text="Острова")
+        quote = await h.press(texts.BTN_REST_AUTO)
+        edit = await h.send(button=buttons(quote)[texts.BTN_EDIT])
+        assert run_sync_get(h).refine.answers == ()
+        for _ in range(len(PART_TYPES) + 1):
+            edit = await h.keep()
+        assert "Карта мира" in last_text(edit).text and run_sync_get(h).stage is Stage.REFINE
+        out = await h.press(texts.BTN_REST_AUTO)
+        await h.send(button=buttons(out)[texts.BTN_GO])
+        assert h.generator.specs[0].wishes == () and h.generator.specs[0].node_inputs == ()
+
+    run(go())
+
+
+FIX_LABEL = texts.fix_label(1)
+
+
+def with_findings(attempts: int = 3, findings: int = 1, text: str = "Город одновременно пуст и полон.") -> Adventure:
+    base = quality_finding_adventure()
+    target = base.reviews[0].findings[0].target
+    found = tuple(
+        Finding(f"f{i}", target, FindingAxis.CONSISTENCY, "contradiction", f"{text} #{i}") for i in range(findings)
+    )
+    return replace(base, reviews=(CriticReview(target.part, found),), master_attempts_left=attempts)
+
+
+def resolved(adventure: Adventure) -> Adventure:
+    return replace(adventure, reviews=(), master_attempts_left=adventure.master_attempts_left - 1)
+
+
+async def to_review(h: Harness) -> tuple[Outgoing, ...]:
+    quote = await to_quote(h)
+    return await h.send(button=buttons(quote)[texts.BTN_GO])
+
+
+def test_no_findings_goes_straight_to_delivery() -> None:
+    async def go() -> None:
+        h = make()
+        out = await to_review(h)
+        assert isinstance(out[-1], Document)
+        assert h.renderer.rendered == [base_adventure()]
+        assert h.generator.regenerated == []
+
+    run(go())
+
+
+def test_review_shows_findings_attempts_and_buttons() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=with_findings(attempts=2)))
+        out = await to_review(h)
+        message = last_text(out)
+        assert "Город одновременно пуст и полон. #0" in message.text
+        assert "1. Lumen: Город" in message.text
+        assert "Осталось попыток на поправку: 2" in message.text
+        assert [b.label for b in message.buttons] == [FIX_LABEL, texts.BTN_DELIVER_AS_IS]
+        session = run_sync_get(h)
+        assert session.stage is Stage.REVIEW and session.adventure == with_findings(attempts=2)
+        assert message.buttons[0].data == f"fix:{session.review_id}:0"
+        assert h.renderer.rendered == []
+
+    run(go())
+
+
+def test_correction_then_delivery_decrements_once() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=3, findings=2)
+        fixed_one = replace(
+            produced, reviews=(CriticReview(produced.reviews[0].part, produced.reviews[0].findings[1:]),),
+            master_attempts_left=2,
+        )
+        h = make(FakeGenerator(produced=produced, corrections=[Ok(fixed_one), Ok(resolved(fixed_one))]))
+        await to_review(h)
+        out = await h.press(texts.fix_label(1))
+        assert texts.CORRECTION_STARTED in [o.text for o in out if isinstance(o, Text)]
+        [(given, targets, instructions)] = h.generator.regenerated
+        assert given == produced and targets == (produced.reviews[0].part,)
+        assert instructions == (produced.reviews[0].findings[0],)
+        assert "Осталось попыток на поправку: 2" in last_text(out).text
+        assert run_sync_get(h).adventure == fixed_one
+        out = await h.press(FIX_LABEL)
+        assert isinstance(out[-1], Document)
+        assert h.renderer.rendered == [resolved(fixed_one)]
+
+    run(go())
+
+
+def test_correction_claim_is_persisted_before_work_and_duplicate_click_rejected() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=with_findings(attempts=3), corrections=[Ok(resolved(with_findings(3)))]))
+        review = await to_review(h)
+        data = buttons(review)[FIX_LABEL]
+        h.update += 1
+        claim = await h.flow.handle(CHAT, Incoming(h.update, button=data))
+        assert isinstance(claim[-1], StartCorrection)
+        session = run_sync_get(h)
+        assert session.stage is Stage.CORRECTING and session.attempts_after == 2
+        assert session.adventure == with_findings(attempts=3)
+        out = await h.send(button=data)
+        assert [o.text for o in out if isinstance(o, Text)] == [texts.CORRECTING]
+        assert not any(isinstance(o, StartCorrection) for o in out)
+        assert await h.send(text="/cancel") == (Text(texts.CANCEL_NOT_NOW),)
+        out = await h.flow.correct(CHAT)
+        assert isinstance(out[-1], Document)
+        assert len(h.generator.regenerated) == 1
+        assert await h.flow.correct(CHAT) == ()
+
+    run(go())
+
+
+def test_exhausted_attempts_deliver_with_marks() -> None:
+    async def go() -> None:
+        still_broken = with_findings(attempts=0)
+        h = make(FakeGenerator(produced=with_findings(attempts=1), corrections=[Ok(still_broken)]))
+        await to_review(h)
+        out = await h.press(FIX_LABEL)
+        assert isinstance(out[-1], Document)
+        [rendered] = h.renderer.rendered
+        assert [m.finding_id for m in rendered.marks] == ["f0"]
+
+    run(go())
+
+
+def test_marked_findings_still_go_to_review_while_attempts_left() -> None:
+    async def go() -> None:
+        from dnd_creator.domain.fixtures import contradiction_adventure
+
+        h = make(FakeGenerator(produced=replace(contradiction_adventure(), master_attempts_left=1)))
+        out = await to_review(h)
+        assert run_sync_get(h).stage is Stage.REVIEW and FIX_LABEL in buttons(out)
+
+    run(go())
+
+
+def test_generated_with_zero_attempts_is_marked_without_review() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=with_findings(attempts=0)))
+        out = await to_review(h)
+        assert isinstance(out[-1], Document)
+        assert [m.finding_id for m in h.renderer.rendered[0].marks] == ["f0"]
+
+    run(go())
+
+
+def test_deliver_as_is_marks_every_finding() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=with_findings(attempts=3, findings=2)))
+        await to_review(h)
+        out = await h.press(texts.BTN_DELIVER_AS_IS)
+        assert isinstance(out[-1], Document)
+        assert [m.finding_id for m in h.renderer.rendered[0].marks] == ["f0", "f1"]
+        assert h.generator.regenerated == []
+        assert await h.flow.delivered(CHAT, out[-1].doc_id) == Ok(None)
+
+    run(go())
+
+
+def test_frozen_target_refusal_consumes_no_attempt() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=2)
+        refusal = Err(GenerationError("frozen_target", PartId("town"), "frozen"))
+        h = make(FakeGenerator(produced=produced, corrections=[refusal]))
+        await to_review(h)
+        out = await h.press(FIX_LABEL)
+        assert texts.CORRECTION_FROZEN in last_text(out).text
+        assert "Осталось попыток на поправку: 2" in last_text(out).text
+        session = run_sync_get(h)
+        assert session.stage is Stage.REVIEW and session.adventure == produced
+
+    run(go())
+
+
+def test_failure_after_work_started_consumes_one_attempt() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=2)
+        h = make(FakeGenerator(produced=produced, corrections=[Err(GenerationError("model", None, "down"))]))
+        await to_review(h)
+        out = await h.press(FIX_LABEL)
+        assert texts.CORRECTION_FAILED in last_text(out).text
+        assert "Осталось попыток на поправку: 1" in last_text(out).text
+        assert run_sync_get(h).adventure == replace(produced, master_attempts_left=1)
+
+    run(go())
+
+
+def test_stale_fix_button_from_previous_review_rejected() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=3, findings=2)
+        h = make(FakeGenerator(produced=produced, corrections=[Err(GenerationError("model", None, "down"))]))
+        first = await to_review(h)
+        await h.press(FIX_LABEL)
+        out = await h.send(button=buttons(first)[FIX_LABEL])
+        assert texts.STALE_BUTTON in last_text(out).text
+        out = await h.send(button=buttons(first)[texts.BTN_DELIVER_AS_IS])
+        assert texts.STALE_BUTTON in last_text(out).text
+        assert len(h.generator.regenerated) == 1 and h.renderer.rendered == []
+        assert run_sync_get(h).stage is Stage.REVIEW
+
+    run(go())
+
+
+def test_restart_during_correction_returns_to_review_consuming_attempt() -> None:
+    async def go() -> None:
+        produced = with_findings(attempts=2)
+        h = make(FakeGenerator(produced=produced))
+        review = await to_review(h)
+        h.update += 1
+        await h.flow.handle(CHAT, Incoming(h.update, button=buttons(review)[FIX_LABEL]))
+        restarted = make()
+        restarted.store.data, restarted.store.stages = dict(h.store.data), dict(h.store.stages)
+        restarted.update = h.update
+        [(key, notice)] = await restarted.flow.recover()
+        assert key == CHAT and texts.CORRECTION_RECOVERED in last_text(notice).text
+        assert "Осталось попыток на поправку: 1" in last_text(notice).text
+        assert restarted.generator.regenerated == []
+        session = run_sync_get(restarted)
+        assert session.stage is Stage.REVIEW and session.adventure == replace(produced, master_attempts_left=1)
+
+    run(go())
+
+
+def test_review_survives_restart_and_buttons_still_work() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=with_findings(attempts=2)))
+        review = await to_review(h)
+        restarted = make(FakeGenerator(corrections=[Ok(resolved(with_findings(attempts=2)))]))
+        restarted.store.data, restarted.store.stages = dict(h.store.data), dict(h.store.stages)
+        restarted.update = h.update
+        assert await restarted.flow.recover() == ()
+        out = await restarted.send(button=buttons(review)[FIX_LABEL])
+        assert isinstance(out[-1], Document)
+
+    run(go())
+
+
+def test_render_failure_offers_render_retry_only() -> None:
+    async def go() -> None:
+        h = make(FakeGenerator(produced=with_findings(attempts=3)), renderer=FakeRenderer(failures=1))
+        await to_review(h)
+        out = await h.press(texts.BTN_DELIVER_AS_IS)
+        assert last_text(out).text == texts.RENDER_FAILED
+        assert [b.label for b in last_text(out).buttons] == [texts.BTN_RETRY_RENDER]
+        session = run_sync_get(h)
+        assert session.stage is Stage.RENDER_FAILED and [m.finding_id for m in session.adventure.marks] == ["f0"]
+        out = await h.send(text="ну что там")
+        assert last_text(out).text == texts.RENDER_FAILED
+        out = await h.press(texts.BTN_RETRY_RENDER)
+        assert isinstance(out[-1], Document)
+        assert h.renderer.rendered[0] == h.renderer.rendered[1]
+        assert len(h.generator.specs) == 1 and h.generator.regenerated == []
+
+    run(go())
+
+
+def test_review_message_fits_telegram_limits() -> None:
+    async def go() -> None:
+        long_name = replace(base_adventure(), parts=tuple(
+            replace(p, name="Н" * 5000) if p.id == quality_finding_adventure().reviews[0].part else p
+            for p in base_adventure().parts
+        ))
+        produced = replace(with_findings(attempts=3, findings=40, text="Ж" * 5000), parts=long_name.parts)
+        h = make(FakeGenerator(produced=produced, corrections=[Err(GenerationError("model", None, "down"))]))
+        out = await to_review(h)
+        message = last_text(out)
+        assert len(message.text) <= 4096
+        failed = await h.press(FIX_LABEL)
+        assert texts.CORRECTION_FAILED in last_text(failed).text and len(last_text(failed).text) <= 4096
+        assert all(len(b.data.encode()) <= 64 for b in message.buttons)
+        assert "И ещё противоречий без кнопки: 30" in message.text
+        assert message.buttons[-2].data.endswith(":9")
 
     run(go())

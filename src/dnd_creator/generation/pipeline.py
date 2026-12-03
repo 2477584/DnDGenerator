@@ -507,6 +507,8 @@ class PipelineGenerator:
         slots = _committed_slots(adventure)
         if target not in slots:
             return Err(GenerationError("unknown_target", target, f"{target} is not a part of the adventure"))
+        if slots[target].mode is NodeMode.FROZEN:
+            return Err(GenerationError("frozen_target", target, f"{target} is frozen by the master"))
         if _world(slots) is None:
             return Err(GenerationError("no_world_map", target, "the adventure has no world map"))
         before = {p.id: p for p in adventure.parts}
@@ -517,7 +519,7 @@ class PipelineGenerator:
             case Ok(current):
                 pass
         slots = _committed_slots(current)
-        dependents = _dependents(target, slots)
+        dependents = tuple(pid for pid in _dependents(target, slots) if slots[pid].mode is not NodeMode.FROZEN)
         for pid in dependents:
             match await self._recheck(current, slots[pid], slots):
                 case Err() as err:

@@ -690,3 +690,29 @@ def test_nested_sub_location_stored_before_its_parent_is_rechecked_after_it() ->
     weights = {p.id: p.weight for p in corrected.parts if p.id.startswith("sub_location")}  # type: ignore[union-attr]
     assert weights == {SUB_LOCATION: 3, PartId("sub_location-2"): 3}
     assert validate(corrected) == ()
+
+
+def _frozen(adventure: Adventure, *nodes: PartId) -> Adventure:
+    inputs = tuple(NodeInput(node, NodeMode.FROZEN, None, None) for node in nodes)
+    return dataclasses.replace(adventure, spec=dataclasses.replace(adventure.spec, node_inputs=inputs))
+
+
+def test_frozen_target_is_err_without_any_model_call() -> None:
+    gate = RecordingGate()
+    adventure = _frozen(_generate(_pipeline()), LOCATION)
+    result = _regenerate_result(_pipeline(gate=gate, model=FailingModel(LOCATION)), adventure, LOCATION)
+    assert isinstance(result, Err) and (result.error.code, result.error.part) == ("frozen_target", LOCATION)
+    assert gate.calls == []
+
+
+def test_frozen_dependent_is_neither_reproduced_nor_rechecked() -> None:
+    gate = RecordingGate()
+    adventure = _frozen(_generate(_pipeline()), SUB_LOCATION)
+    corrected = _regenerate(
+        _pipeline(gate=gate, model=FailingModel(SUB_LOCATION)), adventure, LOCATION, Wish("w", LOCATION, "More fog")
+    )
+    rechecked = {pid for pid, _ in gate.calls}
+    assert LOCATION in rechecked and SUB_LOCATION not in rechecked
+    before = next(p for p in adventure.parts if p.id == SUB_LOCATION)
+    assert next(p for p in corrected.parts if p.id == SUB_LOCATION) == before
+    assert validate(corrected) == ()

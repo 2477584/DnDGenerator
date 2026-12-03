@@ -10,6 +10,7 @@ WORLD_RULES_CANON_ID = "world-rules"
 WORLD_MAPS = 1
 PART_TYPES: tuple[OrderType, ...] = tuple(part for part in OrderType if part is not OrderType.WORLD_MAP)
 STEPS = 1 + len(PART_TYPES)
+MAX_PART_COUNT = 50
 
 type Volume = int | None
 
@@ -87,7 +88,8 @@ def _parse_volume(reply: str | Choice) -> Result[Volume, str]:
         case Choice.NONE:
             return Ok(0)
         case str() if reply.strip().isdecimal():
-            return Ok(int(reply.strip()))
+            count = int(reply.strip())
+            return Ok(count) if count <= MAX_PART_COUNT else Err(texts.volume_too_large(MAX_PART_COUNT))
         case _:
             return Err(texts.INVALID_VOLUME)
 
