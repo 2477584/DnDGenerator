@@ -72,3 +72,7 @@ P2: planned product work, queued behind the active card 013.
 - 2026-12-03T13:40 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-015-world-map-skeleton-by-program-content-by-model-qa (2026-12-03-015-world-map-skeleton-by-program-content-by-model-qa)
 - 2026-12-03T13:40 UTC — card waves→review
 - 2026-12-03T13:46 UTC — card review→waves
+- 2026-12-03T13:46 UTC — rework-review1 planned→assigned
+- 2026-12-03T13:53 UTC — rework-review1 assigned→ready
+- 2026-12-03T13:53 UTC — rework-review1 ready→merged
+- 2026-12-03T13:56 UTC — card waves→review
