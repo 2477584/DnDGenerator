@@ -3,7 +3,7 @@ id: "007"
 title: "Refinement dialogue: top-down depth, co-authorship, node modes, wishes, contradiction review"
 title_ru: "Уточняющий диалог: сверху вниз, соавторство, режимы узлов, пожелания, разбор противоречий"
 type: feature
-status: in-progress
+status: done
 priority: P1
 complexity: complex
 danger: none
@@ -101,3 +101,11 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-03T07:36 UTC — rework-sprint-review merged→reviewed
 - 2026-12-03T07:36 UTC — card review→qa
 - 2026-12-03T07:36 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue-qa (2026-12-02-007-refinement-dialogue-qa)
+- 2026-12-03T07:40 UTC — frozen-and-marks reviewed→qa-passed
+- 2026-12-03T07:40 UTC — adventure-codec reviewed→qa-passed
+- 2026-12-03T07:40 UTC — refine-dialogue reviewed→qa-passed
+- 2026-12-03T07:40 UTC — review-before-delivery reviewed→qa-passed
+- 2026-12-03T07:40 UTC — rework-sprint-review reviewed→qa-passed
+- 2026-12-03T07:40 UTC — card qa→deploy-dev
+- 2026-12-03T07:40 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-03T07:40 UTC — card post-deploy-qa→done

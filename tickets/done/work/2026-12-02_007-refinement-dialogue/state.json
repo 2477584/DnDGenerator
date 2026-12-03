@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-02_007-refinement-dialogue.md",
-  "state": "qa",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-03T07:36:22Z",
+  "updated_at": "2026-12-03T07:40:18Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -22,7 +22,7 @@
       "repo": "primary"
     },
     "adventure-codec": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/codec.py",
@@ -34,7 +34,7 @@
       "repo": "primary"
     },
     "refine-dialogue": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/refine.py",
@@ -53,7 +53,7 @@
       "repo": "primary"
     },
     "review-before-delivery": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/__main__.py",
@@ -74,7 +74,7 @@
       "repo": "primary"
     },
     "rework-sprint-review": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/flow.py",
@@ -368,6 +368,62 @@
       "subject": "card",
       "from": "review",
       "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:40:00Z",
+      "subject": "frozen-and-marks",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:40:01Z",
+      "subject": "adventure-codec",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:40:01Z",
+      "subject": "refine-dialogue",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:40:02Z",
+      "subject": "review-before-delivery",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:40:02Z",
+      "subject": "rework-sprint-review",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T07:40:16Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:40:17Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:40:18Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
       "by": "leo"
     }
   ],
