@@ -1,0 +1,58 @@
+---
+id: "013"
+title: "Build and launch the dev bot on MW32: real ports, limited container, live end-to-end check"
+title_ru: "Сборка и запуск dev-бота на MW32: реальные порты, контейнер с лимитами, живая сквозная проверка"
+type: feature
+status: todo
+priority: P1
+complexity: complex
+danger: sensitive
+component: core
+filed_for: owner-request
+blocked-by: [2026-12-02_007-refinement-dialogue, 2026-12-02_012-telegram-user-mcp-not-available-to-qa-sessions-on]
+created: 2026-12-03
+updated: 2026-12-03
+---
+✨ фича · сложность: сложная · опасность: чувствительная · P1
+
+# Build and launch the dev bot on MW32: real ports, limited container, live end-to-end check
+
+## Summary
+
+Wire the Telegram bot to the real generation pipeline, run it as a resource-limited container on MW32, and run the live Telegram end-to-end base set against it. Classified by leo-architect: edit + action, big; PRD nodes control-and-dialogue/channel.md, boundaries/costs.md, coherence-laws/critic.md. Starts after card 2026-12-02_007-refinement-dialogue.
+
+Owner's words, message 15931:
+«По поводу запуска бота единственное что а почему вообще до всех M32 [AM32] у нас же MW32 здесь а лучше запускать на MW32 главное чтобы он не занимал сильно много ресурсов на этой машине ещё много процессов так что скажи если это ну если это незатратно по ресурсам то на MW32 запускаем»
+
+Retelling: the architect measured the bot at about 160 MB of 31 GB memory and near-idle CPU while waiting; the owner was told so in message 15937.
+
+## Context / Motivation
+
+The pipeline, critic gate, HTML document and bot base exist as separate done cards; nothing yet runs them together for a real user. The owner chose MW32 as the host on condition of low resource use.
+
+## Proposed Solution
+
+As judged by leo-architect; work packages come from the architect's plan.
+
+## Requirements
+
+Acceptance:
+1. The bot runs on the real pipeline: critic gate with one ExecutionPolicy (max_repeats default 2), estimator with a PriceTable from config, render_html, session purge at start and daily with retention 90 days; real ports never swallow CancelledError.
+2. A container on MW32 limited to 384 MB memory and 0.5 CPU, restart unless-stopped, a volume for sessions; the project profile switches deployment from none to dev on mw32 (done by devops under the integrator).
+3. The live Telegram E2E base set passes, including the smoke withdrawn from card 006: survey → refinement → quote → document; contradiction review and exhaustion; nested table of contents; location image stub.
+
+## Open Questions
+
+None from the owner side; technical questions go to the architect.
+
+## Priority Rationale
+
+P1: first runnable product for the owner; depends on 007 and bug 012.
+
+## Related
+
+2026-12-02_006-telegram-bot-base, 2026-12-02_007-refinement-dialogue, 2026-12-02_012-telegram-user-mcp-not-available-to-qa-sessions-on
+
+## Activity Log
+<!-- APPEND-ONLY. Newest entry at the BOTTOM. Never edit or delete past entries. -->
+- 2026-12-03T06:32 UTC — created in `todo` (filed via /setup-report)

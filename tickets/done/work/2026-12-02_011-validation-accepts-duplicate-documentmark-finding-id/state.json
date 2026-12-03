@@ -1,0 +1,125 @@
+{
+  "v": 1,
+  "card": "2026-12-02_011-validation-accepts-duplicate-documentmark-finding-id.md",
+  "state": "done",
+  "prd_flow": false,
+  "updated_at": "2026-12-02T23:08:34Z",
+  "subagents": 0,
+  "wps": {
+    "unique-mark": {
+      "state": "qa-passed",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/domain/validate.py",
+        "tests/domain/test_validate.py"
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/011/unique-mark-narrow.txt",
+      "integration_sha": "5bb6a4b50b9cad9e0111c0d11dfec1a51c6f9500",
+      "repo": "primary"
+    }
+  },
+  "prd": {
+    "classification": {
+      "kind": "edit",
+      "by": "leo-architect",
+      "reason": "critic marks behaviour unchanged; validation rejects an inconsistent model",
+      "nodes": [
+        "docs/prd/coherence-laws/critic.md"
+      ],
+      "at": "2026-12-02T22:53:05Z"
+    }
+  },
+  "task_manager": "tm-6",
+  "history": [
+    {
+      "at": "2026-12-02T22:53:05Z",
+      "subject": "card",
+      "from": "todo",
+      "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:58:38Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T22:59:02Z",
+      "subject": "unique-mark",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T23:02:15Z",
+      "subject": "unique-mark",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T23:02:23Z",
+      "subject": "unique-mark",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T23:05:01Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:06:30Z",
+      "subject": "unique-mark",
+      "from": "merged",
+      "to": "reviewed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T23:06:53Z",
+      "subject": "card",
+      "from": "review",
+      "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:08:07Z",
+      "subject": "unique-mark",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-02T23:08:16Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:08:33Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:08:34Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
+      "by": "leo"
+    }
+  ],
+  "show": {
+    "value": "no",
+    "at": "2026-12-02T22:57:44Z",
+    "reason": "invisible to the master"
+  }
+}

@@ -3,7 +3,7 @@ id: "011"
 title: "Validation accepts duplicate DocumentMark.finding_id, so one critic finding renders twice in the document"
 title_ru: "Проверка пропускает повторный номер замечания критика — замечание показывается в документе дважды"
 type: bug
-status: in-progress
+status: done
 priority: P3
 complexity: simple
 danger: none
@@ -73,3 +73,18 @@ P3: no active card depends on it; grouped with similar reports by the architect.
 - 2026-12-02T22:53 UTC — card todo→plan
 - 2026-12-02T22:58 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id (2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id)
 - 2026-12-02T22:58 UTC — card plan→waves
+- 2026-12-02T22:59 UTC — unique-mark planned→assigned
+- 2026-12-02T23:02 UTC — unique-mark assigned→ready
+- 2026-12-02T23:02 UTC — unique-mark ready→merged
+- 2026-12-02T23:05 UTC — card waves→review
+- 2026-12-02T23:05 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-rev (2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-rev)
+- 2026-12-02T23:06 UTC — unique-mark merged→reviewed
+- 2026-12-02T23:06 UTC — card review→qa
+- 2026-12-02T23:07 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-qa (2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-qa)
+- 2026-12-02T23:08 UTC — unique-mark reviewed→qa-passed
+- 2026-12-02T23:08 UTC — card qa→deploy-dev
+- 2026-12-02T23:08 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-02T23:08 UTC — card post-deploy-qa→done
+- 2026-12-02T23:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id
+- 2026-12-02T23:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-rev
+- 2026-12-02T23:08 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-011-validation-accepts-duplicate-documentmark-finding-id-qa

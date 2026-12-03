@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-02_007-refinement-dialogue.md",
-  "state": "plan",
+  "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-02T22:58:22Z",
+  "updated_at": "2026-12-03T06:33:14Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
@@ -80,6 +80,28 @@
       "from": "todo",
       "to": "plan",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-02T23:24:05Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "parked",
+      "by": "leo",
+      "reason": "owner-wait"
+    },
+    {
+      "at": "2026-12-03T06:33:13Z",
+      "subject": "card",
+      "from": "parked",
+      "to": "plan",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T06:33:14Z",
+      "subject": "card",
+      "from": "plan",
+      "to": "waves",
+      "by": "leo"
     }
   ],
   "show": {
@@ -89,10 +111,10 @@
   },
   "preview": {
     "path": "preview.html",
-    "sha256": "ef4e53907050e3cb065722523a55a82462aa613ab8b8e12a8b3e59868e5eb57b"
-  },
-  "question": {
-    "message_id": 15813,
-    "urgent": true
+    "sha256": "ef4e53907050e3cb065722523a55a82462aa613ab8b8e12a8b3e59868e5eb57b",
+    "confirmation": {
+      "question_message_id": 15936,
+      "option": "Да, так"
+    }
   }
 }

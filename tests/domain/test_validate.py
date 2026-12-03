@@ -159,6 +159,14 @@ CASES: dict[str, tuple[Callable[[], Adventure], set[str]]] = {
         ),
         {"dangling_ref"},
     ),
+    "two marks for one finding": (
+        lambda: replace(
+            _base(),
+            reviews=(CriticReview(TOWN, (_finding(TOWN),)),),
+            marks=(DocumentMark("f-1"), DocumentMark("f-1")),
+        ),
+        {"duplicate_id"},
+    ),
     "finding target missing": (
         lambda: replace(_base(), reviews=(CriticReview(TOWN, (_finding(PartId("ghost")),)),)),
         {"dangling_ref"},
@@ -398,3 +406,9 @@ def test_quest_fact_equal_to_location_truth_is_valid() -> None:
 def test_empty_region_and_key_character_without_location_are_valid() -> None:
     adventure = _edit(_with_region(_region(id=PartId("region-empty"), locations=())), CHARACTER, location=None)
     assert validate(adventure) == ()
+
+
+def test_duplicate_mark_names_the_finding() -> None:
+    build, _ = CASES["two marks for one finding"]
+    messages = [violation.message for violation in validate(build())]
+    assert messages == ["mark finding id 'f-1' used 2 times"]
