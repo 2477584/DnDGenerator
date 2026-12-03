@@ -3,7 +3,7 @@ id: "013"
 title: "Build and launch the dev bot on MW32: real ports, limited container, live end-to-end check"
 title_ru: "Сборка и запуск dev-бота на MW32: реальные порты, контейнер с лимитами, живая сквозная проверка"
 type: feature
-status: in-progress
+status: partly-done
 priority: P1
 complexity: complex
 danger: sensitive
@@ -102,3 +102,4 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-03T08:54 UTC — rework-e2e2 merged→reviewed
 - 2026-12-03T08:54 UTC — card review→qa
 - 2026-12-03T08:55 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-qa (2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-qa)
+- 2026-12-03T08:57 UTC — card qa→parked

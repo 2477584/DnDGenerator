@@ -1,9 +1,9 @@
 {
   "v": 1,
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
-  "state": "qa",
+  "state": "parked",
   "prd_flow": false,
-  "updated_at": "2026-12-03T08:54:50Z",
+  "updated_at": "2026-12-03T08:57:52Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
@@ -390,6 +390,14 @@
       "from": "review",
       "to": "qa",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T08:57:52Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "parked",
+      "by": "leo",
+      "reason": "owner-wait"
     }
   ],
   "show": {
@@ -401,5 +409,16 @@
     "rework-review1",
     "rework-e2e1",
     "rework-e2e2"
-  ]
+  ],
+  "red_rows": {
+    "C2b": {
+      "class": "env",
+      "repairer": "leo-architect"
+    }
+  },
+  "question": {
+    "message_id": 16206,
+    "urgent": true
+  },
+  "parked_from": "qa"
 }
