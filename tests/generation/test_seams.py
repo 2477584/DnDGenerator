@@ -3,6 +3,7 @@ import dataclasses
 
 import pytest
 
+from dnd_creator.domain.skeleton import build_skeleton, skeleton_seed
 from dnd_creator.domain import (
     Adventure,
     AdventureId,
@@ -324,11 +325,16 @@ def _stub_adventure(spec: AdventureSpec) -> Adventure:
     parts: list[Part] = []
     clusters: list[TruthCluster] = []
     exceptions: list[TruthException] = []
+    built = build_skeleton(
+        skeleton_seed("probe"), {slot.part_id: slot.locations for slot in slots if slot.part_type is OrderType.REGION}
+    )
+    assert isinstance(built, Ok), built
+    skeleton = built.value
     for slot in slots:
         nearest = ()
         if slot.part_type is OrderType.SUB_LOCATION:
             adventure = Adventure(
-                AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, ()
+                AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, (), skeleton
             )
             resolved = TruthResolver(adventure).effective_truth(LevelId(slot.parent_location))
             assert isinstance(resolved, Ok), resolved
@@ -340,7 +346,7 @@ def _stub_adventure(spec: AdventureSpec) -> Adventure:
         if slot.part_type in LEVEL_TYPES:
             clusters.append(TruthCluster(LevelId(slot.part_id), _structural_parent(slot, world), candidate.own_facts))
     images = tuple(ImageSlot(pid, f"stub://image/{pid}") for pid in sorted(image_set(spec, slots)))
-    return Adventure(AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, images)
+    return Adventure(AdventureId("probe"), spec, tuple(parts), tuple(clusters), tuple(exceptions), (), (), 0, images, skeleton)
 
 
 PROBE_SPECS = {

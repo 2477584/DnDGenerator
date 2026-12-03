@@ -29,6 +29,7 @@ from dnd_creator.domain.model import (
     Wish,
 )
 from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.domain.skeleton import build_skeleton, skeleton_seed
 from dnd_creator.domain.truth import CascadeErrorCode, LevelId, ResolvedTruth, TruthCluster, TruthResolver
 from dnd_creator.domain.validate import top_location_parents, validate
 from dnd_creator.generation.planner import plan_parts
@@ -490,8 +491,17 @@ class PipelineGenerator:
                 return err
             case Ok(slots):
                 pass
+        adventure_id = AdventureId(self.id_factory())
+        locations_by_region = {
+            slot.part_id: slot.locations for slot in slots.values() if slot.part_type is OrderType.REGION
+        }
+        match build_skeleton(skeleton_seed(adventure_id), locations_by_region):
+            case Err(error=errors):
+                return Err(GenerationError("skeleton", None, "; ".join(errors)))
+            case Ok(value=skeleton):
+                pass
         adventure = Adventure(
-            id=AdventureId(self.id_factory()),
+            id=adventure_id,
             spec=spec,
             parts=(),
             truth=(),
@@ -500,6 +510,7 @@ class PipelineGenerator:
             marks=(),
             master_attempts_left=self.policy.master_attempts,
             images=(),
+            skeleton=skeleton,
         )
         for planned in slots.values():
             slot = _pending_slot(planned, adventure)

@@ -25,7 +25,8 @@ from dnd_creator.domain.model import (
     WorldMap,
 )
 from dnd_creator.domain.result import Err, Ok
-from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthResolver
+from dnd_creator.domain.skeleton import MAP_PREFIX, canonical, effective_topology, skeleton_errors
+from dnd_creator.domain.truth import CascadeErrorCode, ExceptionSource, LevelId, TruthException, TruthResolver
 
 WEIGHT_RANGE = range(1, 6)
 MIN_PATHS_AT_HEAVY_WEIGHT = 2
@@ -62,6 +63,11 @@ class ViolationCode(StrEnum):
     LOCATION_IN_MANY_REGIONS = "location_in_many_regions"
     CANON_CONFLICT_SOURCE = "canon_conflict_source"
     BESTIARY_BACKLINK_MISMATCH = "bestiary_backlink_mismatch"
+    SKELETON_INVALID = "skeleton_invalid"
+    MAP_EXCEPTION_INVALID = "map_exception_invalid"
+    MAP_KEY_IN_OWN_FACTS = "map_key_in_own_facts"
+    ROADS_MISMATCH = "roads_mismatch"
+    MAP_TOPOLOGY_INVALID = "map_topology_invalid"
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +122,7 @@ class _Validator:
         yield from self._regions()
         yield from self._exception_sources()
         yield from self._bestiary_backlinks()
+        yield from self._map()
         yield from self._cascade()
 
     def _uniqueness(self) -> Iterator[Violation]:
@@ -378,6 +385,54 @@ class _Validator:
                     ViolationCode.BESTIARY_BACKLINK_MISMATCH, part.id, f"{ref!r} names it, but it does not list {ref!r}"
                 )
 
+    def _map(self) -> Iterator[Violation]:
+        adventure = self.adventure
+        candidate_facts = [
+            *((part.id, fact) for part in adventure.parts if isinstance(part, Quest) for fact in part.own_facts),
+            *((PartId(cluster.level), item) for cluster in adventure.truth for item in cluster.items),
+        ]
+        for owner, fact in candidate_facts:
+            if fact.key.startswith(MAP_PREFIX):
+                yield Violation(
+                    ViolationCode.MAP_KEY_IN_OWN_FACTS, owner, f"{fact.key!r}: the skeleton is the only topology source"
+                )
+        regions = [part.id for part in adventure.parts if isinstance(part, Region)]
+        locations = [part for part in adventure.parts if isinstance(part, Location)]
+        top = [part.id for part in locations if part.parent_location is None]
+        for error in skeleton_errors(adventure.skeleton, regions, top, [part.id for part in locations]):
+            yield Violation(ViolationCode.SKELETON_INVALID, self.world, error)
+        world_map: list[TruthException] = []
+        for exception in adventure.exceptions:
+            if not exception.item_key.startswith(MAP_PREFIX):
+                continue
+            if exception.level == self.world:
+                world_map.append(exception)
+            else:
+                yield Violation(
+                    ViolationCode.MAP_EXCEPTION_INVALID,
+                    PartId(exception.level),
+                    f"{exception.item_key!r}: map exceptions belong to the world-map level only",
+                )
+        match effective_topology(adventure.skeleton, world_map):
+            case Err():
+                return
+            case Ok(value=topology):
+                pass
+        baseline = {(road.a, road.b) for road in adventure.skeleton.roads}
+        for pair in topology.roads.keys() - baseline:
+            for end in pair:
+                if not isinstance(self.parts.get(end), Location):
+                    yield Violation(ViolationCode.MAP_EXCEPTION_INVALID, self.world, f"road end {end!r} is not a location")
+        for part in adventure.parts:
+            if isinstance(part, WorldMap):
+                drawn = {canonical(road.start, road.end) for road in part.roads}
+                if drawn != topology.roads.keys():
+                    yield Violation(
+                        ViolationCode.ROADS_MISMATCH,
+                        part.id,
+                        f"roads {sorted(drawn)} differ from the map's {sorted(topology.roads)}",
+                    )
+
     def _cascade(self) -> Iterator[Violation]:
         resolver = TruthResolver(self.adventure)
         levels = dict.fromkeys(
@@ -385,10 +440,15 @@ class _Validator:
             + [LevelId(part.id) for part in self.adventure.parts if isinstance(part, WorldMap | Region | Location)]
         )
         resolved: dict[str, dict[str, str]] = {}
+        map_reported = False
         for level in levels:
             match resolver.effective_truth(level):
                 case Ok(value=truth):
                     resolved[level] = {item.key: item.value for item in truth}
+                case Err(error=error) if error.code is CascadeErrorCode.MAP_TOPOLOGY_INVALID:
+                    if not map_reported:
+                        map_reported = True
+                        yield Violation(ViolationCode.MAP_TOPOLOGY_INVALID, PartId(error.level), error.detail)
                 case Err(error=error):
                     yield Violation(ViolationCode(error.code.value), PartId(level), error.detail)
         for part in self.adventure.parts:

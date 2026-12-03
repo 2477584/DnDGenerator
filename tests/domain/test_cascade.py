@@ -10,6 +10,7 @@ from dnd_creator.domain import (
     PartId,
     ResolvedTruth,
     TruthCluster,
+    TruthException,
     TruthItem,
     TruthResolver,
     base_adventure,
@@ -37,13 +38,20 @@ def _by_key(truth: ResolvedTruth) -> dict[str, str]:
     return {item.key: item.value for item in truth}
 
 
-def test_world_has_only_its_own_package() -> None:
-    assert _resolved(base_adventure(), WORLD) == {"magic": ("common", WORLD, False)}
+MAP_FACTS = {
+    "map.cell.region-vale": ("0,0", WORLD, False),
+    "map.road.loc-ruins~loc-town": ("dir=SW;days=1", WORLD, False),
+}
+
+
+def test_world_has_its_own_package_and_the_skeleton_facts() -> None:
+    assert _resolved(base_adventure(), WORLD) == {"magic": ("common", WORLD, False), **MAP_FACTS}
 
 
 def test_location_inherits_whole_chain_and_own_kind_weight() -> None:
     assert _resolved(base_adventure(), TOWN) == {
         "magic": ("common", WORLD, False),
+        **MAP_FACTS,
         "climate": ("cold and misty", REGION, False),
         "language": ("elvish", REGION, False),
         "kind": ("settlement", TOWN, False),
@@ -61,7 +69,7 @@ def test_owner_example_sub_location_exception_replaces_one_item_only() -> None:
     assert resolved["kind"] == ("settlement", TOWN, False)
     assert resolved["climate"] == ("cold and misty", REGION, False)
     assert resolved["magic"] == ("common", WORLD, False)
-    assert len(resolved) == 7
+    assert len(resolved) == 7 + len(MAP_FACTS)
 
 
 def test_exception_keeps_its_source_record() -> None:
@@ -253,3 +261,38 @@ def test_resolver_rebuilt_after_growth_matches_fresh_build_of_final() -> None:
     for level in (WORLD, REGION, TOWN, RUINS, TAVERN):
         assert grown.effective_truth(level) == fresh.effective_truth(level)
     assert grown.quest_truth(QUEST) == fresh.quest_truth(QUEST)
+
+
+def test_world_level_map_exception_resolves_through_the_cascade() -> None:
+    base = base_adventure()
+    exception = TruthException(WORLD, "map.road.loc-ruins~loc-town", "none", ExceptionSource.WISH, False)
+    adventure = replace(base, exceptions=(*base.exceptions, exception))
+    assert _resolved(adventure, TOWN)["map.road.loc-ruins~loc-town"] == ("none", WORLD, True)
+
+
+def test_with_cluster_keeps_the_skeleton_facts() -> None:
+    resolver = TruthResolver(base_adventure()).with_cluster(TruthCluster(WORLD, None, (TruthItem("magic", "rare"),)))
+    result = resolver.effective_truth(WORLD)
+    assert isinstance(result, Ok)
+    assert {item.key for item in result.value} == {"magic", *MAP_FACTS}
+
+
+def test_resolved_neighbours_follow_a_moved_cell() -> None:
+    from dnd_creator.domain.fixtures import fixture_skeleton
+
+    other = PartId("region-far")
+    base = base_adventure()
+    adventure = replace(base, skeleton=fixture_skeleton("adv-base", {PartId(REGION): (), other: ()}))
+    assert _resolved(adventure, WORLD)["map.neighbour.region-far~region-vale"] == ("yes", WORLD, False)
+    moved = TruthException(WORLD, "map.cell.region-far", "9,9", ExceptionSource.WISH, False)
+    keys = _resolved(replace(adventure, exceptions=(*base.exceptions, moved)), WORLD)
+    assert "map.neighbour.region-far~region-vale" not in keys
+
+
+def test_malformed_map_exception_is_a_cascade_error_not_a_fallback() -> None:
+    base = base_adventure()
+    exception = TruthException(WORLD, "map.cell.region-vale", "far away", ExceptionSource.WISH, False)
+    result = effective_truth(replace(base, exceptions=(*base.exceptions, exception)), TOWN)
+    assert isinstance(result, Err)
+    assert result.error.code is CascadeErrorCode.MAP_TOPOLOGY_INVALID
+    assert result.error.level == WORLD

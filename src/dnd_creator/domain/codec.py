@@ -43,6 +43,7 @@ from dnd_creator.domain.model import (
     WorldMap,
 )
 from dnd_creator.domain.result import Err, Ok, Result
+from dnd_creator.domain.skeleton import LocationPoint, MapSkeleton, RegionCell, SkeletonRoad
 from dnd_creator.domain.truth import ExceptionSource, LevelId, TruthCluster, TruthException, TruthItem
 
 type Json = None | bool | int | str | list[Json] | dict[str, Json]
@@ -256,6 +257,16 @@ def _adventure(a: Adventure) -> Json:
         "marks": [{"finding_id": m.finding_id} for m in a.marks],
         "master_attempts_left": a.master_attempts_left,
         "images": [{"part": i.part, "image_ref": i.image_ref} for i in a.images],
+        "skeleton": _skeleton(a.skeleton),
+    }
+
+
+def _skeleton(s: MapSkeleton) -> Json:
+    return {
+        "block_side": s.block_side,
+        "cells": [{"region": c.region, "x": c.x, "y": c.y} for c in s.cells],
+        "points": [{"location": p.location, "x": p.x, "y": p.y} for p in s.points],
+        "roads": [{"a": r.a, "b": r.b} for r in s.roads],
     }
 
 
@@ -583,10 +594,35 @@ def _read_image(value: object, where: str) -> ImageSlot:
     return ImageSlot(o.part_id("part"), o.opt_str("image_ref"))
 
 
+def _read_cell(value: object, where: str) -> RegionCell:
+    o = _obj(value, where, "region", "x", "y")
+    return RegionCell(o.part_id("region"), o.integer("x"), o.integer("y"))
+
+
+def _read_point(value: object, where: str) -> LocationPoint:
+    o = _obj(value, where, "location", "x", "y")
+    return LocationPoint(o.part_id("location"), o.integer("x"), o.integer("y"))
+
+
+def _read_skeleton_road(value: object, where: str) -> SkeletonRoad:
+    o = _obj(value, where, "a", "b")
+    return SkeletonRoad(o.part_id("a"), o.part_id("b"))
+
+
+def _read_skeleton(value: object, where: str) -> MapSkeleton:
+    o = _obj(value, where, "block_side", "cells", "points", "roads")
+    return MapSkeleton(
+        o.integer("block_side"),
+        o.many("cells", _read_cell),
+        o.many("points", _read_point),
+        o.many("roads", _read_skeleton_road),
+    )
+
+
 def _read_adventure(value: object) -> Adventure:
     o = _obj(
         value, "adventure", "id", "spec", "parts", "truth", "exceptions", "reviews", "marks",
-        "master_attempts_left", "images",
+        "master_attempts_left", "images", "skeleton",
     )  # fmt: skip
     return Adventure(
         id=AdventureId(o.text("id")),
@@ -598,4 +634,5 @@ def _read_adventure(value: object) -> Adventure:
         marks=o.many("marks", _read_mark),
         master_attempts_left=o.integer("master_attempts_left"),
         images=o.many("images", _read_image),
+        skeleton=_read_skeleton(o.raw("skeleton"), o.at("skeleton")),
     )
