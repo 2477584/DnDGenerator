@@ -3,11 +3,11 @@
   "card": "2026-12-02_007-refinement-dialogue.md",
   "state": "waves",
   "prd_flow": false,
-  "updated_at": "2026-12-03T06:33:14Z",
+  "updated_at": "2026-12-03T07:03:55Z",
   "subagents": 0,
   "wps": {
     "frozen-and-marks": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/pipeline.py",
@@ -15,18 +15,26 @@
         "src/dnd_creator/domain/model.py",
         "src/dnd_creator/domain/__init__.py",
         "tests/domain/test_contract.py"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/007/frozen-and-marks-tests.txt",
+      "integration_sha": "c66de0f",
+      "repo": "primary"
     },
     "adventure-codec": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/domain/codec.py",
         "tests/domain/test_codec.py"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/007/adventure-codec-tests.txt",
+      "integration_sha": "2691d7d",
+      "repo": "primary"
     },
     "refine-dialogue": {
-      "state": "planned",
+      "state": "merged",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/refine.py",
@@ -38,21 +46,49 @@
         "tests/bot/test_flow.py",
         "src/dnd_creator/bot/sessions.py",
         "tests/bot/test_sessions.py"
-      ]
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/007/refine-dialogue-tests.txt",
+      "integration_sha": "ed1d0cd",
+      "repo": "primary"
     },
     "review-before-delivery": {
+      "state": "merged",
+      "admitted": false,
+      "files": [
+        "src/dnd_creator/bot/__main__.py",
+        "src/dnd_creator/bot/flow.py",
+        "src/dnd_creator/bot/ports.py",
+        "src/dnd_creator/bot/sessions.py",
+        "src/dnd_creator/bot/survey.py",
+        "src/dnd_creator/bot/telegram.py",
+        "src/dnd_creator/bot/texts.py",
+        "tests/bot/test_flow.py",
+        "tests/bot/test_sessions.py",
+        "tests/bot/test_survey.py",
+        "tests/bot/test_telegram.py"
+      ],
+      "test_exit": 0,
+      "evidence": "tmp/007/review-before-delivery-tests.txt",
+      "integration_sha": "6164493",
+      "repo": "primary"
+    },
+    "rework-sprint-review": {
       "state": "planned",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/flow.py",
-        "src/dnd_creator/bot/ports.py",
-        "src/dnd_creator/bot/texts.py",
-        "src/dnd_creator/bot/__main__.py",
-        "tests/bot/test_flow.py",
-        "src/dnd_creator/bot/telegram.py",
+        "src/dnd_creator/bot/refine.py",
         "src/dnd_creator/bot/sessions.py",
-        "tests/bot/test_telegram.py",
-        "tests/bot/test_sessions.py"
+        "src/dnd_creator/bot/survey.py",
+        "src/dnd_creator/bot/texts.py",
+        "src/dnd_creator/domain/codec.py",
+        "src/dnd_creator/generation/pipeline.py",
+        "tests/bot/test_flow.py",
+        "tests/bot/test_refine.py",
+        "tests/bot/test_sessions.py",
+        "tests/domain/test_codec.py",
+        "tests/generation/test_pipeline.py"
       ]
     }
   },
@@ -102,6 +138,104 @@
       "from": "plan",
       "to": "waves",
       "by": "leo"
+    },
+    {
+      "at": "2026-12-03T06:35:23Z",
+      "subject": "frozen-and-marks",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:35:24Z",
+      "subject": "adventure-codec",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:35:25Z",
+      "subject": "refine-dialogue",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:38:23Z",
+      "subject": "frozen-and-marks",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:38:29Z",
+      "subject": "frozen-and-marks",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:39:14Z",
+      "subject": "adventure-codec",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:39:15Z",
+      "subject": "adventure-codec",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:43:26Z",
+      "subject": "refine-dialogue",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:43:26Z",
+      "subject": "refine-dialogue",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:44:18Z",
+      "subject": "review-before-delivery",
+      "from": "planned",
+      "to": "assigned",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:53:00Z",
+      "subject": "review-before-delivery",
+      "from": "assigned",
+      "to": "ready",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:53:01Z",
+      "subject": "review-before-delivery",
+      "from": "ready",
+      "to": "merged",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-03T06:55:39Z",
+      "subject": "card",
+      "from": "waves",
+      "to": "review",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-03T07:03:55Z",
+      "subject": "card",
+      "from": "review",
+      "to": "waves",
+      "by": "leo"
     }
   ],
   "show": {
@@ -116,5 +250,8 @@
       "question_message_id": 15936,
       "option": "Да, так"
     }
-  }
+  },
+  "rework_wps": [
+    "rework-sprint-review"
+  ]
 }
