@@ -3,7 +3,7 @@ id: "015"
 title: "World map skeleton by program, content by model"
 title_ru: "Скелет карты мира программой, содержание — нейронкой"
 type: feature
-status: in-progress
+status: done
 priority: P2
 complexity: complex
 danger: none
@@ -84,3 +84,11 @@ P2: planned product work, queued behind the active card 013.
 - 2026-12-03T13:59 UTC — rework-card-review merged→reviewed
 - 2026-12-03T13:59 UTC — rework-review1 merged→reviewed
 - 2026-12-03T13:59 UTC — card review→qa
+- 2026-12-03T14:02 UTC — skeleton-domain reviewed→qa-passed
+- 2026-12-03T14:02 UTC — skeleton-pipeline reviewed→qa-passed
+- 2026-12-03T14:02 UTC — skeleton-render reviewed→qa-passed
+- 2026-12-03T14:02 UTC — rework-card-review reviewed→qa-passed
+- 2026-12-03T14:02 UTC — rework-review1 reviewed→qa-passed
+- 2026-12-03T14:03 UTC — card qa→deploy-dev
+- 2026-12-03T14:03 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-03T14:03 UTC — card post-deploy-qa→done
