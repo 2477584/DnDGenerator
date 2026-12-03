@@ -109,3 +109,6 @@ PRD nodes: docs/prd/control-and-dialogue/input.md, docs/prd/control-and-dialogue
 - 2026-12-03T07:40 UTC — card qa→deploy-dev
 - 2026-12-03T07:40 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-03T07:40 UTC — card post-deploy-qa→done
+- 2026-12-03T07:40 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue
+- 2026-12-03T07:40 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue-rev
+- 2026-12-03T07:40 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-02-007-refinement-dialogue-qa
