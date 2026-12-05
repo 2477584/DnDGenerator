@@ -10,7 +10,7 @@ danger: none
 component: core
 filed_for: owner-request
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 ✨ фича · сложность: сложная · опасность: нет · P2
 
