@@ -1,0 +1,25 @@
+{
+  "v": 1,
+  "card": "2026-12-05_022-master-wishes-applied-as-pointwise-exceptions-with.md",
+  "state": "prd-draft",
+  "prd_flow": true,
+  "updated_at": "2026-12-05T17:32:35Z",
+  "subagents": 0,
+  "wps": {},
+  "prd": {
+    "classification": {
+      "kind": "product",
+      "by": "leo-architect",
+      "reason": "applies wishes as pointwise exceptions with canon warning; big; show yes: master sees the canon warning and exception marks",
+      "nodes": [
+        "docs/prd/control-and-dialogue/wishes.md",
+        "docs/prd/coherence-laws/deviations.md"
+      ],
+      "at": "2026-12-05T17:32:35Z"
+    }
+  },
+  "question": {
+    "message_id": 16787,
+    "urgent": false
+  }
+}

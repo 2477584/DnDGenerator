@@ -32,3 +32,4 @@ Start plan part C5; owner message 16732.
 ## Activity Log
 
 - 2026-12-05 — filed in backlog by leo-architect
+- 2026-12-05T17:32 UTC — card classified:product by leo-architect: applies wishes as pointwise exceptions with canon warning; big; show yes: master sees the canon warning and exception marks
