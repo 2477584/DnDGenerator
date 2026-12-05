@@ -3,7 +3,7 @@ id: "013"
 title: "Build and launch the dev bot on MW32: real ports, limited container, live end-to-end check"
 title_ru: "Сборка и запуск dev-бота на MW32: реальные порты, контейнер с лимитами, живая сквозная проверка"
 type: feature
-status: partly-done
+status: done
 priority: P1
 complexity: complex
 danger: sensitive
@@ -11,7 +11,7 @@ component: core
 filed_for: owner-request
 blocked-by: [2026-12-02_007-refinement-dialogue, 2026-12-02_012-telegram-user-mcp-not-available-to-qa-sessions-on]
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 ✨ фича · сложность: сложная · опасность: чувствительная · P1
 
@@ -103,3 +103,12 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-03T08:54 UTC — card review→qa
 - 2026-12-03T08:55 UTC — copy created: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-qa (2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-qa)
 - 2026-12-03T08:57 UTC — card qa→parked
+- 2026-12-05T17:00 UTC — card parked→qa
+- 2026-12-05T17:11 UTC — wire-real-pipeline reviewed→qa-passed
+- 2026-12-05T17:11 UTC — run-procedures reviewed→qa-passed
+- 2026-12-05T17:11 UTC — rework-review1 reviewed→qa-passed
+- 2026-12-05T17:11 UTC — rework-e2e1 reviewed→qa-passed
+- 2026-12-05T17:11 UTC — rework-e2e2 reviewed→qa-passed
+- 2026-12-05T17:11 UTC — card qa→deploy-dev
+- 2026-12-05T17:11 UTC — card deploy-dev→post-deploy-qa
+- 2026-12-05T17:13 UTC — card post-deploy-qa→done

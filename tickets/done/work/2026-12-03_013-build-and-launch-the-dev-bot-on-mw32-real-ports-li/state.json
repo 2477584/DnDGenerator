@@ -1,13 +1,13 @@
 {
   "v": 1,
   "card": "2026-12-03_013-build-and-launch-the-dev-bot-on-mw32-real-ports-li.md",
-  "state": "parked",
+  "state": "done",
   "prd_flow": false,
-  "updated_at": "2026-12-03T08:57:52Z",
+  "updated_at": "2026-12-05T17:13:34Z",
   "subagents": 0,
   "wps": {
     "wire-real-pipeline": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/bot/__main__.py",
@@ -28,7 +28,7 @@
       "repo": "primary"
     },
     "run-procedures": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "docs/dev.md",
@@ -43,7 +43,7 @@
       "repo": "primary"
     },
     "rework-review1": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "docs/dev.md",
@@ -61,7 +61,7 @@
       "repo": "primary"
     },
     "rework-e2e1": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/stubs.py",
@@ -75,7 +75,7 @@
       "repo": "primary"
     },
     "rework-e2e2": {
-      "state": "reviewed",
+      "state": "qa-passed",
       "admitted": false,
       "files": [
         "src/dnd_creator/generation/stubs.py",
@@ -398,6 +398,69 @@
       "to": "parked",
       "by": "leo",
       "reason": "owner-wait"
+    },
+    {
+      "at": "2026-12-05T17:00:40Z",
+      "subject": "card",
+      "from": "parked",
+      "to": "qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-05T17:11:16Z",
+      "subject": "wire-real-pipeline",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-05T17:11:16Z",
+      "subject": "run-procedures",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-05T17:11:17Z",
+      "subject": "rework-review1",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-05T17:11:17Z",
+      "subject": "rework-e2e1",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-05T17:11:17Z",
+      "subject": "rework-e2e2",
+      "from": "reviewed",
+      "to": "qa-passed",
+      "by": "task-manager"
+    },
+    {
+      "at": "2026-12-05T17:11:32Z",
+      "subject": "card",
+      "from": "qa",
+      "to": "deploy-dev",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-05T17:11:50Z",
+      "subject": "card",
+      "from": "deploy-dev",
+      "to": "post-deploy-qa",
+      "by": "leo"
+    },
+    {
+      "at": "2026-12-05T17:13:34Z",
+      "subject": "card",
+      "from": "post-deploy-qa",
+      "to": "done",
+      "by": "leo"
     }
   ],
   "show": {
@@ -416,9 +479,23 @@
       "repairer": "leo-architect"
     }
   },
-  "question": {
-    "message_id": 16206,
-    "urgent": true
+  "deploy": {
+    "dev": {
+      "source_sha": "03838f4",
+      "artifact_id": "sha256:415ad3251f6496837fcd9027e1e80327be49c0e4c26ae477ef147bda5881ea46"
+    }
   },
-  "parked_from": "qa"
+  "e2e": {
+    "dev": {
+      "artifact_id": "sha256:415ad3251f6496837fcd9027e1e80327be49c0e4c26ae477ef147bda5881ea46",
+      "exit": 0,
+      "evidence": "tmp/2026-12-03_013/e2e/journal-2.md",
+      "review": {
+        "artifact_id": "sha256:415ad3251f6496837fcd9027e1e80327be49c0e4c26ae477ef147bda5881ea46",
+        "e2e_evidence": "tmp/2026-12-03_013/e2e/journal-2.md",
+        "verdict": "pass",
+        "evidence": "tmp/2026-12-03_013/e2e/second-look-2.md"
+      }
+    }
+  }
 }
