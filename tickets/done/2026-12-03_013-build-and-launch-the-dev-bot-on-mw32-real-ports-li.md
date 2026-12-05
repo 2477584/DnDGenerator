@@ -112,3 +112,7 @@ P1: first runnable product for the owner; depends on 007 and bug 012.
 - 2026-12-05T17:11 UTC — card qa→deploy-dev
 - 2026-12-05T17:11 UTC — card deploy-dev→post-deploy-qa
 - 2026-12-05T17:13 UTC — card post-deploy-qa→done
+- 2026-12-05T17:13 UTC — copy cleanup without a stop record: recorded tm-8 ended in an earlier session; card finished by tm-9 without task-manager change record; tm-9 STOPPED by LEO
+- 2026-12-05T17:13 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li
+- 2026-12-05T17:13 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-rev
+- 2026-12-05T17:13 UTC — copy removed: /home/oneliner/mw32-serh-dnd-creator/sandboxes/2026-12-03-013-build-and-launch-the-dev-bot-on-mw32-real-ports-li-qa
